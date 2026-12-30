@@ -1,0 +1,81 @@
+# Fish Street
+
+A small game about a cat in an empty seaside town, made in Godot 4.8 for a two-day game jam. "Fish Street" is a working title.
+
+This repository is the starting point for the jam. It holds a Godot project with no game in it yet, the design, the story, the maps, the balance, and the code that draws the game's look. The game itself is built here from scratch.
+
+## What the game is
+
+You are a young cat. Every day you cross the town over roofs, ledges and lanes, take a big fish from the leader of a hungry dog pack, and carry it home to a kitten. Your strength is how high you are standing when you drop on a dog. When one drop is not enough, the street freezes and cats and dogs take turns where they stand. You die often and always wake on the same morning, knowing more. The whole design is on one page in [design.md](design.md).
+
+## Read in this order
+
+1. [design.md](design.md): the game on one page, the pillars, the list of features, what is decided, and the blanks still to fill.
+2. [story.md](story.md): one run told from start to finish.
+3. The feature notes in [features/](features/), one folder each. Start with [movement](features/movement/design.md), [the fight](features/fight/design.md), [the cats](features/cats/design.md) and [the dogs](features/dogs/design.md).
+4. [docs/levels/](docs/levels/README.md): every map, route and thing in the town, with the checks that prove them. [docs/balance.md](docs/balance.md): the numbers and how they were tested.
+5. [docs/look-two/](docs/look-two/README.md): the pictures the look aims at. `look/README.md`: the code that draws it and how to call it.
+6. [docs/tech.md](docs/tech.md): which parts of Godot and which addons to use.
+7. [docs/quality-bar.md](docs/quality-bar.md): the questions the game is judged by.
+
+## Three things to hold on to
+
+**Gameplay goes first.** This is the owner's main rule for everything: any design, any place, any picture, any placement of a box. Before adding anything, say what the player does with it.
+
+**What is here is a prototype, and the job is a real game.** The look code, the target pictures, the maps and the numbers are a prepared start. None of it is finished and none of it is a limit. The aim is a polished game that stands beside Super Mario Bros. Wonder for its platforming, Persona 5 Royal for its fights and ambushes, and Mario + Rabbids and Super Mario RPG for how the two blend. Borrow how those games are built. Copy nothing from them.
+
+**Small on purpose.** One town, three days, a handful of rules, a new deal every run. When in doubt, cut.
+
+## What is in the repository
+
+| Path | What it holds |
+|---|---|
+| `design.md`, `story.md` | The design on one page and the story |
+| `features/` | One note per feature: its rules, its numbers, its open questions |
+| `docs/levels/`, `levels/` | The maps as written design and as data, a loader that builds them as grey boxes, and the checks |
+| `docs/balance.md` | The balance, with the simulation that backs it in `levels/balance/` |
+| `docs/look-two/`, `look/` | The look's target pictures and the code that draws the look: animals, town pieces, marks, effects, interface |
+| `docs/tech.md` | The Godot technology list |
+| `docs/quality-bar.md` | The bar |
+| `addons/godot_ai/` | The editor plugin for the Godot AI MCP server |
+| `.claude/skills/` | Game development skills for Claude Code, installed for this project only |
+| `project.godot` | An empty Godot 4.8 project with no main scene yet |
+
+## Working with Claude Code here
+
+- For any game development task, load the `router` skill first and follow the skill it points to.
+- To build the game or a playable part of it, use `game-loop`. It builds, plays, learns and improves in passes.
+- `game-feel` for how actions answer back, `game-ui-ux` for the display and menus, `game-visuals` for lighting and effects, `level-design` and `platformer` for the town, `game-docs` to keep the design notes true to the code.
+- After every feature that gets code, sync its note: the note's numbers must match the constants in the code. Run the notes checker from the repository root:
+
+```
+python3 .claude/skills/game-docs/scripts/check_docs.py . --gdd design.md
+```
+
+- Lines marked [ASSUMPTION] in the notes are proposals that nobody has played. Treat them as the first thing to test, and change them when play says so.
+
+## Running things
+
+Godot 4.8 is needed. On a Mac the binary is usually `/Applications/Godot.app/Contents/MacOS/Godot`; below it is written as `godot`. Godot's exit code does not show script errors, so read the output for lines with `SCRIPT ERROR` or `ERROR`.
+
+```
+godot --path . --editor                                      # open the project
+godot --path . res://look/gallery.tscn                       # page through everything the look code draws
+godot --headless --path . --script res://look/selftest.gd    # check the look code
+godot --headless --path . --script res://levels/validate.gd  # check every map
+```
+
+The Godot AI MCP server is registered in `.mcp.json` and talks to the editor through the plugin in `addons/godot_ai/`. It answers only while the editor is open on this project. It needs `uvx` on the path.
+
+## Rules to keep
+
+- Godot 4.8 and GDScript only, for the game, its tests and its tools.
+- The look is made in code. No picture files in the game. The pictures in `docs/look-two/targets/` were made with an AI image tool as targets and must never ship.
+- Do not recreate an existing game. No names, characters, art, levels or interface shapes from another game.
+- Every screen and every action works with a controller alone.
+- The same seed always gives the same run.
+
+## Licences of what is included
+
+- `addons/godot_ai/` is the Godot AI plugin, MIT licence, see `addons/godot_ai/LICENSE`.
+- `.claude/skills/` holds skills from the awesome-gamedev-agent-skills collection, Apache-2.0, see `.claude/skills/GAMEDEV-SKILLS-LICENSE` and `.claude/skills/GAMEDEV-SKILLS-NOTICE`.

@@ -1,0 +1,44 @@
+# The camera
+
+**Status:** designed · **Updated:** 2026-12-30 · [GDD](../../design.md)
+
+The town is seen from a raised camera that looks down into it like a diorama, and the sea is always behind the viewer. The player never steers the camera to play. It shows the cat, the next jump and the nearest dog, and it gets out of the way. This serves the pillar "Gameplay goes first".
+
+A camera with these numbers ran in two grey-box builds. Nobody has judged it in motion over a whole day. The rule "the sea is always behind you" is Claude's proposal.
+
+## Rules
+
+1. The camera looks toward the land from the sea side, about 28 degrees down, with a field of view of 40 degrees. One screen is about 31 tiles wide.
+2. It follows the cat along the town and up and down the hill. It never makes a quarter turn. In a lane it may swing by up to 30 degrees to look along the lane.
+3. It leads the cat a little in the direction of travel, and the right stick looks further ahead.
+4. Anything that stands between the camera and the cat is drawn as a pattern of dots, so the cat is never hidden.
+5. No roof in front of a lane is higher than the lane behind it wants to show. Levels are built so that rule 4 is rarely needed.
+6. When the street freezes into a fight, the camera moves about 15 percent closer and frames every animal in the fight.
+7. The cat is small on screen, about 40 pixels long at a width of 1280, and dogs are clearly bigger.
+8. Screen shake is written to the camera's own offset only, never to anything that collides (see [feel](../feel/design.md)).
+
+## Numbers
+
+| Name | Value | Unit | What to watch in playtests |
+|---|---|---|---|
+| Tilt | 28 | degrees down | Can a landing be judged? |
+| Field of view | 40 | degrees | |
+| Screen width at the cat | 31 | tiles | Are the next two choices always on screen? |
+| Swing in a lane | up to 30 | degrees | Does the swing ever make a player feel lost? |
+| Push-in for a fight | 15 | percent | |
+
+## Edge cases
+
+- The cat is behind a tall house: the house is drawn as dots where it covers the cat.
+- Two cats in a fight are far apart: the camera pulls back until both and every dog in the fight are on screen.
+- The cat falls into the sea: the camera stays and does not follow it down.
+
+## Open questions
+
+- [ASSUMPTION] "The sea is always behind you" has not been approved by the owner, who asked how the camera would turn in a town with corners.
+- Is a swing of 30 degrees enough for lanes that run straight up the hill?
+- Does the player need a map or a pulled-back view of the whole town?
+
+## History
+
+- 2026-12-30: designed from two grey-box builds.

@@ -1,0 +1,69 @@
+# The town
+
+**Status:** designed · **Updated:** 2026-12-30 · [GDD](../../design.md)
+
+The whole game happens in one small seaside town of lanes, steps, roofs and one harbour square. It is a tangle with an order to it, like an old European harbour town, and every corner of that tangle is there because it gives the cat a jump, a hide, a view or a fight. The player learns it the way a cat learns a neighbourhood, and each day the seed deals new dogs and new trouble into the same streets. This serves the pillars "Gameplay goes first" and "Dying is how you learn".
+
+The maps, the routes, every thing in them and the checks that prove them are in [docs/levels](../../docs/levels/README.md). This note holds the rules every map follows.
+
+## Rules
+
+### Set by the owner
+
+1. Gameplay goes first. Every roof, balcony, box, awning and wall is a surface for platforming or a thing the player uses. Nothing is decoration.
+2. The town turns corners. Lanes are narrow, and houses and roofs are many. There is no wide straight street with one thin line of roofs to jump along.
+3. There is more than one route to the goal and more than one route home, and the routes cross.
+4. There is exactly one large open place, the main square by the sea. It is a challenge to cross, and never a straight line to run past.
+5. Screens are roomy. A screen must hold more than two or three jumps of travel, for the cat and for the dogs.
+6. The town has "its own charm and beauty of a European seaside town architectural inefficiencies that actually help the fun gameplay": odd corners, steps, arches, houses of different widths and heights.
+7. Platforms, enemies and traps are placed on purpose, on the grid, each for a reason that can be said in one line.
+8. The world feels like a place with no start and no end, where something to do is always seconds away.
+
+### The grid and the layers
+
+9. Everything sits on the 1 m grid, with standing heights of 2, 4, 6 and 8 (see [movement](../movement/design.md)).
+10. Three layers exist everywhere: the ground, where the dogs are; the ledges at 2 and 4, which are the ladder and the road home with the fish; and the roofs at 6 and above.
+11. There is a way up from the ground at least every 8 tiles, and a free drop down anywhere.
+12. On each layer no stretch longer than 12 tiles is without something to do.
+13. If it looks like it can be stood on, it can. Steps never look like lanes.
+
+### Things by kind
+
+14. Every thing in the town belongs to one of eight kinds, and each kind does one thing everywhere. [ASSUMPTION] These are Claude's proposal.
+
+| Kind | Examples | What it does |
+|---|---|---|
+| Cloth | awnings, washing lines, sails | bounces the cat higher |
+| Loose | pots, cans, tiles, crates | can be batted, falls, hits what is under it and makes noise |
+| Hollow | boxes, baskets, boat hulls, tall weeds | hides a low cat |
+| Narrow | wires, rails, wall tops, pipes | a tightrope: walking holds, running shakes the cat off |
+| Machine | a vending machine, a dryer, a winch | switches on, makes noise and pulls dogs to it |
+| Smell | fish, bins, the smokehouse | dogs follow it, and it hides the cat's own smell |
+| Wet or broken | wet tin, cracked tiles, rotten planks | slides or gives way |
+| Opening | cat flaps, gaps in fences, drains | lets a cat through and stops a dog |
+
+### What is proposed and not yet approved
+
+15. [ASSUMPTION] The town climbs a hill in terraces above the harbour, and the roofs of each row are level with the lane behind it, so a cat steps from a lane onto a roof.
+16. [ASSUMPTION] Home is near the middle, and the leader stands at a different end each day, so every day goes somewhere else.
+
+## Numbers
+
+| Name | Value | Unit | What to watch in playtests |
+|---|---|---|---|
+| Way up from the ground | at least every 8 | tiles | |
+| Longest stretch with nothing to do | 12 | tiles | |
+| Longest straight run | 15 | tiles | Does any lane still feel like a corridor? |
+| Lane width | 3 to 4 | tiles | Wide enough for a dog and a cat to pass? |
+| Something to use on each route | every 8 to 12 | tiles | |
+| Home to the leader, by the shortest way with no dogs | at least 40 | seconds | A first grey-box town took 6 seconds and felt far too small. |
+
+## Open questions
+
+- The owner has not yet ruled on the terraced hill (rule 15).
+- How many separate places does the town have, and does the player ever leave one screen for another, or is it one continuous map?
+- What a first grey-box of the hill town taught: it was too small, it was still three straight streets joined by steps, steps and lanes looked alike, and the open sea along the whole front drowned careless cats. The maps in docs/levels answer each of these.
+
+## History
+
+- 2026-12-30: designed. Replaces the single straight street of the first grey-box, which the owner turned down as too wide and too straight.
