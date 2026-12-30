@@ -15,6 +15,21 @@ On 30 December 2026 the owner looked at the first animals the look code drew and
 
 Check every animal by putting its render beside the sheet, at the same size, on plain cream.
 
+## The living body, set by the owner
+
+The owner asked for two techniques by name, procedural animation and sprite stacking, and listed their parts. Every row below is part of the look and part of done. The research and the snippets are in [procedural-animation.md](../../docs/tech/procedural-animation.md) and [sprite-stacking.md](../../docs/tech/sprite-stacking.md).
+
+**The animation only watches.** The game moves a body and its collider. The look layer reads where the body is and how fast it moves, and draws. It never changes the body's speed, timing or collider. Take the look layer away and the game plays the same.
+
+| Part | What must be true | What the player gets |
+|---|---|---|
+| Damped springs | Each spring has a frequency and a damping. It advances in steps of 1/240 of a second at any frame rate. A kick helper takes the peak that is wanted (how far to squash or to lag) and works out the push. | The same weight and bounce on a slow machine and a fast one. |
+| Soft body | Each animal is a grid of 7 by 5 points, moved every frame from the springs. Volume is kept. The base on the ground is anchored and spreads least, the squashed middle bulges, and the top bends along a curve. A crawl or a step cycle advances by distance covered, never by time. | A landing that looks as heavy as the number it deals. |
+| Look-ahead | Rays run ahead of the body. The animal braces just before it lands, panics when a fall is longer than a normal hop, squints just before a wall, rises from a flat puddle when it appears and when the morning comes again, and fidgets and blinks when it stands still, sometimes twice. Eyes and face squash about a third as much as the body. | The player reads a fall before it ends: a brace means safe, a panic means it will hurt. |
+| Sprite stacks | Things are piles of flat slices made in code, so a flat drawing reads as a solid toy that can turn. Each pile leans, wobbles, twists and squashes on the same springs. | A thing that wobbles when a cat lands near it is loose: it can be pushed or batted. |
+
+The first version of the springs, the soft body and the look-ahead passed 20 checks of 20 on Jolt on 30 December 2026, before it came into this repository: a body with the look layer moved exactly like a body without it. The sprite stacks were not built yet on that date.
+
 ## Rules
 
 1. Code only. No picture files, no fonts from files. Shapes, shaders, panels and polygons.
@@ -30,7 +45,7 @@ Check every animal by putting its render beside the sheet, at the same size, on 
 11. A cat and a dog can never be mistaken for each other, at any size: cats are small, round and dark or bright; dogs are big, long and brown, with their number over their heads.
 12. The game's own motifs are claw scratches, paw prints and fish bones. No shape, colour scheme or layout is taken from another game's interface.
 13. The picture is sunny. The dusk is orange and long-shadowed. The unease is in the sound and in what happens, never in dark colours.
-14. Animals move by procedural animation, and some props are sprite stacks. Both are part of the look and both are explained in the look code's README. A pose has to read as a clear outline first; the springs add life on top.
+14. Animals move by procedural animation and things are sprite stacks, as set out under "The living body". A pose has to read as a clear outline first; the springs add life on top.
 15. The picture is drawn with anti-aliasing on, at every size.
 
 ### The palette
@@ -66,9 +81,9 @@ Check every animal by putting its render beside the sheet, at the same size, on 
 ## Open questions
 
 - [ASSUMPTION] Numbers over dogs use a heavy system font. A font drawn in code, or one font file with a free licence, would look better and would break rule 1.
-- Which version of the cat is best in play: solid shapes, a soft-body mesh, or a sprite stack? The look code's README gives its answer after trying all three.
+- Is the cat a soft-body mesh or a sprite stack? Research says stacks suit rigid things better than animals that bend. Both are built in the flat style and shown side by side, and the owner chooses.
 - How much of the painted look's mood should come across: the warm dusk light, terracotta roofs, the worn blue band at the foot of the walls, ivy from cracks?
 
 ## History
 
-- 2026-12-30: designed. Look two chosen by the owner over the painted look. Later the same day the owner turned down the first animals as low fidelity and lacking taste and style, and the bar and rules 3 to 6 were written.
+- 2026-12-30: designed. Look two chosen by the owner over the painted look. Later the same day the owner turned down the first animals as low fidelity and lacking taste and style, and the bar and rules 3 to 6 were written. "The living body" was written in from the owner's own list.

@@ -25,6 +25,14 @@ window/size/viewport_height=1080
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
+[layer_names]
+
+3d_physics/layer_1="town"
+3d_physics/layer_2="cats"
+3d_physics/layer_3="dogs"
+3d_physics/layer_4="loose things"
+3d_physics/layer_5="triggers"
+
 [physics]
 
 3d/physics_engine="Jolt Physics"
