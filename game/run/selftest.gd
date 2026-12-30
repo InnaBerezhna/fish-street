@@ -37,6 +37,7 @@ func _run() -> void:
 	main = load("res://game/main.tscn").instantiate()
 	main.with_title = false
 	root.add_child(main)
+	main.walk_home = false                             # the test's own: it lies down in the hollow without walking the old cat home, as before that rule
 	await _wait(0.5)
 	cat = main.cat
 	flow = main.flow
@@ -99,6 +100,22 @@ func _run() -> void:
 	main.morning()
 	await _wait(0.3)
 	leader = _dogs("leader")[0]
+
+	_part("the hollow is the old cat's only when he is home")
+	main.walk_home = true
+	_ok(main.alone_at("old") and not main.alone_at("tomcat"), "the old cat is not in his hollow: a cat that lies down there lies alone, and the other places are their cats'")
+	cat.carry = true
+	main.today._holder = main.today.TUX
+	main._goal()
+	_ok(main.goal.words == main.WALK_HOME or not main.goal.words.contains("OLD CAT"), "with the fish the line sends him to walk the old cat home, when he is the nearest: %s" % main.goal.words)
+	_ok(main.goal.target is Array and main.goal.target.any(func(t: Variant) -> bool: return t is Vector3 and t.distance_to(cats.old.position) < 0.1), "and his pointer stands on him, not on the empty hollow")
+	main.today._holder = main.today.LEADER
+	cat.carry = false
+	cats._home = 2
+	_ok(not main.alone_at("old"), "walked home, he lies in it and the night is his")
+	cats._home = 0
+	main.walk_home = false
+	main._goal()
 
 	_part("2 a small fish and the big tomcat")
 	var fish: Dictionary = _nearest("fish", cats.tom.position)

@@ -40,6 +40,8 @@ const STAYS := {       # the-end rule 16: one line for each cat who did not walk
 	"tom": "The big tomcat never goes where he cannot walk back down.",
 	"grey": "The grey cat never goes into a place with one door.",
 }
+const WALK_HOME := "TONIGHT: THE OLD CAT · WALK HOME BESIDE HIM, DO NOT RUN"      # [ASSUMPTION] the words
+const PACK_HEARS := M.HEAR_CRASH  # [ASSUMPTION] dusk note, rule 6, "the pack comes": every dog this near Tux runs to him. The note gives no reach: as far as a crash
 const FIRST_STOP_FREE := true     # [ASSUMPTION] the doors show nothing until a gate wears its "?": that stop of the old cat costs no light
 const NOT_KEPT := "%s had fewer than two of your nights."     # [ASSUMPTION] the words. The end, rule 6: only the cat with two nights follows
 # [ASSUMPTION] every word of the goal's two lines. The owner asked for a screen that is not cluttered: the fewest words that say it
@@ -81,6 +83,8 @@ var seen: Array = []              # the ids of the dogs the player has watched, 
 var met: Array = []               # the kinds of dog fought
 var deaths: Array = []            # where a dog killed him this month: the marks stay (regression rule 6)
 var again := 0                    # the deaths of the day being played
+var walk_home := false            # the hollow is the old cat's only when he walked home (dusk note, rules 4 and 6). shortcut: it holds
+                                  # only once the dogs have their calm rule, or his night could not be reached without a fight
 var pack_seen := false            # a death came after today's pack was out: its rounds are written
 var written: Node3D               # what his deaths wrote on the town
 var days_left := 30
@@ -257,7 +261,8 @@ func day(stage_index: int) -> void:
 			Sound.play("bite", cat.position)
 			_hearts())
 	pack.watch(cat, func() -> bool: return cat.sneak or cat.velocity.length() < 0.2)
-	if "calm" in pack:                                 # the dogs' rule: nothing chases a cat that keeps beside the old cat
+	walk_home = "calm" in pack
+	if walk_home:                                      # the dogs' rule: nothing chases a cat that keeps beside the old cat
 		pack.calm = func() -> bool: return cats.beside_old()
 	flow = Flow.new()
 	flow.learned = learned
@@ -280,6 +285,7 @@ func day(stage_index: int) -> void:
 				pack.eaten(at)
 		today.spend("act"))
 	cats.stop_walked.connect(_stop_walked)
+	cats.home_lost.connect(func() -> void: pack.noise(cat.position, PACK_HEARS))     # he ran or fell behind on the walk home: the pack comes
 	cats.stop_lost.connect(func(i: int) -> void:
 		if i > 0 or not FIRST_STOP_FREE:
 			today.spend("stop"))                           # the-day rule 19: the step is spent all the same
@@ -333,6 +339,8 @@ func day(stage_index: int) -> void:
 			today._big_off = true                      # the day stood still in the fight: a fish laid down in it can be picked up at once
 		if flow.was_loud and not last():
 			today.spend("loud")                        # the-day: a fight that got loud costs a step
+		if flow.was_loud and cats.walking_home():
+			cats.old_leaves()                          # dusk note, rule 6: a loud fight on that walk loses the old cat and his gift
 		for dog: Node3D in flow.facts:
 			var d: Dictionary = flow.facts[dog]
 			if how != "lost" and d.state == "back":
@@ -428,9 +436,11 @@ func _goal() -> void:
 		goal.set_goal(_when() + "GET OUT OF TOWN", ways.where[ways.nearest(cat.position, INF)])
 	elif today.has_big:
 		var at := func(b: Dictionary) -> Vector3: return Vector3(b.x + 0.5, b.y, b.z + 0.5)
+		var waits: bool = alone_at("old") and cats.old.visible          # the old cat is not home yet: his pointer is on him, where he waits
+		var where := func(b: Dictionary) -> Vector3: return cats.old.position if waits and b.tag == "old" else at.call(b)
 		var beds: Array = today._beds.duplicate()      # the places open today: a pointer to each, and the line names the cat he is nearest to
-		beds.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return at.call(a).distance_to(cat.position) < at.call(b).distance_to(cat.position))
-		goal.set_goal(TONIGHT % BEDS.get(beds[0].tag, "A CAT"), beds.map(at))
+		beds.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return where.call(a).distance_to(cat.position) < where.call(b).distance_to(cat.position))
+		goal.set_goal(WALK_HOME if waits and beds[0].tag == "old" else TONIGHT % BEDS.get(beds[0].tag, "A CAT"), beds.map(where))
 	else:
 		var leaders: Array = pack.dogs.filter(func(d: Node3D) -> bool: return d.kind == "leader")
 		goal.set_goal(_when() + (LIGHT_BUYS[mini(index, 2) - 1] if today.light > 0 else "TAKE THE LEADER'S BIG FISH"), leaders[0] if not leaders.is_empty() else null)
@@ -553,7 +563,7 @@ func _won(place: Dictionary) -> void:
 	cat.control = false
 	cats.frozen = true
 	hazards.frozen = true
-	var night: Dictionary = bonds.dusk(index, whose)   # shortcut: a place emptied by a loud fight still counts, pass `emptied` when the day knows it
+	var night: Dictionary = bonds.dusk(index, whose, alone_at(whose))    # shortcut: a place emptied by a loud fight still counts, but for the hollow
 	build.day_won()
 	lessons.night(night.gives if night.cat == "kitten" else [])      # every dusk: it writes down what the kitten finished today
 	fish += today.small_fish
@@ -573,6 +583,12 @@ func _won(place: Dictionary) -> void:
 ## The opening and the last day: the same town with nothing left to gain.
 func last() -> bool:
 	return opening or index == 4
+
+
+## Tux would lie in this place alone. Dusk note, rule 4: only the cat he lies against gets the night, and the old cat is in
+## his hollow at dusk only if Tux walked him home (rule 6).
+func alone_at(whose: String) -> bool:
+	return whose == "old" and walk_home and not cats.old_home()
 
 
 ## The end card's line for a cat that did not walk out (the end, rule 16). Its own rule kept it back only if it had the

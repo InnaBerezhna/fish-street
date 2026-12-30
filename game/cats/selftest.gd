@@ -32,6 +32,7 @@ func _initialize() -> void:
 	await tomcat()
 	await freeze()
 	await old_cat()
+	await walk_home()
 	await again()
 	await day_two()
 	await day_three()
@@ -307,6 +308,41 @@ func old_cat() -> void:
 		await physics_frame
 	await secs(3.0)
 	ok(heard == ["walked 0", "walked 1"] and not cats._walking, "after the second he waits for the light, however long Tux stands there: %s" % [heard])
+
+
+func walk_home() -> void:                                      # dusk note, rule 6
+	var lost := [0]
+	cats.home_lost.connect(func() -> void: lost[0] += 1)
+	var hollow := spot("sleep", "old")
+	for leaves: bool in [false, true]:
+		await morning()
+		cats.light_spent(3)
+		var t := await until(func() -> bool: return cats._stop == 3, 120.0)
+		tux.put(cats.old.position)
+		await secs(1.5)
+		if not leaves:
+			ok(t > 0.0 and not cats.walking_home() and not cats.old_home(), "at dusk the old cat waits on the sand, also for a cat with no fish")
+		tux.carry = true
+		await secs(0.3)
+		if leaves:
+			tux.put(spot("home"))
+			tux.carry = true
+			await secs(0.5)
+			ok(lost[0] == 1 and cats.walking_home() and not cats.beside_old(), "a cat that falls behind is told to the game once, and he walks on: %d" % lost[0])
+			cats.old_leaves()
+			await secs(0.2)
+			ok(not cats.old.visible and not cats.walking_home() and not cats.old_home(), "after a loud fight he is gone")
+		else:
+			ok(cats.walking_home() and cats.beside_old(), "Tux with the fish within 3 tiles: he gets up and walks home")
+			for i in 150 * 120:                                # carried along, as on the second stop
+				if not cats.walking_home():
+					break
+				if i % 30 == 0:
+					tux.put(cats.old.position)
+					tux.carry = true
+				await physics_frame
+			ok(cats.old_home() and flat(cats.old.position, hollow) < 1.0 and lost[0] == 0, "beside him all the way he lies down in his hollow: %s, it is %s" % [cats.old.position, hollow])
+	tux.carry = false
 
 
 func beside() -> void:

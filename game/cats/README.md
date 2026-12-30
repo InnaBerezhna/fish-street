@@ -16,6 +16,9 @@ cats.start(town, stage, tux, walking)  # after tux.put(home), and again after a 
 | `cats.with_tux` | the bodies of the grown cats that walk with him |
 | `cats.frozen` | true: nobody moves by this node's hand, and you may fill `drive` of `tom` and a walking `grey`. A hop that began is finished |
 | `cats.fed_tom()` | he eats for 3 seconds and follows 4 to 8 tiles behind |
+| `home_lost` | on the old cat's walk home at dusk, Tux ran or fell more than 3 tiles behind. Each time it happens |
+| `cats.walking_home()`, `cats.old_home()` | he is on that walk; he is in his hollow or within 3 tiles of it at its end. He sets off by himself when Tux, with `carry` true, comes within 3 tiles of him at his last stop |
+| `cats.old_leaves()` | a fight got loud on that walk: he is hidden for the rest of the day |
 | `cats.beside_old()` | Tux is within 3 tiles of the old cat and not running: for the dogs' calm |
 | (no call) | on day 1, while the old cat rests, Tux standing still within 2 tiles of him for a second sends him off on his next stop, the first two only. The light need not be spent first |
 | `cats.light_spent(n)` | steps spent today, in all. The old cat walks that many stops. At 3 the grey cat's act is over |

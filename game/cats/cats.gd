@@ -11,6 +11,7 @@ const TownScript := preload("res://levels/town.gd")
 signal act_done(who: String)
 signal stop_walked(index: int)
 signal stop_lost(index: int)
+signal home_lost                  # on the old cat's walk home at dusk Tux ran or fell behind: the pack comes
 signal kitten_cries
 
 const LATE := 0.6                 # seconds the kitten is behind Tux
@@ -91,6 +92,7 @@ var _old_route: Array = []
 var _stop := 0                    # the stop he walks now, or next
 var _due := 0                     # how many stops the light has paid for
 var _asked := 0                   # how many stops Tux has asked for, by standing beside him
+var _home := 0                    # his walk home at dusk: 0 not begun, 1 walking, 2 he lies in his hollow, 3 a loud fight lost him
 var _by := 0.0                    # seconds Tux has stood beside him while he rests
 var _walking := false
 var _leg := PackedVector3Array()  # the grey cat's walk or jump to the next perch, one place for each tick
@@ -172,6 +174,7 @@ func start(town: TownScript, stage: Dictionary, tux: CharacterBody3D, walking :=
 	_due = 0
 	_asked = 0
 	_by = 0.0
+	_home = 0
 	_walking = false
 	_with = false
 	_ran = 0.0
@@ -243,6 +246,23 @@ func _old_step(dt: float) -> void:
 		_ran = 0.0
 	elif _tux.is_on_floor():
 		_ran += dt
+	if _home > 0:
+		if _home == 1:
+			var with := _beside()
+			if _with and not with:
+				home_lost.emit()
+			_with = with
+			if not _walk(old, _old_route, true) and old.is_on_floor():
+				_home = 2
+				_rest(old, "asleep")
+		return
+	# dusk note, rule 6: he waits at the last stop, and gets up when Tux comes within 3 tiles of him with the big fish
+	if not _walking and not _round.is_empty() and _stop == _round.size() and _tux.carry and _beside():
+		_old_route = _path(false, old.position, _place("sleep", "old"))
+		_wake(old)
+		_home = 1
+		_with = true
+		return
 	if not _walking:
 		var asks: bool = _stop < ASK_STOPS and _tux.is_on_floor() and _tux.velocity.length() < 0.2 \
 			and _flat(old.position, _tux.position) <= ASK_NEAR and absf(old.position.y - _tux.position.y) <= 1.5
@@ -273,6 +293,24 @@ func _old_step(dt: float) -> void:
 		_stop += 1
 		if _with:
 			stop_walked.emit(_stop - 1)
+
+
+## The old cat walks home now, with the big fish beside him or behind him.
+func walking_home() -> bool:
+	return _home == 1
+
+
+## He is in his hollow, or a step from it at the end of that walk: the night there is his.
+func old_home() -> bool:
+	return _home in [1, 2] and _flat(old.position, _place("sleep", "old")) <= BESIDE
+
+
+## A fight got loud on the walk home: he is gone for the night (dusk note, rule 6).
+func old_leaves() -> void:
+	_home = 3
+	_rest(old, "")
+	old.visible = false
+	old.collision_layer = 0
 
 
 ## Tux is with the old cat now: within 3 tiles of him and not running. For the dogs' calm: nothing chases a cat beside him.
