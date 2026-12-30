@@ -147,8 +147,10 @@ func _play(on: bool) -> void:
 
 	print("--- %s: the opening" % who)
 	await _moves()
-	main.clock = main.OPENING_LONGEST
-	await _until(func() -> bool: return main.memory._director != null, 3.0)
+	main.clock = main.PACK_COMES
+	await _until(func() -> bool: return main.watch != null, 40.0)
+	_ok(main.hunted and main.flow.killer != "" and main.watch == main.cats.kitten, "the pack comes, its bites kill him, and the kitten is left on the screen (a %s bit last)" % main.flow.killer)
+	await _until(func() -> bool: return main.memory._director != null, 4.0)
 	_ok(main.memory._director != null, "the death plays the cut-scene")
 	await _frames(20)
 	await _tap("pause")

@@ -45,6 +45,7 @@ func _initialize() -> void:
 	await bait()
 	await traits()
 	await pack_comes()
+	await the_pack_hunts()
 	await load_stage(4)
 	await standing("the last day")
 	print("RESULT failed=%d" % failed)
@@ -171,6 +172,24 @@ func hunt() -> void:
 		cat.position += cat.velocity * DT
 	cat.velocity = Vector3.ZERO
 	ok(bites == 1, "a hound catches a cat that runs straight with the big fish")
+
+
+func the_pack_hunts() -> void:
+	var home: Dictionary = town.things_of(["home"])[0]
+	var roof := Vector3(home.x + 0.5, home.y, home.z + 0.5)
+	var lane := dog("yard-1").position
+	for where: Array in [[roof, "on the laundromat roof, %d up" % home.y], [lane + Vector3.UP * 0.05, "in a lane"]]:
+		await fresh()
+		cat.position = where[0]
+		pack.hunt()
+		var t := await until(func() -> bool: return bites >= 3, 30.0)
+		var leader: Node3D = pack.dogs.filter(func(g: Node) -> bool: return g.kind == "leader")[0]
+		ok(t >= 0.0 and leader.mind == "sit", "the hunting pack bites a cat %s three times in %.1f s, and the leader keeps its post" % [where[1], t])
+	cat.position = FAR
+	pack.hunt(false)
+	await secs(0.2)
+	var still: Array = pack.dogs.filter(func(g: Node) -> bool: return g.hunt or g.frozen or not g.mind in ["return", "sit", "round", "sleep"])
+	ok(still.is_empty(), "called off, every dog goes back %s" % [still.map(func(g: Node) -> String: return "%s %s" % [g.name, g.mind])])
 
 
 func heights() -> void:

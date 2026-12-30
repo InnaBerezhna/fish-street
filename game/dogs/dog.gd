@@ -14,13 +14,16 @@ const LEAD := 0.5           # [ASSUMPTION] a chase aims at where the cat will be
 const FOLLOW := 1.0         # [ASSUMPTION] and runs on this many seconds the way a cat went that it lost
 const HEAR_LIGHT := 12.0    # dogs note, the leader's traits: a light sleeper turns to a noise this near
 const LOOK_T := M.GIVE_UP_T # [ASSUMPTION] no note says how long it looks where a noise was: as long as for a lost cat
+const HUNT_RUN := 9.0       # [ASSUMPTION] the opening's pack outruns a cat, who runs 7.5: no note gives a hunting pace
+const SPRING := 6.0         # [ASSUMPTION] and springs at a cat above its bite from this near, or from where its way ends
 const CALM: Array[String] = ["round", "sleep", "sit", "noise", "return"]
 
 var kind := ""
 var n := 0
 var id := -1
 var home_y := 0.0           # the ground it stands on now
-var mind := "round"         # round, sleep, sit, alert, chase, crouch, eat, noise, return
+var mind := "round"         # round, sleep, sit, alert, chase, crouch, eat, noise, return, spring
+var hunt := false           # the opening's pack: it knows where the cat is, outruns him, and springs to where no lane goes
 var has_noticed := false
 var frozen := false:        # the fight has it
 	set(v):
@@ -47,6 +50,8 @@ var _refused: Array = []    # small fish it could not reach
 var _t := 0.0               # seconds in this mind, or since it got where it was going
 var _lost := 0.0
 var _plan := 0.0
+var _from := Vector3.ZERO   # where a spring left the ground
+var _air := 0.0             # and how long it flies
 
 
 ## `dealt` is a dog of the deal: {row, kind, n, how, round, ...}.
@@ -101,7 +106,7 @@ func set_down(state: String) -> void:
 
 ## A sound at `where`: run over and look round. A dog that is after a cat or eating does not care.
 func hear(where: Vector3, radius: float) -> void:
-	if frozen or down != "" or not mind in CALM:
+	if hunt or frozen or down != "" or not mind in CALM:
 		return
 	var far := global_position.distance_to(where)
 	if far > radius:
@@ -132,7 +137,10 @@ func _physics_process(dt: float) -> void:
 	if frozen or down != "":
 		return
 	_t += dt
-	if mind != "sleep" and mind != "eat" and mind != "crouch" and _smells_bait():
+	if mind == "spring":
+		_fly()
+		return
+	if not hunt and mind != "sleep" and mind != "eat" and mind != "crouch" and _smells_bait():
 		has_noticed = false
 		_set_mind("eat", "")
 		_route = _pack.ground.way(global_position, _bait)
@@ -179,13 +187,13 @@ func _physics_process(dt: float) -> void:
 				_plan = 0.0
 				_set_mind("chase", "chase")
 		"chase":
-			pace = _num.speed
+			pace = maxf(_num.speed, HUNT_RUN) if hunt else _num.speed
 			_lost = 0.0 if _notices() else _lost + dt
 			_plan -= dt
 			if _lost >= M.GIVE_UP_T:
 				get_node("/root/Sound").play("dog_gives_up", global_position)
 				go_home()
-			elif _can_bite():
+			elif _can_bite() or (hunt and _t > 0.4 and (_route.is_empty() or _above())):
 				_set_mind("crouch", "chase")
 				look.crouch(M.CROUCH_T)
 				_face(_pack.cat.global_position)
@@ -195,6 +203,11 @@ func _physics_process(dt: float) -> void:
 		"crouch":
 			if _t >= M.CROUCH_T:
 				var hit := _can_bite()                 # the cat may have jumped away in time
+				if hunt and not hit:                   # the opening: no roof and no gate keeps the pack off
+					_set_mind("spring", "chase")
+					_from = global_position
+					_air = clampf(_from.distance_to(_pack.cat.global_position) / 14.0, 0.3, 0.7)
+					return
 				look.feel.act("bite")
 				_set_mind("chase", "chase")
 				_plan = 0.0
@@ -211,6 +224,27 @@ func _physics_process(dt: float) -> void:
 			else:
 				_route = PackedVector3Array()
 	_walk(pace, dt)
+
+
+## The spring of a hunting dog: it comes down on the cat wherever he is by then, and bites.
+func _fly() -> void:
+	var k := minf(_t / _air, 1.0)
+	var at: Vector3 = _pack.cat.global_position if is_instance_valid(_pack.cat) else _from
+	global_position = _from.lerp(at, k) + Vector3.UP * sin(k * PI) * 1.5
+	_face(at)
+	if k >= 1.0:
+		home_y = at.y
+		velocity = Vector3.ZERO
+		look.feel.act("bite")
+		_set_mind("chase", "chase")
+		_plan = 0.0
+		frozen = true
+		_pack.bit.emit(self)
+
+
+## The cat is over its bite and near enough to spring at.
+func _above() -> bool:
+	return _seen.y - home_y > _num.bite_up and _flat(_seen).length() <= SPRING
 
 
 func _walk(pace: float, dt: float) -> void:
@@ -281,6 +315,10 @@ func _notices() -> bool:
 	if not is_instance_valid(_pack.cat):
 		return false
 	var at: Vector3 = _pack.cat.global_position
+	if hunt:
+		_seen = at
+		_went = Vector3(_pack.cat.velocity.x, 0, _pack.cat.velocity.z)
+		return true
 	if not _low(at):
 		return false
 	var quiet: bool = _pack.quiet.is_valid() and _pack.quiet.call()

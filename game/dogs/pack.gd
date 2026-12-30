@@ -47,6 +47,16 @@ func noise(where: Vector3, radius: float) -> void:
 		dog.hear(where, radius)
 
 
+## The end of the opening (story, "The last day": "the noise brings the pack"): every dog but the leader, which keeps
+## the road, comes for the cat wherever he is and does not give up. `false` calls them off.
+func hunt(on := true) -> void:
+	for dog: Dog in dogs:
+		dog.hunt = on and dog.kind != "leader"
+		if not on and dog.down == "":
+			dog.frozen = false
+			dog.go_home()
+
+
 ## Rule 9. [ASSUMPTION] they appear at the start of their rounds.
 func fish_taken() -> void:
 	for d: Dictionary in _to_come:

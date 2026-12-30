@@ -40,8 +40,9 @@ const STAYS := {       # the-end rule 16: one line for each cat who did not walk
 	"grey": "The grey cat never goes into a place with one door.",
 }
 const LEAD := 0.25                # the camera looks this many seconds ahead of the cat
-const OPENING_LONGEST := 90.0     # [ASSUMPTION] the opening is "one minute long": a player who has not died by now dies where he stands
-const PACK_COMES := 20.0          # [ASSUMPTION] in the opening the noise brings the pack after this long
+const PACK_COMES := 40.0          # [ASSUMPTION] the opening is "one minute long": the noise brings the pack after this long, and the pack ends it
+const BITES_APART := 0.8          # [ASSUMPTION] two bites of the pack are at least this far apart, so the end is seen and not one flash
+const WAITS := 2.5                # [ASSUMPTION] how long the kitten is seen alone before the month runs back
 
 static var next_seed := 1234      # the end card and the title's seed deal a new month through these two
 static var skip_title := false
@@ -50,6 +51,9 @@ static var hinted := {}           # the hints already shown: each shows once, no
 var seed_value := 1234
 var opening := false              # the last day, played once before the month: it ends with the first death
 var clock := 0.0                  # seconds of the opening
+var hunted := false               # the opening's pack is out for him
+var _bit_at := -INF
+var watch: Node3D                 # the camera looks at this and not at Tux: the kitten, when the opening is over
 var ways: Node3D                  # the three ways out and their numbers
 var films := false                # a test that wants the night films without the title sets this
 var with_title := true            # a test sets it false before the scene enters the tree
@@ -166,6 +170,8 @@ func _deal(seed_new: int) -> void:
 func day(stage_index: int) -> void:
 	set_process_unhandled_input(true)
 	index = stage_index
+	hunted = false
+	watch = null
 	if index > 0:
 		days_left = 40 - 10 * index
 	var learned: Dictionary = flow.learned if flow != null else {}     # what the fights taught lasts the month
@@ -415,17 +421,24 @@ func _numbers() -> void:
 		build.finds.map(func(f: Dictionary) -> String: return String(f.mark).to_lower() + ("" if build.counts(f, now) else "?")), "", {"ear": "hit", "limp": "leap", "claw": "push"}.get(memory.scar, ""))
 
 
-## The opening ran out before a dog killed him. The second playthrough: the film came "before any death", so the end is shown and said first.
-func _caught() -> void:
-	clock = -INF                                       # once
-	cat.control = false
-	goal.set_goal("THE PACK HAS FOUND TUX")
-	feel.hurt(cat.position)
-	feel.flash(cat.look, 0.3)
-	Music.death()
-	await get_tree().create_timer(2.2, false).timeout
-	if opening:
-		_died("dog")
+## The noise brings the pack (story, "The last day"). It waits for no turn, and each bite takes a heart in the street.
+func _hunt() -> void:
+	hunted = true
+	pack.hunt()
+	pack.bit.disconnect(flow.bitten)
+	pack.bit.connect(func(dog: Node3D) -> void:
+		dog.frozen = false
+		if not opening or flow.tux.hearts <= 0 or clock - _bit_at < BITES_APART:
+			return
+		_bit_at = clock
+		flow.tux.hearts -= 1
+		flow.killer = dog.kind
+		flow._hurt()
+		if flow.tux.hearts <= 0:
+			_died.call_deferred("dog"))
+	goal.set_goal("THE PACK IS COMING")
+	Sound.play("dog_notices", cat.position)
+	Music.set_state("fight")
 
 
 ## The opening's death: how the player chose to die is kept as the scar, the town runs backwards, and day 1 begins.
@@ -437,6 +450,14 @@ func _month_back() -> void:
 	Music.death()
 	feel.calm()
 	set_process_unhandled_input(false)                 # interface rule 17: a film takes no input but its own skip
+	pack.hunt(false)                                   # story: "the last thing on the screen is the kitten at the corner, alone, waiting"
+	cats.frozen = true
+	cat.look.feel.state = "asleep"
+	cats.kitten.look.feel.state = "sit"
+	cats.kitten.look.feel.face_toward(cat.position - cats.kitten.position)
+	goal.set_goal("")
+	watch = cats.kitten
+	await get_tree().create_timer(WAITS, false).timeout
 	await memory.play("a_month_back", {"town": town, "dressed": dressed, "cam": cam, "days_left": days_left,
 		"hide": [cat, pack, things, flow, labels, street, today, cats, ways, hazards, gates]})
 	day(1)
@@ -540,17 +561,19 @@ func _process(dt: float) -> void:
 				street.set_hint("bat", "A shut gate wears its weight: %d, and Tux's Push is %d. The roofs go round" % [gate.weight, 2 + flow.push_more])
 	if opening and not get_tree().paused:
 		clock += dt
-		if clock > PACK_COMES and fmod(clock, 2.0) < dt:
-			pack.noise(cat.position, 80.0)             # the noise brings the pack
-		if clock > OPENING_LONGEST and flow.fight == null:
-			_caught()
+		if clock > PACK_COMES and not hunted:
+			_hunt()
+		if hunted and flow.fight != null and not flow.busy:
+			flow._close("left")                        # the pack waits for no turn: a drop still hits, and the street does not stop
 	for dog: Node3D in pack.dogs:                      # shortcut: a dog within 10 tiles counts as watched, ask the camera when the receipts read wrong
 		if not seen.has(dog.id) and dog.position.distance_to(cat.position) < 10.0:
 			seen.append(dog.id)
 	var fight: Dictionary = flow.frame()
 	lead = lead.lerp(Vector3(cat.velocity.x, 0, cat.velocity.z) * LEAD, 1.0 - exp(-4.0 * dt))      # [ASSUMPTION] eased, so a tap of the stick does not swing the view
 	var to: Vector3 = fight.get("at", cat.position + lead)
-	if fight.is_empty():                               # on a high edge it looks lower, or the street he would drop to is under the screen
+	if watch != null:
+		to = watch.position
+	elif fight.is_empty():                               # on a high edge it looks lower, or the street he would drop to is under the screen
 		var low := to.y
 		for ahead in range(1, 5):                      # the four tiles on the sea side of him
 			var tile := Vector2i(floori(cat.position.x), floori(cat.position.z) + ahead)
@@ -560,7 +583,7 @@ func _process(dt: float) -> void:
 	eye.x = lerpf(eye.x, to.x, 1.0 - exp(-8.0 * dt))
 	eye.z = lerpf(eye.z, to.z, 1.0 - exp(-8.0 * dt))
 	eye.y = lerpf(eye.y, maxf(to.y, 0.0), 1.0 - exp(-4.0 * dt))      # slower, so a jump does not pump the screen; it does not follow him into the sea
-	zoom = lerpf(zoom, fight.get("zoom", 1.0), 1.0 - exp(-5.0 * dt))
+	zoom = lerpf(zoom, fight.get("zoom", 0.6 if watch != null else 1.0), 1.0 - exp(-5.0 * dt))
 	Look.aim(cam, eye + feel.offset, zoom + feel.kick)
 
 
