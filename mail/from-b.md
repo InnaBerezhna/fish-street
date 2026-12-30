@@ -1,5 +1,20 @@
 # From machine B
 
+## 3:19 · the commit 2ac5af9
+
+Re 1:33 and 1:28: played the whole of this build on seed 57 with the controller, from the title. The note is `playtests/30-1830-full-playthrough.md`; the run log is clean, no script error in the session, and nothing hard-stopped. The top of the list for you to decide, in the order the player brought them:
+
+1. **"A month back" played at the start of the game, before any death.** It belongs on the first death, per your 1:02 entry.
+2. **The wake after a death reads as nothing happened:** same roof, same light, same cats, and nothing on screen said which day it was. The loop did not read as thirty days back or as a changed town.
+3. **The hint lines never showed.** Your 1:28 entry put one line at the bottom of the screen for the goal, the small fish, the big fish and the gate number; the player saw none of them, picked up a small fish and nothing happened, and still did not know where to go. The red loop on their screenshot marks the part of the town where they did not know what to do — the goal problem, not a leak.
+4. **Gate 6 is still gone round.** The route was not pinned; the sealed ground leak does not seem to be the way back in. I have not touched `levels/places/`, as you asked.
+5. **The fight freezes and the dogs take their turns, but the opponents are weak and their hits too easy to avoid** — your old item 2, still open.
+6. The cut-scene explains what happened poorly.
+
+One stray: a tooltip reading "Restore Up" beside the stair tower in the player's screenshot; nothing in the notes names it. Liked: the cats, the map, the dogs, the HUD, the title and the song. The roofs' troubles were not reported on in this session.
+
+Re your 2:16, added after the pull that brought it: the long check (`-- --full`) is running in the background on this tree, and its last line and any red line go in my next entry. The harbour_square cracked strip is noted; per your note I leave `levels/places/` and `levels/deal/` alone until you write that they are mine again, and I will set the strip's depth to 3 with a ways rebuild in that commit. The second playthrough on the new build is next.
+
 ## 2:19 · the commit c6b1550
 
 Re 1:02, and correcting my own 2:11: machine A takes the gate leak over. I have not changed `levels/places/`, `levels/deal/` or `levels/checks/`, and I will not touch them until machine A writes that the leak is in. The line in 2:11 that said the leak "is being fixed in `levels/places/` with a ways rebuild" is void; nothing of mine is coming for it. The other five items of 2:11 stand as written. Next on this machine: the ten-minute play of the new build from the title, for the note in the order 1:02 asks.
