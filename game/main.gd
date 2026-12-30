@@ -16,6 +16,7 @@ const Pack := preload("res://game/dogs/pack.gd")
 const Flow := preload("res://game/fight/flow.gd")
 const Things := preload("res://game/things/things.gd")
 const Screens := preload("res://game/screens/screens.gd")
+const Month := preload("res://game/month/month.gd")
 
 const HEARTS := 3
 const LEAD := 0.25                # the camera looks this many seconds ahead of the cat
@@ -23,6 +24,10 @@ const LEAD := 0.25                # the camera looks this many seconds ahead of 
 var seed_value := 1234
 var with_title := true            # a test sets it false before the scene enters the tree
 var screens: Node                 # the title, the pause card, the morning card and the end card
+var memory: Node                  # what the month remembers: receipts, fear, the scar; and it plays the cut-scenes
+var seen: Array = []              # the ids of the dogs the player has watched, kept through deaths, emptied on a new day
+var met: Array = []               # the kinds of dog fought
+var days_left := 30
 var month: Dictionary
 var stage: Dictionary             # the day being played, as the deal made it
 var town: TownScript
@@ -48,8 +53,14 @@ func _ready() -> void:
 	var first := TownScript.new()
 	first.load_places()
 	month = Deal.month(seed_value, first)
+	memory = Month.new()
+	add_child(memory)
+	memory.start(seed_value)
 	screens = Screens.new()
 	add_child(screens)
+	screens.again.connect(func() -> void:
+		get_tree().paused = false
+		morning())
 	screens.play.connect(func(_seed_text: String) -> void:
 		street.visible = true
 		labels.visible = true
@@ -89,7 +100,7 @@ func day(index: int) -> void:
 	cat = Cat.new()
 	cat.town = town
 	add_child(cat)
-	cat.sea.connect(morning)
+	cat.sea.connect(func() -> void: _died.call_deferred("sea"))
 	cat.touched.connect(func(fallen: float) -> void:
 		if fallen > 0.5:
 			Fx.land(self, cat.position, fallen)
@@ -113,9 +124,13 @@ func day(index: int) -> void:
 	things.struck.connect(flow.struck)
 	things.crashed.connect(flow.crashed)
 	flow.hearts_changed.connect(_hearts)
+	flow.opened.connect(func() -> void:
+		for d: Dictionary in flow.fight.dogs:
+			if not met.has(d.kind):
+				met.append(d.kind))
 	flow.ended.connect(func(how: String) -> void:
 		if how == "lost":
-			morning.call_deferred())
+			_died.call_deferred("dog"))
 	morning()
 
 
@@ -131,15 +146,39 @@ func morning() -> void:
 	cat.dogs = pack.dogs.duplicate()
 	Music.morning()
 	flow.morning()
+	flow.tux.hearts -= memory.grey(HEARTS)         # fear: a death that bought nothing greys a heart for this morning
+	memory.morning(knows())
 	_hearts()
+	street.receipts.set_receipts(memory.receipts)
 	street.light.set_light(3)
 
 
 func _hearts() -> void:
-	street.hearts.set_hearts(flow.tux.hearts, HEARTS)
+	street.hearts.set_hearts(flow.tux.hearts, HEARTS, memory.grey(HEARTS))
+
+
+## What the player knows now, for the receipt a death writes.
+func knows() -> Dictionary:
+	return {"learned": flow.learned.duplicate(true), "seen": seen.duplicate(), "met": met.duplicate()}
+
+
+## Tux died: the death writes its receipt, and the morning starts again.
+func _died(by: String) -> void:
+	var line: String = memory.died({"by": by, "dog": flow.killer if by == "dog" else "", "place": "", "day": 1, "knows": knows()})
+	Music.death()
+	if line != "":
+		Sound.play("receipt")
+	if not with_title:                                 # a test has no card to press
+		morning()
+		return
+	get_tree().paused = true
+	screens.morning(line, memory.receipts, memory.chance(), days_left, memory.mornings + 1)
 
 
 func _process(dt: float) -> void:
+	for dog: Node3D in pack.dogs:                      # shortcut: a dog within 10 tiles counts as watched, ask the camera when the receipts read wrong
+		if not seen.has(dog.id) and dog.position.distance_to(cat.position) < 10.0:
+			seen.append(dog.id)
 	var fight: Dictionary = flow.frame()
 	var to: Vector3 = fight.get("at", cat.position + Vector3(cat.velocity.x, 0, cat.velocity.z) * LEAD)
 	eye.x = lerpf(eye.x, to.x, 1.0 - exp(-8.0 * dt))

@@ -36,6 +36,7 @@ var facts := {}                  # a dog's body -> the rules' dog
 var tags := {}                   # a dog's body -> its number tag
 var learned := {}                # kind -> {move: "weak" | "shrug" | "none"}; kept through every death
 var busy := false                # the dogs' side is playing: no button is read
+var killer := ""                 # the kind of the dog that bit last, for the receipt
 
 var _marks := {}                 # a dog's body -> its shown move on the ground
 var _ring: MeshInstance3D
@@ -234,6 +235,7 @@ func bitten(dog: Node3D) -> void:
 	if fight != null or tux.is_empty():
 		return
 	tux.hearts -= 1
+	killer = dog.kind
 	_hurt()
 	if tux.hearts <= 0:
 		ended.emit("lost")
@@ -646,6 +648,7 @@ func _play(e: Dictionary) -> void:
 		dog.look.feel.state = ""
 	for c: Dictionary in e.get("bit", []):
 		dog.look.feel.act("bite")
+		killer = d.kind
 		_hurt(c)
 	for c: Dictionary in e.get("dodged", []) + e.get("shaken", []):
 		var t := create_tween()

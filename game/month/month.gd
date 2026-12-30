@@ -1,0 +1,221 @@
+extends Node
+## The month's memory: receipts, fear, the scar, and the cut-scenes played in the game's own town.
+## Rules: features/regression-and-seed/design.md, 5 to 12. See README.md for how the game calls it.
+
+const Look := preload("res://look/look.gd")
+const Deal := preload("res://levels/deal.gd")
+const TownScript := preload("res://levels/town.gd")
+const Months := preload("res://cutscene/months.gd")
+const Director := preload("res://cutscene/director.gd")
+const Link := preload("res://sound/cutscene_link.gd")
+const FilmTown := preload("res://game/month/film_town.gd")
+
+const LAST_DAY := 4
+const SCARS := {"road": "ear", "wall": "limp", "shutter": "claw"}                   # build note, rule 6
+const BANDS := ["90%", "50%", "25%", "less than 5%", "less than 1%"]                 # rule 10, by how many short
+const ROW := [0, 1, 4, 7]                                                            # build note, rule 9: what 0 to 3 finds of a mark add
+# [ASSUMPTION] what meeting a new kind buys: its move in a fight, from the table in the dogs note
+const FIGHTS := {
+	"terrier": "the terrier runs to the nearest cat on the ground",
+	"hound": "the hound charges in a line",
+	"whippet": "the whippet runs down the cat furthest from the others",
+	"bulldog": "the bulldog bites what ends its turn within 2 tiles",
+	"leader": "the leader rams what a cat stands on",
+}
+
+signal receipt(line: String)
+
+var receipts: Array = []          # every line so far, a blank as ""
+var mornings := 0
+var scar := ""                    # "", "ear", "limp" or "claw"
+
+var _dealt := {}                  # the deal's month
+var _plan: TownScript             # the town's rows, for what a dog's round is called
+var _known := {}                  # what the player knew when this morning began
+var _blanks := 0                  # in a row
+var _day := 1
+var _director: Director
+
+
+func start(seed_value: int) -> void:
+	receipts = []
+	mornings = 0
+	scar = ""
+	_known = {}
+	_blanks = 0
+	_day = 1
+	_plan = TownScript.new()
+	_plan.load_places()
+	_dealt = Deal.month(seed_value, _plan)
+
+
+func opening_death(way: String) -> void:
+	scar = SCARS[way]
+
+
+func morning(snapshot: Dictionary) -> void:
+	mornings += 1
+	_known = snapshot.duplicate(true)             # the fight goes on writing in its own
+
+
+func died(how: Dictionary) -> String:
+	_day = how.day
+	var line := ""
+	if how.by != "chosen" and _day != LAST_DAY:   # rule 9, and the edge case of the last day
+		line = _news(how)
+	_blanks = _blanks + 1 if line == "" else 0
+	receipts.append(line)
+	receipt.emit(line)
+	return line
+
+
+## Hearts that are grey this morning. One always stays.
+func grey(total := 3) -> int:
+	return clampi(_blanks, 0, total - 1)
+
+
+## Fear is gone: catnip, or a day that was won.
+func calm() -> void:
+	_blanks = 0
+
+
+# The first new thing. The note gives no order. [ASSUMPTION] a weak point, a shrug, the round of the kind of
+# dog that killed him, any other round, then a kind of dog fought for the first time.
+func _news(how: Dictionary) -> String:
+	var now: Dictionary = how.get("knows", {})
+	var learned: Dictionary = now.get("learned", {})
+	for what: String in ["weak", "shrug"]:
+		for kind: String in learned:
+			for move: String in learned[kind]:
+				if learned[kind][move] == what and _known.get("learned", {}).get(kind, {}).get(move, "") != what:
+					return "the %s is weak to %s" % [kind, move.to_upper()] if what == "weak" else "the %s shrugs %s" % [kind, move.capitalize()]
+	var walks: Array = []
+	for id: int in now.get("seen", []):
+		var dog := _dog(id)
+		if not id in _known.get("seen", []) and not dog.is_empty():
+			walks.append(dog)
+	for dog: Dictionary in walks:
+		if dog.kind == how.get("dog", ""):
+			return _walk(dog)
+	if not walks.is_empty():
+		return _walk(walks[0])
+	for kind: String in now.get("met", []):
+		if not kind in _known.get("met", []):
+			return FIGHTS[kind]
+	return ""
+
+
+func _dog(id: int) -> Dictionary:
+	var s: Dictionary = _dealt.stages[_day]
+	for dog: Dictionary in s.dogs + s.last + s.pack + [s.leader]:
+		if dog.row == id:
+			return dog
+	return {}
+
+
+# "the hound walks round the lamp on the west floor", from the map's own note on the row.
+func _walk(dog: Dictionary) -> String:
+	var note: String = _plan.things[dog.row].note
+	note = note.get_slice(": it ", 1) if ": it " in note else note.get_slice(":", 0)
+	if note.begins_with("on ") or note.begins_with("at "):
+		note = "stands " + note
+	elif note.begins_with("asleep"):
+		note = "is " + note
+	elif note.begins_with("the "):                # a note about the dog, not about its round
+		note = "walks in " + _plan.places[dog.place].name
+	return "the %s %s" % [dog.kind, note]
+
+
+## Rule 10. `finds` are the finds Tux holds (each has "mark"), `tomcat`: he fights beside Tux.
+## shortcut: a find with a condition always counts, until the game keeps conditions.
+func chance(finds: Array = [], tomcat := false) -> String:
+	var n := {"hit": 0, "leap": 0, "push": 0}
+	for find: Dictionary in finds:
+		n[find.mark] += 1
+	var wall := ceili(9.0 - (4.5 + ROW[n.leap] + int(scar == "limp")))
+	var shutter: int = 7 - (2 + ROW[n.push] + int(scar == "claw"))
+	var road := mini(3 - n.hit, maxi(2 - n.hit, 0) + int(not tomcat))        # three Hit finds, or two and the big tomcat
+	var short := maxi(mini(road, mini(wall, shutter)), 0)
+	if short > 0 and _day == LAST_DAY:
+		return BANDS[-1]
+	return BANDS[mini(short, 4)]
+
+
+## The story's month for the director. What this node does not know stands as before the first dusk.
+func story(days_left: int) -> Dictionary:
+	var m := Months.at(1, 0)
+	m.scar = scar if scar != "" else "none"
+	m.days_left = days_left
+	return m
+
+
+## Plays cutscene/scenes/<scene_name>.gd in the game's town, and returns when it is over or was skipped.
+## world: town, dressed, cam, hide (nodes to still and hide meanwhile), days_left (30 when left out).
+func play(scene_name: String, world: Dictionary) -> void:
+	var path := "res://cutscene/scenes/%s.gd" % scene_name
+	if _director != null or not ResourceLoader.exists(path):
+		push_error("month: cannot play the cut-scene %s" % scene_name)
+		return
+	var scene: Dictionary = load(path).DATA
+	var was: Array = []                           # [node, property, value], put back at the end
+	var change := func(node: Node, what: String, value: Variant) -> void:
+		was.append([node, what, node.get(what)])
+		node.set(what, value)
+	for node: Node in world.get("hide", []):
+		if "visible" in node:
+			change.call(node, "visible", false)
+		change.call(node, "process_mode", Node.PROCESS_MODE_DISABLED)
+	var grade: String = Look._grade
+	var stage := FilmTown.new()
+	stage.live = world.town
+	stage.drawn = world.dressed.node
+	add_child(stage)
+	stage.build()
+	stage.game_cam.free()                         # the film starts from the game's camera and hands back to it
+	stage.game_cam = world.cam
+	for node: Node in stage.drawn.get_parent().get_children():       # the film's sun and sky turn: the game's wait
+		if node is DirectionalLight3D:
+			change.call(node, "visible", false)
+		elif node is WorldEnvironment:
+			change.call(node, "environment", (stage.find_children("*", "WorldEnvironment", true, false)[0] as WorldEnvironment).environment)
+	var tin := stage.drawn.find_child("Tin", true, false)            # the film has its own, which fills
+	if tin != null:
+		change.call(tin, "visible", false)
+	var live := FilmTown.Live.new()
+	live.stage = stage
+	var home: Dictionary = world.town.things_of(["home"])[0]
+	live.day_target = Vector3(home.x + 0.5, home.y, home.z + 0.5)
+	Director.set_stage(scene, live)
+	Engine.time_scale = 1.0
+	_director = Director.new()
+	add_child(_director)
+	var link := Link.new()
+	_director.add_child(link)
+	link.connect_to(_director)
+	_director.play(scene, story(world.get("days_left", 30)), live)
+	if _director.playing:
+		await _director.finished
+		await get_tree().process_frame            # the director lets go of its animals after the signal
+	_director.free()
+	_director = null
+	stage.free()
+	for entry: Array in was:
+		if is_instance_valid(entry[0]):
+			entry[0].set(entry[1], entry[2])
+	Look.set_grade(grade)
+	world.cam.make_current()
+	Engine.time_scale = 1.0
+
+
+# Holding pause for the kit's second skips the film, a tap pauses it.
+func _process(_dt: float) -> void:
+	if _director != null and _director.playing:
+		_director.press(Input.is_action_pressed("pause") if InputMap.has_action("pause")
+			else Input.is_action_pressed("ui_cancel") or Input.is_joy_button_pressed(0, JOY_BUTTON_START))
+
+
+# The game quits or pauses on the same button: it does not hear it during a film.
+func _input(e: InputEvent) -> void:
+	if _director != null and (e.is_action("ui_cancel") or (InputMap.has_action("pause") and e.is_action("pause"))
+			or (e is InputEventJoypadButton and e.button_index == JOY_BUTTON_START)):
+		get_viewport().set_input_as_handled()
