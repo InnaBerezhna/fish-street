@@ -11,6 +11,7 @@ const KEYS := {
 const BUTTONS := {
 	"jump": JOY_BUTTON_A, "claw": JOY_BUTTON_X, "bat": JOY_BUTTON_Y, "yowl": JOY_BUTTON_B,
 	"sneak": JOY_BUTTON_LEFT_SHOULDER, "tag": JOY_BUTTON_LEFT_SHOULDER, "end_turn": JOY_BUTTON_RIGHT_SHOULDER, "pause": JOY_BUTTON_START,
+	"left": JOY_BUTTON_DPAD_LEFT, "right": JOY_BUTTON_DPAD_RIGHT, "up": JOY_BUTTON_DPAD_UP, "down": JOY_BUTTON_DPAD_DOWN,
 }
 const AXES := {
 	"left": [JOY_AXIS_LEFT_X, -1.0], "right": [JOY_AXIS_LEFT_X, 1.0], "up": [JOY_AXIS_LEFT_Y, -1.0], "down": [JOY_AXIS_LEFT_Y, 1.0],

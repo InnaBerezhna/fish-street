@@ -30,7 +30,8 @@ func _init() -> void:
 
 # B and Start leave the pause card. They stay out of ui_cancel, which the game reads for other things.
 func _unhandled_input(e: InputEvent) -> void:
-	if e is InputEventJoypadButton and e.pressed and e.button_index in [JOY_BUTTON_B, JOY_BUTTON_START] and up() and _stack.top() is Cards.Pause:
+	# B closes on its release: on its press the game would read the same B as a Yowl in the frame the pause ends.
+	if e is InputEventJoypadButton and up() and _stack.top() is Cards.Pause and ((e.pressed and e.button_index == JOY_BUTTON_START) or (not e.pressed and e.button_index == JOY_BUTTON_B)):
 		get_viewport().set_input_as_handled()
 		_chose(resumed)
 

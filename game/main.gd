@@ -13,6 +13,9 @@ const Fx := preload("res://look/fx/fx.gd")
 const Keys := preload("res://game/input.gd")
 const Bonds := preload("res://game/bonds/bonds.gd")
 const Build := preload("res://game/build/build.gd")
+const Goal := preload("res://game/goal/goal.gd")
+const Track := preload("res://game/stay/track.gd")
+const Stay := preload("res://game/stay/stay.gd")
 const Hazards := preload("res://game/hazards/hazards.gd")
 const Veil := preload("res://game/camera/veil.gd")
 const Feel := preload("res://game/feel/feel.gd")
@@ -47,6 +50,8 @@ var clock := 0.0                  # seconds of the opening
 var ways: Node3D                  # the three ways out and their numbers
 var with_title := true            # a test sets it false before the scene enters the tree
 var feel: Node
+var track: Node                   # how the month was played: roofs, ground or dogs
+var goal: Control                 # the goal of the day and a pointer to it
 var hazards: Node3D               # the troubles of the roofs: pigeons, a crow, loose tiles, wet tin, wires
 var veil: Node                    # a house between the camera and a cat turns pale
 var bonds := Bonds.new()          # whose nights the dusks were, and what they give
@@ -95,6 +100,8 @@ func _ready() -> void:
 	add_child(feel)
 	veil = Veil.new()
 	add_child(veil)
+	track = Track.new()
+	add_child(track)
 	screens = Screens.new()
 	add_child(screens)
 	screens.done.connect(func() -> void: _deal(randi() % 100000))      # the end card's one prompt: a new month, dealt afresh
@@ -109,6 +116,7 @@ func _ready() -> void:
 		labels.visible = true
 		get_tree().paused = false)
 	screens.resumed.connect(func() -> void: get_tree().paused = false)
+	screens.stay.connect(_stay)
 	screens.feel_changed.connect(feel.set_option)
 	screens.quit.connect(func() -> void:
 		get_tree().paused = false
@@ -140,6 +148,9 @@ func day(stage_index: int) -> void:
 	index = stage_index
 	if index > 0:
 		days_left = 40 - 10 * index
+	var learned: Dictionary = flow.learned if flow != null else {}     # what the fights taught lasts the month
+	learned.erase("leader")                            # each day's leader is a new one
+	seen = []                                          # the rounds watched are a day's
 	for old: Node in _built:                           # the stage before: out of the tree at once, freed when the frame ends
 		remove_child(old)
 		old.queue_free()
@@ -177,6 +188,9 @@ func day(stage_index: int) -> void:
 	add_child(layer)
 	street = Hud.Town.new()
 	street.learned = hinted
+	goal = Goal.new()
+	goal.cam = cam
+	street.add_child(goal)
 	layer.add_child(street)
 	pack = Pack.new()
 	add_child(pack)
@@ -192,6 +206,7 @@ func day(stage_index: int) -> void:
 			_hearts())
 	pack.watch(cat, func() -> bool: return cat.sneak or cat.velocity.length() < 0.2)
 	flow = Flow.new()
+	flow.learned = learned
 	flow.game = self
 	add_child(flow)
 	pack.bit.connect(flow.bitten)
@@ -222,9 +237,8 @@ func day(stage_index: int) -> void:
 	today.fish_changed.connect(func(small: int, big: bool) -> void:
 		street.fish.set_fish(small, big)
 		if small > 0:                                  # the first playtest of the day: nothing said what a fish is for
-			street.set_hint("bait", "Lay a small fish down: a dog leaves its post to eat it, and a hungry cat owes you")
-		if big:
-			street.set_hint("sneak", "Carry the big fish to a cat's sleeping place and wait there for dusk"))
+			street.set_hint("bait", "Lay a small fish down: a dog leaves its post to eat it, and a hungry cat owes you"))
+	today.fish_changed.connect(func(_small: int, _big: bool) -> void: _goal.call_deferred())
 	today.big_fish_taken.connect(func() -> void:
 		var had: int = pack.dogs.size()
 		pack.fish_taken()
@@ -234,7 +248,9 @@ func day(stage_index: int) -> void:
 	today.won.connect(_won)
 	ways = Ways.new()
 	add_child(ways)
-	flow.dog_flat.connect(today.dog_flat)
+	flow.dog_flat.connect(func(dog: Node3D) -> void:
+		if not last():                                 # the-end rule 2: a flat dog drops no fish on the last day
+			today.dog_flat(dog))
 	flow.dog_flat.connect(func(dog: Node3D) -> void:
 		if index == 4 and dog.kind == "leader":
 			ways.leader_flat())                        # the road is open
@@ -242,6 +258,7 @@ func day(stage_index: int) -> void:
 		if index == 4 and not opening:                 # the-end: until the last day a way out ends nothing
 			_out(way))
 	flow.opened.connect(func() -> void:
+		track.fight()
 		hazards.frozen = true
 		veil.also = beside.duplicate()
 		cats.frozen = true
@@ -254,7 +271,7 @@ func day(stage_index: int) -> void:
 		veil.also = []
 		cats.frozen = false
 		today.set_physics_process(not last())
-		if flow.was_loud:
+		if flow.was_loud and not last():
 			today.spend("loud")                        # the-day: a fight that got loud costs a step
 		if how == "lost":
 			_died.call_deferred("dog"))
@@ -284,7 +301,11 @@ func morning() -> void:
 	if opening:
 		cats.old.visible = false
 		cats.tom.visible = false
-	if last():                                     # the-end rules 1 and 2: nothing can be gained
+	if last():                                     # the-end rules 1 and 2: no leader holds a fish, and nothing can be gained
+		today._holder = ""
+		for dog: Node3D in pack.dogs:
+			if dog.kind == "leader":
+				dog.look.feel.carry = false
 		today.visible = false
 		today.set_physics_process(false)
 		street.light.visible = false
@@ -298,6 +319,7 @@ func morning() -> void:
 	street.receipts.set_receipts(memory.receipts)
 	street.light.set_light(3)
 	street.days.set_days(days_left)
+	_goal()
 	if index == 1 and not opening:                 # the first playtest of the day: the goal was never said
 		street.set_hint("pounce", "Drop on a dog from above. Take the leader's big fish to a cat before dusk")
 
@@ -323,13 +345,27 @@ func _find(find: Dictionary, where: Vector3) -> void:
 	_numbers()
 
 
+## What the day asks for now, and where it is: the leader, then the nearest sleeping place; on the last day the nearest way out.
+func _goal() -> void:
+	if last():
+		goal.set_goal("GET OUT OF TOWN", ways.where[ways.nearest(cat.position, INF)])
+	elif today.has_big:
+		var beds: Array = town.things_of(["sleep"]).map(func(b: Dictionary) -> Vector3: return Vector3(b.x + 0.5, b.y, b.z + 0.5))
+		beds.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_to(cat.position) < b.distance_to(cat.position))
+		goal.set_goal("CARRY IT TO A CAT · STAND STILL THERE", beds[0])
+	else:
+		var leaders: Array = pack.dogs.filter(func(d: Node3D) -> bool: return d.kind == "leader")
+		goal.set_goal("TAKE THE LEADER'S BIG FISH", leaders[0] if not leaders.is_empty() else null)
+
+
 ## Tux's three numbers: what his finds add now, and the scar's 1 (build rules 5 and 9).
 func _numbers() -> void:
 	var now := {"beside": not beside.is_empty(), "wet": bool(stage.get("wet", false))}
 	flow.tux.hit = build.number("hit", now) + int(memory.scar == "ear")
 	cat.leap = build.number("leap", now) + int(memory.scar == "limp")
 	flow.push_more = build.number("push", now) + int(memory.scar == "claw")
-	street.build.set_build(flow.tux.hit, int(cat.leap), 2 + flow.push_more, build.finds, "", {"ear": "hit", "limp": "leap", "claw": "push"}.get(memory.scar, ""))
+	street.build.set_build(flow.tux.hit, int(cat.leap), 2 + flow.push_more,
+		build.finds.map(func(f: Dictionary) -> String: return String(f.mark).to_lower() + ("" if build.counts(f, now) else "?")), "", {"ear": "hit", "limp": "leap", "claw": "push"}.get(memory.scar, ""))
 
 
 ## The opening's death: how the player chose to die is kept as the scar, the town runs backwards, and day 1 begins.
@@ -373,7 +409,24 @@ func _out(way: String) -> void:
 	get_tree().paused = true                           # shortcut: no last frame of the street yet (the-end rule 15), the card comes at once
 	var who: Array = ["Tux"] + bonds.follows_out(way).map(func(c: String) -> String: return NAMES[c])
 	var stayed: Array = bonds.stays_behind(way).map(func(c: String) -> String: return STAYS.get(c, NAMES[c].capitalize() + " stays in town."))
-	screens.end(", ".join(PackedStringArray(who)) + ": out by the " + way, memory.receipts, memory.mornings, fish, [], str(seed_value), false, stayed)
+	screens.end(", ".join(PackedStringArray(who)) + ": out by the " + way, memory.receipts, memory.mornings, fish, track.played(), str(seed_value), false, stayed)
+
+
+## "Stay", held on the last day's morning card: the month ends, and the last day plays once more without Tux (the-end rules 9 to 14).
+func _stay() -> void:
+	get_tree().paused = false
+	morning()
+	var behind: String = bonds.kept()                  # the grown cat with two nights walks behind the kitten
+	if behind == "tom":
+		cats.tom.visible = false                       # game/stay/ brings its own
+	cat.control = false
+	var end: Dictionary = await Stay.play(self, track, behind)
+	get_tree().paused = true
+	var who: String = ("The kitten" + (" and " + NAMES[behind] if behind != "" else "") + ": out by the road") if end.out else "Nobody walked out"
+	var stayed: Array = ["Tux stayed."]
+	if not end.out:
+		stayed.append("The kitten sits at the corner." if String(end.stopped_by) == "" else "The kitten was stopped by a %s it had never finished." % end.stopped_by)
+	screens.end(who, memory.receipts, memory.mornings, fish, track.played(), str(seed_value), false, stayed)
 
 
 ## What the player knows now, for the receipt a death writes.
@@ -394,6 +447,7 @@ func _died(by: String) -> void:
 	if not with_title:                                 # a test has no card to press
 		morning()
 		return
+	feel.calm()                                        # a bite's hit-stop would leave the card running at a twentieth of its speed
 	get_tree().paused = true
 	screens.morning(line, memory.receipts, memory.chance(), days_left, memory.mornings + 1, index == 4)
 
@@ -422,13 +476,17 @@ func _process(dt: float) -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if e.is_action_pressed("bait") and cat.control and not flow.busy:
+	# A trigger sends an event for every small move: only the pull itself counts, or one pull lays down every fish.
+	if e.is_action_pressed("bait") and Input.is_action_just_pressed("bait") and cat.control and not flow.busy:
 		street.hint_done("bait")
 		if today.has_big:
 			today.put_down()                           # fight rule 22: it costs nothing. [ASSUMPTION] the bait button lays it down: no note names a button
 		elif flow.fight == null and today.drop_bait() and not opening and cats.with_tux.is_empty() and cats.tom.position.distance_to(cat.position) <= 2.0:
 			cats.fed_tom()                             # shortcut: within 2 tiles of him, not checked to be in front
+	if e.is_action_pressed("bat") and today.has_big and cat.control and not flow.busy:
+		today.put_down()                               # the interface note's table: Bat also puts the fish down
+		return
 	if e.is_action_pressed("bat") and flow.fight == null and cat.control and ways.at_shutter(cat.position):
 		ways.try_shutter(2 + flow.push_more)           # build: Push is 2 plus the finds and the scar
 	if e.is_action_pressed("pause") and not screens.up():
-		screens.pause([])
+		screens.pause(memory.receipts)

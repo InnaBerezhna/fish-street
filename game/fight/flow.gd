@@ -514,6 +514,11 @@ func _process(_dt: float) -> void:
 			tags[aim_body].set_aimed(true)
 	if Input.is_action_just_pressed("pile") or (Input.is_action_pressed("tag") and Input.is_action_pressed("end_turn")):
 		_pile()
+	elif fight.pile_offered():                         # the pile-on's two buttons rarely land in one frame: while it is offered, one button alone acts when it is let go
+		if Input.is_action_just_released("end_turn") and not Input.is_action_pressed("tag"):
+			_end_turn()
+		elif Input.is_action_just_released("tag") and not Input.is_action_pressed("end_turn"):
+			_tag()
 	elif Input.is_action_just_pressed("end_turn"):
 		_end_turn()
 	elif Input.is_action_just_pressed("tag"):

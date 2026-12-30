@@ -18,8 +18,8 @@ const Hud := preload("res://look/ui/hud.gd")
 const CLEAR := Color(0, 0, 0, 0)
 const BUSES: Array[String] = ["Music", "Effects", "Interface"]
 const CONTROLS := [["move", "Move"], ["pounce", "Jump, and pounce by landing"], ["claw", "Claw"], ["bat", "Bat, push, put the fish down"],
-	["yowl", "Yowl"], ["sneak", "Sneak, in the street"], ["tag", "Tag, in a fight"], ["end", "End the turn, or lie down"], ["pile", "Pile-on, in a fight"], ["bait", "Drop a small fish"],
-	["tap", "The tap"], ["look", "Look at everything (hold)"], ["again", "Morning again (hold)"]]
+	["yowl", "Yowl"], ["sneak", "Sneak, in the street"], ["tag", "Tag, in a fight"], ["end", "End the turn"], ["pile", "Pile-on, in a fight"], ["bait", "Drop a small fish"],
+	["look", "Look at everything (hold)"]]       # the tap and "morning again" come back to this list when the game reads them
 
 
 ## A button of the kit. The one with the focus is the marigold plate with its teal block; the others are ink.
