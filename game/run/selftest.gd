@@ -346,7 +346,8 @@ func _new_day(index: int, nodes: int) -> void:
 	_ok(main.beside.size() == cats.with_tux.size() and main.beside.all(is_instance_valid), "the cats beside Tux are of this morning")
 	_ok(Look._grade == "noon", "it is noon again: %s" % Look._grade)
 	var music := root.get_node("Music")
-	_ok("morning" in [music.state, music.pending] and music._top_hz == music.LIGHT_HZ[0], "the music is the morning's: %s, then %s" % [music.state, music.pending])
+	var tune := "last_day" if main.last() else "morning"   # the last day and the opening have their own music since the sound audit
+	_ok(tune in [music.state, music.pending] and (main.last() or music._top_hz == music.LIGHT_HZ[0]), "the music is the morning's: %s, then %s" % [music.state, music.pending])
 	var lights := func(node: Node) -> bool: return node is DirectionalLight3D or node is Camera3D
 	_ok(main.get_children().filter(lights).size() == 2, "one sun and one camera in the street")
 	_ok(main.get_child_count() <= nodes, "nothing of the day before is left over: %d nodes, it was %d" % [main.get_child_count(), nodes])

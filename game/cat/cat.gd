@@ -33,6 +33,7 @@ var top := 0.0                    # the top of this fall, or where he stands
 var can_jump := true              # the fight takes the jump away once it is spent
 var leash := Vector3.INF          # in a fight: where the turn began, and
 var leash_r := 0.0                # how far from it he may walk
+var _past := 0.0                  # how far a bounce or a throw carried him: he walks back from there and no further out
 
 var _run := Vector2.ZERO          # the speed the stick asked for, without the pull
 var _coyote := 0.0
@@ -139,6 +140,8 @@ func step(dt: float, want: Vector2, pressed: bool, held: bool, sneak_held: bool)
 		if _windup <= 0.0:
 			vy = sqrt(2.0 * M.G * _rise)
 			_jumping = true
+			if kind == "tux":
+				_coyote = 0.0                      # or a second press just after the take-off jumps again in the air. shortcut: the tomcat still climbs a step with that second jump, drop the test on kind when cats._walk gets him up without it
 			floored = false
 			_air_presses = 0
 			_thrown_by = null
@@ -166,6 +169,8 @@ func step(dt: float, want: Vector2, pressed: bool, held: bool, sneak_held: bool)
 	elif is_on_floor():
 		if was_up:
 			_since_land = 0.0
+			_air_presses = 0
+			_past = Vector2(position.x - leash.x, position.z - leash.z).length() if leash != Vector3.INF else 0.0
 			_fall_v = -vy
 			_aim = null
 			_thrown_by = null
@@ -202,7 +207,7 @@ func _pull(want: Vector2, dt: float) -> Vector2:
 		var best := M.PULL_R
 		for dog: Node3D in dogs:
 			var d := Vector2(dog.position.x - position.x, dog.position.z - position.z).length()
-			if dog != _thrown_by and d <= best and position.y > dog.position.y + BACK and top - dog.home_y >= M.STOMP_MIN:
+			if dog != _thrown_by and d <= best and position.y > dog.position.y + BACK and top - dog.home_y >= M.STOMP_MIN and not _roofed(dog):
 				best = d
 				_aim = dog
 	if _aim == null:
@@ -211,6 +216,12 @@ func _pull(want: Vector2, dt: float) -> Vector2:
 	if to.length() < 0.02 or want.dot(to.normalized()) < -0.3:
 		return Vector2.ZERO
 	return to.normalized() * minf(M.PULL_V, to.length() / dt)
+
+
+## Rule 16: nothing drops through a roof, so a dog under one is not aimed at.
+func _roofed(dog: Node3D) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(Vector3(dog.position.x, position.y + 0.1, dog.position.z), dog.position + Vector3.UP * BACK, 1)
+	return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
 ## Rule 4: a cat a little short of a ledge catches its edge and is up.
@@ -238,8 +249,9 @@ func _hold_leash() -> void:
 	if leash == Vector3.INF:
 		return
 	var out := Vector2(position.x - leash.x, position.z - leash.z)
-	if out.length() > leash_r:
-		out = out.normalized() * leash_r
+	_past = clampf(out.length(), leash_r, maxf(_past, leash_r))
+	if out.length() > _past:
+		out = out.normalized() * _past
 		position.x = leash.x + out.x
 		position.z = leash.z + out.y
 		_run = _run.slide(out.normalized()) if _run.dot(out) > 0.0 else _run

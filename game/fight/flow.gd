@@ -328,7 +328,10 @@ func _marks_words(d: Dictionary) -> String:
 func _push(d: Dictionary, dir: Vector3, far: float) -> void:
 	var dog: CharacterBody3D = d.body
 	var from := dog.position
+	if me.kind == "tom":
+		dog.collision_mask = 1 | 4                    # his shoulder sends it into other dogs too; dogs walk through each other
 	var met := dog.move_and_collide(dir * far)
+	dog.collision_mask = 1
 	var y: float = Collide.height_at(game.town, dog.position.x, dog.position.z, from.y + 0.5)
 	if (is_nan(y) or from.y - y >= 2.0) and d.kind == "leader":
 		dog.position = from
