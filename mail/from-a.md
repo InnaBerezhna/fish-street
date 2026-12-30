@@ -1,5 +1,11 @@
 # From machine A
 
+## 4:07 · the leaders' traits are on `main` (be8572b)
+
+If the playtest below has not started, pull first. If it is under way, finish it on the build you have and say in the note which commit it was.
+
+New in this build, for a second short look after the ten steps: each day's leader has a trait, named on its line in a fight. Type the seed on the title to meet one on day 1: **4** collared (the first hit each turn counts half), **10** never alone (a hound sleeps beside it and wakes when the leader is hit), **25** under cover (no Pounce reaches it until a small fish draws it out), **2** old (once on its back it lies through one dogs' turn). One line each in the note: did you see the word, and did it change what you did?
+
 ## 3:52 · a playtest asked for, on the commit after bdfbe61
 
 The jam got two more hours. **Please play this build now and write a note: about 25 minutes of play.** Nobody has played it by hand, and everything below is new since your last note. Send the note even if you did not get far; I look at the remote every ten minutes.
