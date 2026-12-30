@@ -16,13 +16,30 @@ Changes 2 (finds worth 1, 3, 5) and 4 (the road leader at 30 or 44) are not in t
 
 **Watch at the jam:** with change 1 alone, the first day is harder for a new player: 32% of day 1 mornings end in a death against a target of 25% at most.
 
+## The dogs' ramp, after the first playtest
+
+`day_scale` is now [1.0, 1.15, 1.3, 1.45] in `notes`, `story` and `tuned`, the same as in the town's deal. The common dogs' numbers are multiplied by it on day 1, 2, 3 and the last day and rounded:
+
+| Kind | Day 1 | Day 2 | Day 3 | Last day |
+|---|---|---|---|---|
+| Terrier | 4 | 5 | 5 | 6 |
+| Whippet | does not come | 6 | 6 | 6 |
+| Hound | 8 | 9 | 10 | 12 |
+| Bulldog | does not come | does not come | 13 | 15 |
+
+The whippet stays a 6 (`steady`), because the story's whippet on the third day is a 6. Leaders do not grow by it. `lab` stays flat: it had no ramp.
+
+The deal adds 2 more to a dog behind a shut gate (`gate_plus`, see [the deal's page](levels/deal.md)). **The model does not have this**: it has streets and no gates, so its dogs are lower than the town's wherever a gate is shut, and the town is harder than the model says.
+
+**What the ramp does in the model.** Under `story` a new player's day 2 mornings end in a death 69% of the time, against 65% before and a target of 65% at most. Day 3 goes from 36% to 39%. Skilled players barely notice: months with no death go from 68% to 66% and from 87% to 86%. Only the table under "Targets" was run again with the ramp. Every other figure on this page is from before it.
+
 ## What the story's own rules already answer
 
 None of the four open problems below. Two story rules were missing from the model and are now in every rule set: the grey cat takes Tux over the gap to the kitten's hole without a fight, and a death you choose teaches nothing. They left the `notes` and `tuned` targets as they were. The rest was already there: two nights for a cat's gift, the tomcat's weight of 6 on a gate, both cats beside Tux on the road, only the cat with two nights walking out, a loud fight moving the sun and a blank death greying a heart. The loud fight costs a fighter nothing because fights end before the third round. The first fight still cannot be lost, a fighter still rarely dies, reading the mark is still worth little, and the cats still do not decide who gets out. One reading was not modelled: if "you lift the shutter with him" means the tomcat's weight adds to Tux's Push on the last day, that would be a change, since the end note says only Tux's own Push counts there.
 
 ## The model and the deal
 
-The model does not walk the town. It plays the gentle start as a set piece (two terriers and a hound), then one street a day with 2, 3 and 4 dogs on the way in (`tuned`: 1, 3 and 5), and its bot meets all of them. The town's deal (`levels/deal.gd`; the town note's ruling 11 sets the counts) puts 2, 3 and 4 dogs and 1, 2 and 3 roof troubles in each of the four places on the three played days (5 dogs and 4 troubles on the last day; the home place keeps its three gentle dogs on day 1), and lets the cat choose a way. Leader numbers and the pack are the same in both.
+The model does not walk the town. It plays the gentle start as a set piece (two terriers and a hound), then one street a day with 2, 3 and 4 dogs on the way in (`tuned`: 1, 3 and 5), and its bot meets all of them. The town's deal (`levels/deal.gd`; the town note's ruling 11 sets the counts) puts 2, 3 and 4 dogs and 1, 2 and 3 roof troubles in each of the four places on the three played days (5 dogs and 4 troubles on the last day; the home place keeps its three gentle dogs on day 1), and lets the cat choose a way. Leader numbers and the size of the pack are the same in both.
 
 The town note's ruling 11 (two dogs a valley on day 1) exists because the deal before it, with 3, 4 and 5 dogs in a place, put 3.3, 4.8 and 5.6 dogs on the quickest ground way, and a model with 3, 5 and 6 dogs on its street killed a new player on 41% of day 1 mornings against a target of 10 to 25%. With that ruling the figures over 100 seeds, from the deal with two dogs a valley on day 1, are 3.0, 4.2 and 5.3 (the deal's own page measures 2.9, 4.3 and 5.3 over 500 seeds). The model was run again with 3, 4 and 5 dogs (600 seeds):
 
@@ -63,7 +80,7 @@ The notes to update if these are taken: the fight (a Pounce from the street), th
 
 Change 2 has a price. Without it, reading the mark passes its target (92%) and the set passes 9 of 16, but the skilled and unread targets move well back (84%, 91%). Change 4 is the smallest and can be dropped. Without it new players get out in 81% of months rather than 74%. A leader of 44, or 60 marked, was tried: it moved the targets about 4 points further and cut new players to 60%.
 
-## Targets, before and after (600 seeds)
+## Targets, before and after (600 seeds, with the dogs' ramp)
 
 The targets are proposals for the owner. "New" is skill 0.3, "skilled" is skill 0.6 and 0.9. "Lab" is the fight test build's rules.
 
@@ -72,21 +89,21 @@ The targets are proposals for the owner. "New" is skill 0.3, "skilled" is skill 
 | New: first terrier flat in one jump | 60% or more | 66 pass | 66 pass | 66 pass | 66 pass |
 | New: first fight won | 85 to 95% | 100 fail | 100 fail | 100 fail | 100 fail |
 | New: a day 1 morning ends in death | 10 to 25% | 22 pass | 32 fail | 66 fail | 21 pass |
-| New: a day 2 morning ends in death | 40 to 65% | 61 pass | 65 pass | 87 fail | 62 pass |
-| New: a day 3 morning ends in death | 40 to 65% | 44 pass | 36 fail | 63 pass | 47 pass |
-| New: minutes for a month | 35 to 60 | 54 pass | 57 pass | 74 fail | 57 pass |
-| Skill 0.6: months with no death | 35% or less | 73 fail | 68 fail | 62 fail | 59 fail |
-| Skill 0.9: months with no death | 50% or less | 91 fail | 87 fail | 86 fail | 75 fail |
-| Skilled deaths at a leader | 50% or more | 3 fail | 49 fail | 47 fail | 76 pass |
-| Beats that leader when next met | 80% or more | 88 pass | 100 pass | 97 pass | 100 pass |
-| Gets out without reading the mark | 45 to 65% | 100 fail | 93 fail | 94 fail | 80 fail |
-| Gets out after reading the mark | 90% or more | 100 pass | 94 pass | 94 pass | 81 fail |
-| Best single plan over the others | 15 points or less | 0 pass | 3 pass | 4 pass | 10 pass |
+| New: a day 2 morning ends in death | 40 to 65% | 64 pass | 69 fail | 87 fail | 67 fail |
+| New: a day 3 morning ends in death | 40 to 65% | 45 pass | 39 fail | 63 pass | 47 pass |
+| New: minutes for a month | 35 to 60 | 55 pass | 58 pass | 74 fail | 58 pass |
+| Skill 0.6: months with no death | 35% or less | 73 fail | 66 fail | 62 fail | 57 fail |
+| Skill 0.9: months with no death | 50% or less | 91 fail | 86 fail | 86 fail | 74 fail |
+| Skilled deaths at a leader | 50% or more | 4 fail | 51 pass | 47 fail | 75 pass |
+| Beats that leader when next met | 80% or more | 89 pass | 100 pass | 97 pass | 100 pass |
+| Gets out without reading the mark | 45 to 65% | 100 fail | 94 fail | 94 fail | 82 fail |
+| Gets out after reading the mark | 90% or more | 100 pass | 94 pass | 94 pass | 84 fail |
+| Best single plan over the others | 15 points or less | 0 pass | 3 pass | 4 pass | 9 pass |
 | Tomcat's plan alone gets out | 15% of seeds or more | 0 fail | 0 fail | 1 fail | 1 fail |
 | Grey cat's plan alone gets out | 15% of seeds or more | 0 fail | 0 fail | 0 fail | 0 fail |
 | Kitten's plan alone gets out | 15% of seeds or more | 0 fail | 0 fail | 0 fail | 0 fail |
 
-Notes, story, lab and tuned pass 8, 6, 5 and 8 of 16. The count hides the difference: the tuned failures are much closer, apart from reading the mark, which gets worse.
+Notes, story, lab and tuned pass 8, 6, 5 and 7 of 16. The count hides the difference: the tuned failures are much closer, apart from reading the mark, which gets worse.
 
 "Beats that leader" assumes a player who, after dying to a day's leader, takes the fish with bait the next time. The road is left out, since nothing can be gained on the last day.
 

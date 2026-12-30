@@ -121,12 +121,12 @@ const DATA := {
 		["block", 9, 0, 1, 1, 2, "barrel"],
 		["block", 50, 0, 1, 1, 2, "barrel"],
 		["block", 56, 3, 1, 1, 2, "crate"],
-		["block", 4, 24, 1, 1, 2, "bollard"],
+		["block", 7, 26, 1, 1, 2, "bollard"],     # this one and the last stand 7 tiles or more from the quay doors: from nearer a cat jumps over the leaf
 		["block", 12, 24, 1, 1, 2, "crate"],
 		["block", 24, 24, 1, 1, 2, "fishbox"],
 		["block", 34, 24, 1, 1, 2, "bollard"],
 		["block", 47, 24, 1, 1, 2, "crate"],
-		["block", 56, 24, 1, 1, 2, "bollard"],
+		["block", 51, 24, 1, 1, 2, "bollard"],
 		# lamp posts: four up, over a dog's round. Only a timed jump from a sill or a crate gets there, and a drop from it is a 7
 		["block", 26, 19, 1, 1, 4, "post"], ["block", 42, 27, 1, 1, 4, "post"], ["block", 22, 27, 1, 1, 4, "post"],
 		["block", 33, 19, 1, 1, 4, "post"], ["block", 19, 15, 1, 1, 4, "post"], ["block", 42, 15, 1, 1, 4, "post"],

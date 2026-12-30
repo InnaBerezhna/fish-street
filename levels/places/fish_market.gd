@@ -226,6 +226,7 @@ const DATA := {
 		["tiles", 48, 21, 1, 3, "a cracked strip where the jump from the east arch comes up"],
 		["pigeons", 36, 14, "on the island roof over the middle lane"],
 		["pigeons", 47, 21, "on the roof over the basin"],
+		["pigeons", 14, 22, "on the corner of the shop roof: the way round the gate on the stairs goes past them"],
 		["crow", 28, 20, 7, 4, "the roofs over the middle quay"],
 		["tiles", 33, 21, 1, 3, "a cracked strip before the long jump to the east arch"],
 		["lookout", 4, 8, "the tall house over the west yard"],

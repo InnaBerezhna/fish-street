@@ -112,12 +112,12 @@ const DATA := {
 		["block", 27, 16, 1, 1, 2, "barrel"],
 		["block", 36, 12, 1, 1, 2, "crate"],
 		["block", 7, 24, 1, 1, 2, "bollard"],
-		["block", 20, 24, 1, 1, 2, "bollard"],
+		["block", 15, 24, 1, 1, 2, "bollard"],    # 7 tiles from the quay door: from nearer a cat jumps over the leaf
 		["block", 39, 24, 1, 1, 2, "bollard"],
-		["block", 24, 20, 1, 1, 2, "crate"], ["block", 24, 22, 1, 1, 2, "bollard"], ["block", 58, 24, 1, 1, 2, "crate"],
+		["block", 24, 20, 1, 1, 2, "crate"], ["block", 29, 23, 1, 1, 2, "post"], ["block", 53, 26, 1, 1, 2, "crate"],   # a mooring post on the basin: thin, so the camera sees past it
 		# lamp posts: four up, over a dog's round. Only a timed jump from a sill or a crate gets there, and a drop from it is a 7
 		["block", 40, 15, 1, 1, 4, "post"], ["block", 39, 0, 1, 1, 4, "post"], ["block", 12, 17, 1, 1, 4, "post"], ["block", 25, 19, 1, 1, 4, "post"],
-		["block", 5, 27, 1, 1, 4, "post"], ["block", 18, 27, 1, 1, 4, "post"], ["block", 50, 27, 1, 1, 4, "post"], ["block", 35, 27, 1, 1, 4, "post"],
+		["block", 5, 27, 1, 1, 4, "post"], ["block", 13, 24, 1, 1, 4, "post"], ["block", 50, 27, 1, 1, 4, "post"], ["block", 35, 27, 1, 1, 4, "post"],
 		["block", 48, 0, 1, 1, 4, "post"], ["block", 49, 15, 1, 1, 4, "post"], ["block", 26, 0, 1, 1, 4, "post"],
 		# boats in the bay
 		["jetty", 40, 31, 3, 2, 0],              # with the two below: the sea way round the hill spur, out of every dog's sight
@@ -178,7 +178,7 @@ const DATA := {
 		["hide", 28, 3, 2, 1, "weeds on the top lane"],
 		# loose things
 		["loose", 17, 4, "a pot in the gutter over the corner"],
-		["loose", 20, 24, "a can on the bollard, over the quay"],
+		["loose", 15, 24, "a can on the bollard, over the quay"],
 		["loose", 12, 22, "a pot on the hidden steps: roll it down on the quay, and the dog leaves the stairs"],
 		["loose", 14, 21, "a tile on the corner roof, over the lane: it falls on the dog of the corner"],
 		["loose", 36, 11, "a pot on the sill beside the kitten's hole: it falls on whatever sits in front"],
@@ -216,7 +216,7 @@ const DATA := {
 		["loose", 44, 11, "a pot on the sill by the hill spur"],
 		["loose", 13, 5, "a barrel hoop at the head of the corner stairs: roll it down at the dog of the corner"],
 		["loose", 10, 12, "a pot in the gutter over the road's mouth"],
-		["fish", 58, 24, "on the crate before the quay door"],
+		["fish", 53, 26, "on the crate at the foot of the east stairs"],
 		["fish", 41, 32, "on the boat on the sea way"],
 		["fish", 26, 0, "on the lamp post by the pass"],
 		["fish", 48, 0, "on the lamp post inside the top door"],

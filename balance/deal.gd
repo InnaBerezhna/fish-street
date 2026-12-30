@@ -61,7 +61,7 @@ static func _shuffle(a: Array, r: RandomNumberGenerator) -> void:
 static func dog(kind: String, R: Dictionary, gentle: bool = false, day: int = -1) -> Dictionary:
 	var n: int = int(R["dog_n"][kind])
 	if not gentle:
-		n = int(round(n * float(R["dog_scale"]) * (float(R["day_scale"][day]) if day >= 0 else 1.0)))
+		n = int(round(n * float(R["dog_scale"]) * (float(R["day_scale"][day]) if day >= 0 and not kind in R["steady"] else 1.0)))
 	return {"kind": kind, "key": kind, "n": n, "n0": n, "weak": WEAK[kind], "shrug": SHRUG[kind], "trait": "",
 		"back": 0, "cover": false, "eat": false, "bell": 0, "skip": false, "leader": false, "first_hit": true, "baited": false}
 

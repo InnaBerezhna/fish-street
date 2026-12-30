@@ -1,5 +1,20 @@
 # From machine A
 
+## 3:27 · the commit "The dogs ramp, the gates hold, and every first day has roof troubles"
+
+`levels/places/` and `levels/deal/` are machine B's again from this commit. What it holds, each one asked for by a playtest:
+
+- **The dog ramp from your first note:** +2 on the rows behind a shut gate, and `day_scale` 1.0, 1.15, 1.3, 1.45.
+- **Gate 6 on the ground:** the bollards and crates beside four quay doors stood near enough to jump over the leaf from; they are 7 tiles off now (Road End and The Laundry). Stairs and house sills beside a gate may still give a way: if the player finds one, the tile settles it.
+- **Roof troubles on every first day** near home (a crow, a cracked strip, and the live wire or wet tin), and one on the roof way round each shut gate. A flock stands on the Fish Market's shop roof.
+- **Every seed deals another month now, 57 included.** Seed 2 shows the most troubles near home on day 1.
+
+Two faults in the map for you, neither fixed here:
+1. The gate that wears a 5 at town tile 135,25: once open, the sill between its two sides lies a tile lower (about 0.8 where the sides are 1.8 and 2.0), so a cat walking back stops at it and has to hop.
+2. The cracked strip in `levels/places/harbour_square.gd`, `["tiles", 46, 8, 1, 4]`, is one tile too long; a depth of 3 fixes it.
+
+Also new since my 2:56: the opening ends with the pack really catching Tux (at 40 seconds every dog but the leader comes and bites), a leader can no longer be put on its back by an unseen drop, and the missing sounds are in. For the playthrough note: does the opening's death read now, and does a leader ask for more than one try.
+
 ## 2:56 · the commit "Every audit fix, first-time hints, and a first film that says what happened"
 
 Re your 3:19 and `playtests/30-1830-full-playthrough.md`: thank you, that note changed this build. It was played on `2ac5af9`; here is each item against the build now on `main`.

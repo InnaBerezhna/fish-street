@@ -33,6 +33,11 @@ func _initialize() -> void:
 				var p: Dictionary = town.places[town.place_at(r[i], r[i + 1])]
 				text += " %s %d,%d" % [p.id, r[i] - int(p.ox), r[i + 1] - int(p.oz)]
 			print("roof way to %s:%s" % [key, text])
+	out += "}\n\n## \"gate x, z\": the roof troubles on the two ways over the tops from one side of this gate to the other, by x and z.\nconst PAST := {\n"
+	for g: Dictionary in Deal._gates(1, town):
+		if not g.hole:
+			out += "\t\"%d,%d\": %s,\n" % [g.x, g.z, str(past(g).map(func(th: Dictionary) -> Array: return [th.x, th.z])).replace(" ", "")]
+			print("past the gate at %d,%d: %s" % [g.x, g.z, str(past(g).map(func(th: Dictionary) -> String: return "%s %d,%d" % [th.type, th.x, th.z]))])
 	var file := FileAccess.open("res://levels/deal/ways.gd", FileAccess.WRITE)
 	file.store_string(out + "}\n")
 	file.close()

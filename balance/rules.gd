@@ -32,7 +32,8 @@ static func notes() -> Dictionary:
 		# --- dogs (dogs note) ---
 		"dog_n": {"terrier": 4, "hound": 8, "whippet": 6, "bulldog": 10},
 		"dog_scale": 1.0,                 # the lab doubles the dogs after the gentle start
-		"day_scale": [1.0, 1.0, 1.0, 1.0],  # the common dogs grow by this on day 1, 2, 3 and the last day
+		"day_scale": [1.0, 1.15, 1.3, 1.45],  # the common dogs grow by this on day 1, 2, 3 and the last day (first playtest)
+		"steady": ["whippet"],            # but not these: the story's whippet on the third day is a 6
 		"old_plus": 2,
 		# how high a dog throws Tux (movement note: terrier 6, hound 9, leader 11; the others are [A])
 		"thrown": {"terrier": 6, "hound": 9, "whippet": 7, "bulldog": 10, "leader": 11},
@@ -91,6 +92,7 @@ static func notes() -> Dictionary:
 static func lab() -> Dictionary:
 	var r: Dictionary = notes()
 	r["set"] = "lab"
+	r["day_scale"] = [1.0, 1.0, 1.0, 1.0]   # the lab had no ramp
 	r["dog_scale"] = 2.0              # terrier 8, whippet 12, hound 16, bulldog 20, leaders doubled
 	r["up_is_turn"] = false           # a dog that gets up still makes the move it showed
 	r["leader_up_acts"] = true

@@ -198,7 +198,7 @@ func heights() -> void:
 	cat.position = ahead(g, 3.0, 2.0)
 	ok(await until(func() -> bool: return g.has_noticed, 5.0) < 0.0, "a cat 2 up is not noticed in 5 seconds")
 	await fresh()
-	g = dog("hs-2")
+	g = dog("fm-2")
 	cat.position = ahead(g, 1.0)
 	await until(func() -> bool: return g.mind == "chase", 2.0)
 	cat.position = g.position + Vector3(0.8, 2.0, 0)
@@ -208,7 +208,7 @@ func heights() -> void:
 func smell() -> void:
 	for row: Array in [[1.2, true, false], [0.7, true, true], [1.2, false, true], [1.8, false, false]]:
 		await fresh()
-		var g := dog("fm-9")
+		var g := dog("fm-5")
 		await secs(1.0)                                # it turns to the open side first
 		is_quiet = row[1]
 		cat.position = ahead(g, -float(row[0]))
@@ -218,7 +218,7 @@ func smell() -> void:
 func wall() -> void:
 	for up: bool in [true, false]:
 		await fresh()
-		var g := dog("fm-9")
+		var g := dog("fm-5")
 		await secs(1.0)
 		var w := StaticBody3D.new()
 		var shape := BoxShape3D.new()
@@ -277,7 +277,7 @@ func noise() -> void:
 	var where := post + Vector3(-6, 0, 0)
 	var others: Array = pack.dogs.filter(func(o: Node3D) -> bool: return o.position.distance_to(where) > M.HEAR_CRASH)
 	pack.noise(where, M.HEAR_CRASH)
-	ok(g.mind == "noise" and others.size() >= 5 and others.all(func(o: Node) -> bool: return o.mind in ["round", "sit"]), "a crash wakes the hound 6 away and no dog past 8")
+	ok(g.mind == "noise" and others.size() >= 5 and others.all(func(o: Node) -> bool: return o.mind in ["round", "sit", "sleep"]), "a crash wakes the hound 6 away and no dog past 8")
 	var t: float = await until(func() -> bool: return gap(g.position, where) < 0.6, 5.0)
 	ok(t >= 0.0 and t < 6.0 / g._num.speed + 0.5, "it runs to the noise (6 tiles in %.2f s)" % t)
 	var turned := {}

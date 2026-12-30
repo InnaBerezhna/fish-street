@@ -27,15 +27,17 @@ const KINDS := ["terrier", "hound", "whippet", "bulldog"]
 const KINDS_BY_DAY := [["terrier", "hound"], ["terrier", "hound", "whippet"], KINDS, KINDS]
 const NEW_KIND := ["", "whippet", "bulldog", ""]          # the kind that comes to every valley on this day (dogs note, rule 11)
 const TROUBLES := ["pigeons", "crow", "tiles", "wire"]     # what can wait for a cat on a roof
-const ORDERS := 16                                         # how many orders of leader posts a month tries
+const ORDERS := 48                                         # how many orders of leader posts a month tries
 const TRIES := 40                                          # and how many hands of dogs for each
 const OLD_DOOR := 4                                        # the weight of the quay door on the old cat's round (ruling 10)
 const CLEAR := 5                                           # a way is clear this many columns to each side of its gate [ASSUMPTION]
 const LEAN := [1.0, 0.2, 0.3, 0.7]                         # how often a valley's new dog is dealt off the ways (day 1) or onto them (later) [ASSUMPTION]
+const ROOF_LEAN := [1.0, 0.75, 0.75, 0.75]                  # the same for its roof troubles: the later days must cost more than a first day that is no longer free [ASSUMPTION]
 const LAP := 4.0                                           # no sitting or sleeping dog this near a leader's post [ASSUMPTION]
 const MEET := 3.0                                          # a dog is met when its round comes this near a way [ASSUMPTION]
 const TROUBLE_WAIT := {"pigeons": 1.0, "crow": 3.0, "tiles": 1.0, "wire": 2.0}     # seconds a cat loses to pass one [ASSUMPTION]
 const GENTLE := {"yard-1": "terrier", "yard-7": "terrier", "yard-2": "hound"}   # the home valley on the first day, in every month
+const COLLAR := "yard-1"                                   # the story's terrier with the collar: a 4 in the opening, so a 4 on every day
 const STOP_TWO := "hs-1"                                   # the terrier that goes for the old cat on the first day
 
 ## The twelve finds, as the balance model lists them. cond: counts only while this holds.
@@ -54,10 +56,14 @@ const RULES := {
 	"leaders": M.LEADERS, "last_leader": M.LAST_LEADER, "last_leader_marked": 24,
 	"wall": 9, "wall_marked": 11, "shutter": 7, "shutter_marked": 9,
 	"pack": [3, 4, 5], "last_pack": 5, "wet_chance": 0.3, "old_plus": 2,
-	"dog_n": {"terrier": 4, "hound": 8, "whippet": 6, "bulldog": 10}, "dog_scale": 1.0, "day_scale": [1.0, 1.0, 1.0, 1.0],
+	"dog_n": {"terrier": 4, "hound": 8, "whippet": 6, "bulldog": 10}, "dog_scale": 1.0, "day_scale": [1.0, 1.15, 1.3, 1.45],
+	"steady": ["whippet"],         # kinds that day_scale leaves alone: the story's whippet on the third day is a 6
 	# --- this file's own, all [ASSUMPTION]. One entry for each of day 1, 2, 3 and the last day ---
+	"gate_plus": 2,                # added to a dog whose row is behind a shut gate that day (see behind)
 	"dogs": [2, 3, 4, 5],          # dogs in each valley; the home valley has its three gentle ones on day 1
-	"troubles": [1, 2, 3, 4],      # roof troubles in each valley
+	"troubles": [2, 3, 4, 5],      # roof troubles in each valley: one more than before the owner's playtest ("the platforming is almost free")
+	"home_more": [1, 2, 2, 2],     # and this many more in the home valley (the owner's playtest)
+	"near_home": 30.0,             # on day 1 a crow, a cracked strip and the live wire (or wet tin) lie this near home (the owner's playtest)
 	"fish": [12, 9, 6, 3],         # small fish in the town: the food runs out
 	"loose": 0.67,                 # share of the loose things that lie there, away from the leader
 	"milk": 2,
@@ -154,7 +160,7 @@ static func month(seed_value: int, town: TownScript, rules := {}) -> Dictionary:
 			var hand := _hand(seed_value, o * TRIES + t, town, valleys, home, plan, R)
 			var faults := 0
 			for d in range(1, 4):
-				faults += int(hand[d].unwatched) + 10 * int(hand[d].missing) + (0 if hand[d].load.ground > hand[d - 1].load.ground else 10) + (0 if hand[d].load.roofs > hand[d - 1].load.roofs else 10)
+				faults += int(hand[d].unwatched) + 10 * int(hand[d].missing) + (0 if hand[d].load.ground > hand[d - 1].load.ground and hand[d].plain > hand[d - 1].plain else 10) + (0 if hand[d].load.roofs > hand[d - 1].load.roofs else 10)
 			if faults < fewest:
 				fewest = faults
 				best = hand
@@ -171,9 +177,12 @@ static func month(seed_value: int, town: TownScript, rules := {}) -> Dictionary:
 		stages[d].erase("posts")
 		stages[d].erase("missing")
 		stages[d].erase("unwatched")
+		stages[d].erase("plain")
 		stages[d].erase("watch")
 		stages[d].erase("barred")
-		stages[d].pack = _pack(seed_value, d, town, stages[d].leader, R) if d < 3 else []
+		stages[d].erase("must")
+		stages[d].pack = _pack(seed_value, d, town, stages[d], R) if d < 3 else []
+		stages[d].erase("behind")
 		_small_things(seed_value, d, town, stages[d], R)
 	var opening: Dictionary = stages[3].duplicate(true)       # the opening is the last day itself, dog for dog
 	opening.name = STAGES[0]
@@ -186,6 +195,7 @@ static func month(seed_value: int, town: TownScript, rules := {}) -> Dictionary:
 static func _plan(seed_value: int, o: int, town: TownScript, valleys: Dictionary, home: Dictionary, gates: Array, wet: Array, last_marks: Array, road_pack: Array, kinds: Array, shown: Array, R: Dictionary) -> Array:
 	var used := {}                                           # find spots already dealt this month
 	gates = _crossings(_rng(seed_value, 0, 60 + o * 100), gates.duplicate(true))
+	_tolls(_rng(seed_value, 0, 61 + o * 100), town, gates)
 	var barred := _barred(town, gates)
 	var stood := {}                                          # posts a leader has had this month
 	var posts: Array = []                                    # every leader of the month, the same list on each stage
@@ -193,7 +203,8 @@ static func _plan(seed_value: int, o: int, town: TownScript, valleys: Dictionary
 	for d in 4:
 		var s := {"name": STAGES[d + 1], "day": d, "wet": wet[d], "gates": [], "last": []}
 		for g: Dictionary in gates:
-			s.gates.append({"tiles": g.tiles, "x": g.x, "z": g.z, "weight": g.weight, "clear": g.clear, "open": g.clear == "door" or (g.old and d == 0)})
+			s.gates.append({"tiles": g.tiles, "x": g.x, "z": g.z, "weight": g.weight, "clear": g.clear, "toll": g.toll, "open": g.clear == "door" or (g.old and d == 0)})
+		s.behind = behind(s, town)
 		if d < 3:
 			var r := _rng(seed_value, d + 1, 10)             # shared with the balance model
 			var marks := _marks(r)
@@ -210,7 +221,7 @@ static func _plan(seed_value: int, o: int, town: TownScript, valleys: Dictionary
 			var at: Dictionary = town.things_of(["last"]).filter(func(th: Dictionary) -> bool: return th.kinds == "L")[0]
 			s.leader = _leader(int(R.last_leader), last_marks, "", at, R)
 			s.finds = []
-			s.last = _last(town, road_pack, kinds, R)
+			s.last = _last(town, road_pack, kinds, s.behind, R)
 		posts.append(s.leader)
 		s.posts = posts
 		s.barred = barred
@@ -218,6 +229,12 @@ static func _plan(seed_value: int, o: int, town: TownScript, valleys: Dictionary
 		s.on_ground = on.ground
 		s.on_roofs = on.roofs
 		s.on_fast = on.fast
+		s.must = {}                                           # the roof troubles this stage has to have
+		for g: Dictionary in s.gates:
+			if not g.open and g.toll >= 0:
+				s.must[g.toll] = true
+		if d == 0:
+			s.must.merge(_first_roofs(_rng(seed_value, 0, 62 + o * 100), town, home, s, R))
 		s.watch = ways_of(s).get("watch", []) if R.watch_home and d in [1, 2] else []   # not on day 1: from the quay only a whippet can
 		stages.append(s)
 	return stages
@@ -248,8 +265,8 @@ static func _hand(seed_value: int, t: int, town: TownScript, valleys: Dictionary
 		for p: int in valleys:
 			var r := _rng(seed_value, d + 1, 40 + p + t * 100)
 			_fill_dogs(d, valleys[p].dogs, dogs, kept, s, r, r.randf() < float(LEAN[d]), R)
-			_fill_troubles(d, valleys[p].troubles, troubles, s, home, r, r.randf() < 0.5, R)
-		var day := {"dogs": dogs.map(func(g: Dictionary) -> Dictionary: return _dog(g.row, g.kind, d, R, g.flip, d == 0 and GENTLE.has(g.row.name))),
+			_fill_troubles(d, valleys[p].troubles, troubles, s, home, r, r.randf() < ROOF_LEAN[d], stages if t % TRIES >= TRIES / 2 else [], R)
+		var day := {"dogs": dogs.map(func(g: Dictionary) -> Dictionary: return _dog(g.row, g.kind, d, s.behind, R, g.flip, d == 0 and GENTLE.has(g.row.name))),
 			"troubles": troubles.map(_spot)}
 		day.unwatched = 0 if s.watch.is_empty() or day.dogs.any(func(g: Dictionary) -> bool: return "%s %s" % [g.name, g.kind] in s.watch) else 1
 		day.missing = 0                                       # valleys that did not get the day's new kind
@@ -257,8 +274,10 @@ static func _hand(seed_value: int, t: int, town: TownScript, valleys: Dictionary
 			if NEW_KIND[d] != "" and not day.dogs.any(func(g: Dictionary) -> bool: return g.place == p and g.kind == NEW_KIND[d]):
 				day.missing += 1
 		day.load = {"ground": 0, "roofs": 0.0}
+		day.plain = 0                                         # the same sum in the kinds' own numbers: it must rise too, so a change of scale does not deal a seed another month
 		for g: Dictionary in day.dogs + s.last:
 			day.load.ground += int(g.n) if s.on_ground.has(g.row) else 0
+			day.plain += int(R.dog_n[g.kind]) if s.on_ground.has(g.row) else 0
 		for th: Dictionary in day.troubles:
 			day.load.roofs += float(TROUBLE_WAIT[th.type]) if s.on_roofs.has(th.row) else 0.0
 		out.append(day)
@@ -326,10 +345,11 @@ static func _leader(n: int, marks: Array, trait_name: String, at: Dictionary, R:
 		"weak": marks[0], "shrug": marks[1], "trait": trait_name}
 
 
-static func _dog(row: Dictionary, kind: String, day: int, R: Dictionary, flip := false, gentle := false) -> Dictionary:
+static func _dog(row: Dictionary, kind: String, day: int, back: Dictionary, R: Dictionary, flip := false, gentle := false) -> Dictionary:
 	var n := int(R.dog_n[kind])
-	if not gentle:
-		n = int(round(n * float(R.dog_scale) * float(R.day_scale[day])))
+	if not gentle and row.name != COLLAR:
+		n = int(round(n * float(R.dog_scale) * (1.0 if kind in R.steady else float(R.day_scale[day]))))
+	n += int(R.gate_plus) if back.has(row.id) else 0
 	var walk: Array = row.round.duplicate()
 	if flip:
 		walk.reverse()
@@ -427,44 +447,48 @@ static func _fill_dogs(d: int, rows: Array, dogs: Array, kept: Dictionary, s: Di
 		count += 1
 
 
-static func _fill_troubles(d: int, rows: Array, troubles: Array, s: Dictionary, home: Dictionary, r: RandomNumberGenerator, lean: bool, R: Dictionary) -> void:
+static func _fill_troubles(d: int, rows: Array, troubles: Array, s: Dictionary, home: Dictionary, r: RandomNumberGenerator, lean: bool, ahead: Array, R: Dictionary) -> void:
 	var here := troubles.filter(func(th: Dictionary) -> bool: return not rows.is_empty() and th.place == rows[0].place).size()
-	var first := rows.filter(func(th: Dictionary) -> bool: return s.finds.any(func(f: Dictionary) -> bool: return f.watch == th.id))
+	var first := rows.filter(func(th: Dictionary) -> bool: return s.must.has(th.id) or s.finds.any(func(f: Dictionary) -> bool: return f.watch == th.id))
+	var most := int(R.troubles[d]) + (int(R.home_more[d]) if not rows.is_empty() and rows[0].place == home.place else 0)
 	var rest := _shuffle(rows.duplicate(), r)
-	if lean:
+	if not ahead.is_empty():                                  # half the tries of an order failed: deal for the roof way of this day or a later one
+		var to: Dictionary = ahead[r.randi_range(maxi(d, 1), 3)].on_roofs
+		rest = _front(rest, func(th: Dictionary) -> bool: return to.has(th.id) and (d > 0 or not s.on_roofs.has(th.id)))
+	elif lean:
 		var on: Dictionary = s.on_fast if d > 0 and r.randf() < 0.5 else s.on_roofs
 		rest = _front(rest, func(th: Dictionary) -> bool: return on.has(th.id) == (d > 0))
 	for th: Dictionary in first + rest:
-		if here >= int(R.troubles[d]) and not (th in first):
+		if here >= most and not (th in first):
 			break
-		if th in troubles or s.barred.has(th.id) or (d == 0 and _box_gap(th, home.x, home.z) < 12.0):
+		if th in troubles or s.barred.has(th.id) or (d == 0 and not s.must.has(th.id) and _box_gap(th, home.x, home.z) < 12.0):
 			continue
-		if th.type == "wire" and troubles.any(func(t: Dictionary) -> bool: return t.type == "wire"):
-			continue                                          # one live wire in the town
+		if th.type == "wire" and not s.must.has(th.id) and (d == 0 and not s.wet or troubles.any(func(t: Dictionary) -> bool: return t.type == "wire")):
+			continue                                          # one live wire in the town, and on a dry first day it is the one near home
 		troubles.append(th)
 		here += 1
 
 
 ## When the fish is taken: one dog on the way to each open sleeping place, and the rest by the leader.
-static func _pack(seed_value: int, d: int, town: TownScript, leader: Dictionary, R: Dictionary) -> Array:
+static func _pack(seed_value: int, d: int, town: TownScript, s: Dictionary, R: Dictionary) -> Array:
 	var r := _rng(seed_value, d + 1, 32)
 	var rows := town.things_of(["pack"]).filter(func(th: Dictionary) -> bool: return not _kinds(th, d).is_empty())
 	var out: Array = []
 	var places: Array = town.things_of(["sleep"]).filter(func(th: Dictionary) -> bool: return th.tag != ("kitten" if d == 0 else "old"))
 	for i in int(R.pack[d]):
-		var to: Dictionary = places[i] if i < places.size() else leader
+		var to: Dictionary = places[i] if i < places.size() else s.leader
 		rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 			var ga := round_gap(a.round, to.x, to.z)
 			var gb := round_gap(b.round, to.x, to.z)
 			return ga < gb if ga != gb else a.id < b.id)
 		var row: Dictionary = rows.pop_at(r.randi_range(0, mini(1, rows.size() - 1)))   # one of the two nearest
 		var kinds := _kinds(row, d)
-		out.append(_dog(row, kinds[r.randi_range(0, kinds.size() - 1)], d, R))
+		out.append(_dog(row, kinds[r.randi_range(0, kinds.size() - 1)], d, s.behind, R))
 	return out
 
 
 ## The last day: the pack on the road, and a dog before each of the other two ways.
-static func _last(town: TownScript, road_pack: Array, kinds: Array, R: Dictionary) -> Array:
+static func _last(town: TownScript, road_pack: Array, kinds: Array, back: Dictionary, R: Dictionary) -> Array:
 	var out: Array = []
 	var road := 0
 	var other := 0
@@ -473,15 +497,15 @@ static func _last(town: TownScript, road_pack: Array, kinds: Array, R: Dictionar
 			continue
 		if String(row.name).begins_with("road"):
 			if road < road_pack.size():
-				out.append(_dog(row, road_pack[road], 3, R))
+				out.append(_dog(row, road_pack[road], 3, back, R))
 			road += 1
 		else:
-			out.append(_dog(row, kinds[other % 4], 3, R))
+			out.append(_dog(row, kinds[other % 4], 3, back, R))
 			other += 1
 	return out
 
 
-## At every rock that has a gate one way is clear for the whole month: the door, the ground or the roofs.
+## At every rock that has a gate one way is clear for the whole month: the door, the ground or the roofs (but for the gate's toll).
 ## One door in the town stands open. The kitten's gate is not a crossing: the hole beside it has to stop a dog.
 ## The door of the old cat's round stands open on the first day only (rulings 10 and 11 of the town note).
 static func _crossings(r: RandomNumberGenerator, gates: Array) -> Array:
@@ -493,12 +517,31 @@ static func _crossings(r: RandomNumberGenerator, gates: Array) -> Array:
 	return gates
 
 
-## The rows that would hold a way that is clear this month: dogs or roof troubles within CLEAR columns of the gate.
+## The trouble on the roof way past each gate, for the whole month: the roofs are the way round a shut gate, so they cost something.
+## Ways.PAST lists what lies there, from the map. The kitten's gate has none: its own hole is the way round. [ASSUMPTION] the owner's playtest
+static func _tolls(r: RandomNumberGenerator, town: TownScript, gates: Array) -> void:
+	for g: Dictionary in gates:
+		var at: Array = Ways.PAST.get("%d,%d" % [g.x, g.z], [])
+		var rows := town.things_of(TROUBLES).filter(func(th: Dictionary) -> bool: return [th.x, th.z] in at)
+		g.toll = rows[r.randi_range(0, rows.size() - 1)].id if not rows.is_empty() else -1
+
+
+## The first day's troubles near home: a crow, a cracked strip and, on a dry day, the live wire (a wet one has the tin roof).
+## One on the day's own roof way comes first. [ASSUMPTION] the owner's playtest
+static func _first_roofs(r: RandomNumberGenerator, town: TownScript, home: Dictionary, s: Dictionary, R: Dictionary) -> Dictionary:
+	var out := {}
+	for type: String in ["crow", "tiles"] if s.wet else ["crow", "tiles", "wire"]:
+		var near := _shuffle(town.things_of([type]), r).filter(func(th: Dictionary) -> bool: return not s.barred.has(th.id) and _box_gap(th, home.x, home.z) <= float(R.near_home))
+		out[_front(near, func(th: Dictionary) -> bool: return s.on_roofs.has(th.id))[0].id] = true
+	return out
+
+
+## The rows that would hold a way that is clear this month: dogs or roof troubles within CLEAR columns of the gate, but not the toll of a gate.
 static func _barred(town: TownScript, gates: Array) -> Dictionary:
 	var out := {}
 	for g: Dictionary in gates:
 		for th: Dictionary in town.things_of(["dog"] if g.clear == "ground" else (TROUBLES if g.clear == "roofs" else [])):
-			if near_gate(th, g) and not GENTLE.has(th.get("name", "")) and th.get("name", "") != STOP_TWO:
+			if near_gate(th, g) and not GENTLE.has(th.get("name", "")) and th.get("name", "") != STOP_TWO and not gates.any(func(e: Dictionary) -> bool: return e.toll == th.id):
 				out[th.id] = true
 	return out
 
@@ -508,6 +551,52 @@ static func near_gate(th: Dictionary, g: Dictionary) -> bool:
 	var x0: int = walk.reduce(func(m: int, p: Vector2i) -> int: return mini(m, p.x), 9999)
 	var x1: int = walk.reduce(func(m: int, p: Vector2i) -> int: return maxi(m, p.x), -1)
 	return x0 <= int(g.x) + CLEAR and x1 >= int(g.x) - CLEAR
+
+
+static var _behind := {}                                     # town and open doors -> the rows behind the shut ones: worked out once
+
+
+## The rows of dogs behind a shut gate on this stage: the walk to them from home, with no jump, is longer than it
+## would be with every gate open, or there is none left. [ASSUMPTION] The town has no rooms, and nearly every row can still be
+## walked to over the top lane, so "behind" means that a shut gate takes the short way.
+static func behind(s: Dictionary, town: TownScript) -> Dictionary:
+	var key := [town.get_instance_id(), doors(s)]
+	if not _behind.has(key):
+		var shut := {}
+		for g: Dictionary in s.gates:
+			if not g.open:
+				for i: int in g.tiles:
+					shut[i] = true
+		var free := _walk(town, {})
+		var now := _walk(town, shut)
+		var out := {}
+		for row: Dictionary in town.things_of(["dog", "pack", "last"]):
+			var i := town.idx(row.x, row.z)
+			if now[i] != free[i]:
+				out[row.id] = true
+		_behind[key] = out
+	return _behind[key]
+
+
+## Steps from the lane nearest home to every tile of ground, stairs and raised steps included; -1 where no walk leads.
+static func _walk(town: TownScript, shut: Dictionary) -> PackedInt32Array:
+	var home: Dictionary = town.things_of(["home"])[0]
+	var from := -1
+	for i in town.w * town.d:
+		if town.is_dog_ground(i) and (from < 0 or _box_gap(home, i % town.w, i / town.w) < _box_gap(home, from % town.w, from / town.w)):
+			from = i
+	var dist := PackedInt32Array()
+	dist.resize(town.w * town.d)
+	dist.fill(-1)
+	dist[from] = 0
+	var todo := [from]
+	for i: int in todo:                                       # grows as it goes
+		for step: int in [1, -1, town.w, -town.w]:
+			var j := i + step
+			if j >= 0 and j < dist.size() and dist[j] < 0 and town.is_ground(j) and not shut.has(j) and town.gate_weight(j) < int(RULES.shutter) and absi(town.ground[j] - town.ground[i]) <= 1:
+				dist[j] = dist[i] + 1
+				todo.append(j)
+	return dist
 
 
 ## The gates of the town but not the shutter. They share out their weights anew each month, but the door of

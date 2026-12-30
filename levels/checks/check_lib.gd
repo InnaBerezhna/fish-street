@@ -7,6 +7,9 @@ const M := preload("res://levels/metrics.gd")
 
 const Deal := preload("res://levels/deal.gd")
 const GATE_ROCK := 3               # tiles of rock from a gate's end before the sea may begin [ASSUMPTION] (driven with the game's cat, a running jump goes round 1 and not round 2: one to spare)
+const GATE_HOP := 7.0              # a free prop 2 high stands at least this many tiles from a gate: driven with the game's cat, it clears the 4 high leaf from 6 and not from 7
+const GATE_HOP_HIGH := 8.0         # and a higher one this many: from a 4 it clears it on 67 of 240 tries from 7, on 2 from 8 and on none from 9
+const GATE_SIDE := 2               # and only from this far beside the gate's own rows: further off the rock beside the gate is in the way
 const CHECKS := ["usable", "reach", "trap", "ways_up", "lanes", "straight", "density", "exits", "camera", "square",
 	"sleeps", "ways_out", "leaders", "round", "finds", "gates", "leap", "arenas", "marks"]
 
@@ -1073,6 +1076,18 @@ func check_gates() -> Dictionary:
 			if range(1, GATE_ROCK + 1).any(func(k: int) -> bool: return town.cell[out.x + out.y * k] == TownScript.SEA):
 				bad += 1
 				notes.append("the gate that wears a %d at town %d,%d: a cat goes round its end over the sea" % [w, i0 % town.w, i0 / town.w])
+		# no jump over it from a prop that stands free on its lane. The sills and sheds of the houses are the way by the roofs and do not count,
+		# nor do a gate on stairs or the kitten's, which its own hole passes
+		if town.stair_dir[i0] == 0 and sides.size() == 2 and not tiles.any(func(i: int) -> bool: return town.cell[i - line] == TownScript.OPENING or town.cell[i + line] == TownScript.OPENING):
+			for i in town.w * town.d:
+				var up: int = town.top[i] - town.ground[i0]
+				if not town.block_name(i) in FREE_STANDING or up < 2 or absi(town.ground[i] - town.ground[i0]) > 1:
+					continue
+				var off: float = tiles.map(func(j: int) -> float: return Vector2(i % town.w - j % town.w, i / town.w - j / town.w).length()).min()
+				var beside: int = tiles.map(func(j: int) -> int: return absi(i / town.w - j / town.w) if line == town.w else absi(i % town.w - j % town.w)).min()
+				if beside <= GATE_SIDE and off < (GATE_HOP if up == 2 else GATE_HOP_HIGH):
+					bad += 1
+					notes.append("the gate that wears a %d at town %d,%d: a cat jumps over it from the %s at %d,%d" % [w, i0 % town.w, i0 / town.w, town.block_name(i), i % town.w, i / town.w])
 	var missing := 0
 	for want: int in [4, 5, 6]:
 		if not weights.has(want):
