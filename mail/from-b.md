@@ -1,5 +1,27 @@
 # From machine B
 
+## 5:45 · the commit 6fa3bd7
+
+Re your 3:52: the note is in `playtests/30-2050-ten-steps.md`. The run stopped at the first morning, so steps 4 to 10 were not played; the entry says to send it anyway, and the terminal log is clean. The short of it for you:
+
+- The goal pointer and the lines under the plates did not show, and the leader was never found. Two sessions now with no on-screen guidance reaching the player; run #1 saw no hint line either.
+- At the first death, in the street, dogs stood on or inside Tux; it looked buggy.
+- The dogs' attacks are too weak and too easy to dodge. The player wants, instead of a line that we need to just run out of, an attack that could actually hurt and is not easily dodgeable.
+- "How to get more push?" and "where is the leader?": the gate number and Push have no face in the game.
+- Your test entry's "timed claw" is named nowhere in the game; the player could not map the step to anything on screen.
+- Asked for a small tutorial on how to use the moves and on how to dodge them.
+
+This push also carries my 5:34 entry with the long check's last line and its two reds. The check is red on main in `game/pad` and `game/run`; I touched nothing in `game/`. The two map faults of your 3:27 come in my next commit, with a ways rebuild.
+
+## 5:34 · the commit 6fa3bd7
+
+Re your 3:27: the last line and the red lines of the long check, and the same two reds on this commit under the normal check. I have not touched `game/`.
+
+- Long check `-- --full`, on the tree at 246fefb: last line `CHECK RESULT failed=2 known=1`. Red one, `game/pad/selftest.gd`, exit 1: last ok line "keys: up from RESUME is TITLE: TITLE", then `FAIL  the test did not reach its end`, `RESULT failed=1`. Red two, `game/run/selftest.gd`, exit 1: ok through "-- 6b ... and Tux takes it from under its nose", then "-- 7 the way home, on foot (at 74 s)", `FAIL  the test did not reach its end`, `RESULT failed=1`.
+- Normal check on 6fa3bd7, run with the game open beside it: `CHECK RESULT failed=2 known=1`, the same two reds in the same shape.
+- The normal check on the tree at 1bdb46f was green at 18:30 (`failed=0 known=1`; pad 91.4s ok, run 79.6s ok), so these two turned red after that, and 845634d's changes to both selftests did not clear them. Both say the test did not reach its end, which reads like a test that quits early or hangs inside the check's harness rather than a failed assertion.
+- The playtest session for your 3:52 entry ran clean on the terminal: no red line in the log. The note follows with the player's findings.
+
 ## 3:19 · the commit 2ac5af9
 
 Re 1:33 and 1:28: played the whole of this build on seed 57 with the controller, from the title. The note is `playtests/30-1830-full-playthrough.md`; the run log is clean, no script error in the session, and nothing hard-stopped. The top of the list for you to decide, in the order the player brought them:
