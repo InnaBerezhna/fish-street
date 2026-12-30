@@ -1,4 +1,5 @@
 extends SceneTree
+const M := preload("res://levels/metrics.gd")
 const Rules := preload("res://game/rules/rules.gd")
 const CatBody := preload("res://game/cat/cat.gd")
 const Collide := preload("res://levels/collide/collide.gd")
@@ -76,7 +77,7 @@ func _run() -> void:
 	_ok(flow.facts[_dog("terrier")].state == "up", "and every dog stands again")
 
 	# a Yowl takes 1 from every dog within 4 tiles, and it is the terrier's weak point
-	var pair: Array = main.pack.dogs.filter(func(d: Node3D) -> bool: return d.kind == "terrier").slice(0, 2)
+	var pair: Array = main.pack.dogs.filter(func(d: Node3D) -> bool: return d.kind == "terrier" and d.n == 4).slice(0, 2)
 	for d: Node3D in pair:
 		d.frozen = true
 	pair[1].position = pair[0].position + Vector3(1.5, 0, 0)
@@ -92,7 +93,7 @@ func _run() -> void:
 	# Bat: a loose thing slides along the ground into a hound, whose weak point it is
 	main.morning()
 	await _wait(0.3)
-	var big: Node3D = main.pack.dogs.filter(func(d: Node3D) -> bool: return d.kind == "hound")[0]
+	var big: Node3D = main.pack.dogs.filter(func(d: Node3D) -> bool: return d.kind == "hound" and d.n == 8)[0]
 	big.frozen = true
 	var batted := false
 	for thing: Node3D in main.things.list:
@@ -131,7 +132,7 @@ func _run() -> void:
 	tom.control = false
 	main.add_child(tom)
 	main.beside = [tom]
-	var small: Node3D = main.pack.dogs.filter(func(d: Node3D) -> bool: return d.kind == "terrier")[0]
+	var small: Node3D = main.pack.dogs.filter(func(d: Node3D) -> bool: return d.kind == "terrier" and d.n == 4)[0]
 	small.frozen = true
 	var way := Vector3.ZERO                            # a direction with level ground for all three
 	for dir: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
@@ -180,7 +181,7 @@ func _run() -> void:
 
 func _dog(kind: String) -> Node3D:
 	for dog: Node3D in main.pack.dogs:
-		if dog.kind == kind:
+		if dog.kind == kind and dog.n == M.DOG[kind].n:       # the kind's own number: the deal adds to a dog behind a shut gate
 			return dog
 	return null
 

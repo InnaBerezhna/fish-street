@@ -6,6 +6,7 @@ const NavScript := preload("res://levels/nav.gd")
 const M := preload("res://levels/metrics.gd")
 
 const Deal := preload("res://levels/deal.gd")
+const GATE_ROCK := 3               # tiles of rock from a gate's end before the sea may begin [ASSUMPTION] (driven with the game's cat, a running jump goes round 1 and not round 2: one to spare)
 const CHECKS := ["usable", "reach", "trap", "ways_up", "lanes", "straight", "density", "exits", "camera", "square",
 	"sleeps", "ways_out", "leaders", "round", "finds", "gates", "leap", "arenas", "marks"]
 
@@ -1066,6 +1067,12 @@ func check_gates() -> Dictionary:
 		if tom[i0] < 0:
 			bad += 1
 			notes.append("the big tomcat cannot walk to the gate that wears a %d" % w)
+		# no way round its ends: a cat steers round a short rock in one jump over the sea, and the graph's straight jumps do not show it
+		var line := 1 if tiles.has(i0 + 1) else town.w
+		for out: Vector2i in [Vector2i(tiles.min(), -line), Vector2i(tiles.max(), line)]:
+			if range(1, GATE_ROCK + 1).any(func(k: int) -> bool: return town.cell[out.x + out.y * k] == TownScript.SEA):
+				bad += 1
+				notes.append("the gate that wears a %d at town %d,%d: a cat goes round its end over the sea" % [w, i0 % town.w, i0 / town.w])
 	var missing := 0
 	for want: int in [4, 5, 6]:
 		if not weights.has(want):

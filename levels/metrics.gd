@@ -55,12 +55,13 @@ const SCREEN_W := 31.0
 
 # --- dogs in the street, from the dogs note; sight length and speed from the grey-box street ---
 const DOG := {
-	"terrier": {"n": 4, "see": 5.0, "fov": 1.1, "speed": 5.6, "bite_up": 1.3, "weak": "yowl", "shrug": "", "bite": 1.0, "move": 5.0},
-	"hound": {"n": 8, "see": 6.0, "fov": 1.0, "speed": 7.4, "bite_up": 2.5, "weak": "bat", "shrug": "", "bite": 1.2, "move": 7.0},
+	"terrier": {"n": 4, "see": 5.0, "fov": 1.1, "speed": 6.8, "bite_up": 1.3, "weak": "yowl", "shrug": "", "bite": 1.0, "move": 5.0},
+	"hound": {"n": 8, "see": 6.0, "fov": 1.0, "speed": 8.2, "bite_up": 2.5, "weak": "bat", "shrug": "", "bite": 1.2, "move": 7.0},
 	"whippet": {"n": 6, "see": 7.0, "fov": 0.8, "speed": 8.2, "bite_up": 1.3, "weak": "pounce", "shrug": "claw", "bite": 1.0, "move": 9.0},
 	"bulldog": {"n": 10, "see": 4.0, "fov": 1.3, "speed": 3.6, "bite_up": 1.3, "weak": "claw", "shrug": "yowl", "bite": 1.2, "move": 3.0},
-	"leader": {"n": 12, "see": 6.0, "fov": 1.2, "speed": 4.4, "bite_up": 2.5, "weak": "", "shrug": "", "bite": 1.2, "move": 5.0},
+	"leader": {"n": 12, "see": 6.0, "fov": 1.2, "speed": 6.0, "bite_up": 2.5, "weak": "", "shrug": "", "bite": 1.2, "move": 5.0},
 }
+# [ASSUMPTION] speed: the terrier, the hound and the leader run faster since the second playtest ("the dogs are too slow"): they were 5.6, 7.4 and 4.4, and Tux runs 7.5.
 # see: how far it sees, in tiles. fov: half of its cone of sight, in radians. speed: its run, in tiles a second.
 # bite_up: the highest cat it can bite. bite: how near it must be to bite. move: how far it goes on its side of a fight.
 

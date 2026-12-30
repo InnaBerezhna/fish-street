@@ -54,6 +54,7 @@ const DATA := {
 		["ground", 24, 20, 12, 4, 0],
 		["ground", 21, 24, 6, 4, 0], ["sea", 27, 24, 6, 4], ["sea", 21, 28, 6, 6],
 		["gate", 22, 24, 1, 4, 5],               # the quay door in the foot of the sea spur wears a 5
+		["cliff", 22, 28, 1, 3, 5],              # the spur's foot runs on into the sea: nobody hops round the end of the door
 		["stairs", 40, 18, 3, 6, "n", 0],
 		["ground", 40, 16, 3, 2, 6],
 		# the middle lane: the kitten's lane in the east, a corner, and the lane over the basin

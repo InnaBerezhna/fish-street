@@ -23,10 +23,12 @@ const DATA := {
 		# the two ribs: a door at the top, a cat's saddle beside it, rock below
 		["cliff", 0, 11, 3, 5, 11], ["cliff", 0, 16, 3, 8, 8],
 		["gate", 0, 24, 1, 4, 6],                # the quay door through the west rib wears a 6
+		["cliff", 0, 28, 1, 3, 5],               # the rib's foot runs on into the sea: nobody hops round the end of the door
 		["cliff", 57, 11, 3, 5, 11], ["cliff", 57, 16, 3, 8, 8],
 		["yard", 0, 4, 3, 7, 12],
 		["yard", 57, 4, 3, 7, 12],
 		["gate", 59, 24, 1, 4, 4],               # the quay door wears a 4: a cat with Push 4 saves the whole climb, a dog never passes
+		["cliff", 59, 28, 1, 3, 5],              # and its foot in the sea, as in the west
 		# the two spurs: every layer squeezes past their feet on the quay
 		["cliff", 14, 0, 3, 16, 24], ["cliff", 14, 16, 3, 8, 14],
 		["cliff", 44, 0, 3, 16, 24], ["cliff", 44, 16, 3, 8, 14],

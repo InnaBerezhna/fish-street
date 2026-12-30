@@ -11,6 +11,10 @@ const Hud := preload("res://look/ui/hud.gd")
 const Device := preload("res://look/ui/device.gd")
 const Fx := preload("res://look/fx/fx.gd")
 const Keys := preload("res://game/input.gd")
+const Bonds := preload("res://game/bonds/bonds.gd")
+const Build := preload("res://game/build/build.gd")
+const Hazards := preload("res://game/hazards/hazards.gd")
+const Veil := preload("res://game/camera/veil.gd")
 const Feel := preload("res://game/feel/feel.gd")
 const M := preload("res://levels/metrics.gd")
 const Cat := preload("res://game/cat/cat.gd")
@@ -24,13 +28,18 @@ const Day := preload("res://game/day/day.gd")
 const Ways := preload("res://game/end/ways.gd")
 const Dusk := preload("res://game/end/dusk.gd")
 
-const HEARTS := 3
+const NAMES := {"tom": "the big tomcat", "grey": "the grey cat", "kitten": "the kitten", "old": "the old cat"}
+const STAYS := {       # the-end rule 16: one line for each cat who did not walk out, from that cat's own rule
+	"tom": "The big tomcat never goes where he cannot walk back down.",
+	"grey": "The grey cat never goes into a place with one door.",
+}
 const LEAD := 0.25                # the camera looks this many seconds ahead of the cat
 const OPENING_LONGEST := 90.0     # [ASSUMPTION] the opening is "one minute long": a player who has not died by now dies where he stands
 const PACK_COMES := 20.0          # [ASSUMPTION] in the opening the noise brings the pack after this long
 
 static var next_seed := 1234      # the end card and the title's seed deal a new month through these two
 static var skip_title := false
+static var hinted := {}           # the hints already shown: each shows once, not once a day
 
 var seed_value := 1234
 var opening := false              # the last day, played once before the month: it ends with the first death
@@ -38,6 +47,10 @@ var clock := 0.0                  # seconds of the opening
 var ways: Node3D                  # the three ways out and their numbers
 var with_title := true            # a test sets it false before the scene enters the tree
 var feel: Node
+var hazards: Node3D               # the troubles of the roofs: pigeons, a crow, loose tiles, wet tin, wires
+var veil: Node                    # a house between the camera and a cat turns pale
+var bonds := Bonds.new()          # whose nights the dusks were, and what they give
+var build := Build.new()          # the three finds Tux keeps
 var fish := 0                     # small fish carried out of the days that are over
 var index := 1                    # the stage being played: 0 the opening, 1 to 3 the days, 4 the last day
 var screens: Node                 # the title, the pause card, the morning card and the end card
@@ -80,6 +93,8 @@ func _ready() -> void:
 	memory.start(seed_value)
 	feel = Feel.new()
 	add_child(feel)
+	veil = Veil.new()
+	add_child(veil)
 	screens = Screens.new()
 	add_child(screens)
 	screens.done.connect(func() -> void: _deal(randi() % 100000))      # the end card's one prompt: a new month, dealt afresh
@@ -148,6 +163,7 @@ func day(stage_index: int) -> void:
 	cat.town = town
 	add_child(cat)
 	cat.look.set_scar(memory.scar)
+	veil.watch(cam, cat, dressed)
 	cat.sea.connect(func() -> void: _died.call_deferred("sea"))
 	cat.touched.connect(func(fallen: float) -> void:
 		if fallen > 0.5:
@@ -160,9 +176,20 @@ func day(stage_index: int) -> void:
 	layer.layer = 2
 	add_child(layer)
 	street = Hud.Town.new()
+	street.learned = hinted
 	layer.add_child(street)
 	pack = Pack.new()
 	add_child(pack)
+	hazards = Hazards.new()
+	add_child(hazards)
+	hazards.noise.connect(func(where: Vector3, radius: float) -> void: pack.noise(where, radius))
+	hazards.thrown.connect(func(_by: String) -> void: feel.small())
+	hazards.hurt.connect(func(_by: String) -> void:
+		if flow.tux.hearts > 1:                        # the-day: a live wire never takes the last heart
+			flow.tux.hearts -= 1
+			feel.hurt(cat.position)
+			Sound.play("bite", cat.position)
+			_hearts())
 	pack.watch(cat, func() -> bool: return cat.sneak or cat.velocity.length() < 0.2)
 	flow = Flow.new()
 	flow.game = self
@@ -178,6 +205,7 @@ func day(stage_index: int) -> void:
 	add_child(today)
 	cats.act_done.connect(func(_who: String) -> void:
 		beside = cats.with_tux.duplicate()
+		_numbers()
 		for at: Vector3 in pack.baits.duplicate():     # the fish he ate is gone from the street and from the dogs' noses
 			if at.distance_to(cats.tom.position) <= 2.5:
 				pack.eaten(at)
@@ -191,6 +219,12 @@ func day(stage_index: int) -> void:
 	today.milk_drunk.connect(func() -> void:
 		flow.tux.hearts += 1
 		_hearts())
+	today.fish_changed.connect(func(small: int, big: bool) -> void:
+		street.fish.set_fish(small, big)
+		if small > 0:                                  # the first playtest of the day: nothing said what a fish is for
+			street.set_hint("bait", "Lay a small fish down: a dog leaves its post to eat it, and a hungry cat owes you")
+		if big:
+			street.set_hint("sneak", "Carry the big fish to a cat's sleeping place and wait there for dusk"))
 	today.big_fish_taken.connect(func() -> void:
 		var had: int = pack.dogs.size()
 		pack.fish_taken()
@@ -208,12 +242,16 @@ func day(stage_index: int) -> void:
 		if index == 4 and not opening:                 # the-end: until the last day a way out ends nothing
 			_out(way))
 	flow.opened.connect(func() -> void:
+		hazards.frozen = true
+		veil.also = beside.duplicate()
 		cats.frozen = true
 		today.set_physics_process(false)              # a cat that waits for its turn on a find does not take it
 		for d: Dictionary in flow.fight.dogs:
 			if not met.has(d.kind):
 				met.append(d.kind))
 	flow.ended.connect(func(how: String) -> void:
+		hazards.frozen = false
+		veil.also = []
 		cats.frozen = false
 		today.set_physics_process(not last())
 		if flow.was_loud:
@@ -234,14 +272,13 @@ func morning() -> void:
 	Engine.time_scale = 1.0
 	pack.start(town, stage)
 	things.start(town, stage)
+	hazards.start(town, stage, cat, dressed)
 	Look.set_grade("noon", sun)
-	flow.push_more = 0
 	today.set_physics_process(true)                # a death in the middle of a fight left it off
 	street.light.visible = true
-	cat.leap = 0.0                                 # shortcut: a find is lost with the death that follows it, keep the three finds when the month has more than one day
 	today.start(town, stage, cat, pack, dressed)
-	cats.start(town, stage, cat)
-	beside = []
+	cats.start(town, stage, cat, [] if opening else bonds.walks(index))
+	beside = cats.with_tux.duplicate()             # a cat that had a night walks beside Tux from the morning
 	ways.start(town, cat, pack)
 	clock = 0.0
 	if opening:
@@ -254,16 +291,20 @@ func morning() -> void:
 	cat.dogs = pack.dogs.duplicate()
 	Music.morning()
 	flow.morning()
-	flow.tux.hearts -= memory.grey(HEARTS)         # fear: a death that bought nothing greys a heart for this morning
+	flow.tux.hearts = bonds.hearts() - memory.grey(bonds.hearts())         # fear: a death that bought nothing greys a heart for this morning
+	_numbers()
 	memory.morning(knows())
 	_hearts()
 	street.receipts.set_receipts(memory.receipts)
 	street.light.set_light(3)
+	street.days.set_days(days_left)
+	if index == 1 and not opening:                 # the first playtest of the day: the goal was never said
+		street.set_hint("pounce", "Drop on a dog from above. Take the leader's big fish to a cat before dusk")
 
 
 func _hearts() -> void:
-	street.hearts.set_hearts(flow.tux.hearts, HEARTS, memory.grey(HEARTS))
-	today.offer_milk(flow.tux.hearts < HEARTS - memory.grey(HEARTS))
+	street.hearts.set_hearts(flow.tux.hearts, bonds.hearts(), memory.grey(bonds.hearts()))
+	today.offer_milk(flow.tux.hearts < bonds.hearts() - memory.grey(bonds.hearts()))
 
 
 func _light(left: int) -> void:
@@ -278,10 +319,17 @@ func _light(left: int) -> void:
 func _find(find: Dictionary, where: Vector3) -> void:
 	Sound.play("find_taken", where)
 	pack.noise(where, M.HEAR_CRASH)
-	match String(find.mark).to_lower():
-		"hit": flow.tux.hit += 1
-		"leap": cat.leap += 1.0
-		"push": flow.push_more += 1
+	build.take(find)                                   # shortcut: with three kept the oldest goes, the player is not asked which
+	_numbers()
+
+
+## Tux's three numbers: what his finds add now, and the scar's 1 (build rules 5 and 9).
+func _numbers() -> void:
+	var now := {"beside": not beside.is_empty(), "wet": bool(stage.get("wet", false))}
+	flow.tux.hit = build.number("hit", now) + int(memory.scar == "ear")
+	cat.leap = build.number("leap", now) + int(memory.scar == "limp")
+	flow.push_more = build.number("push", now) + int(memory.scar == "claw")
+	street.build.set_build(flow.tux.hit, int(cat.leap), 2 + flow.push_more, build.finds, "", {"ear": "hit", "limp": "leap", "claw": "push"}.get(memory.scar, ""))
 
 
 ## The opening's death: how the player chose to die is kept as the scar, the town runs backwards, and day 1 begins.
@@ -293,7 +341,7 @@ func _month_back() -> void:
 	Music.death()
 	feel.calm()
 	await memory.play("a_month_back", {"town": town, "dressed": dressed, "cam": cam, "days_left": days_left,
-		"hide": [cat, pack, things, flow, labels, street, today, cats, ways]})
+		"hide": [cat, pack, things, flow, labels, street, today, cats, ways, hazards]})
 	day(1)
 
 
@@ -303,9 +351,12 @@ func _won(place: Dictionary) -> void:
 	memory.calm()
 	cat.control = false
 	cats.frozen = true
-	await Dusk.frame(self, place, "tom" if whose == "tomcat" else whose)
+	hazards.frozen = true
+	var night: Dictionary = bonds.dusk(index, whose)   # shortcut: a place emptied by a loud fight still counts, pass `emptied` when the day knows it
+	build.day_won()
+	await Dusk.frame(self, place, night.cat)
 	fish += today.small_fish
-	day(index + 1)                                     # shortcut: the night's cut-scene and what the night gives go here, when game/bonds and the night scenes are merged
+	day(index + 1)                                     # shortcut: the night's cut-scene goes here, when the night scenes are merged
 
 
 ## The opening and the last day: the same town with nothing left to gain.
@@ -320,7 +371,9 @@ func _out(way: String) -> void:
 	cat.control = false
 	cats.frozen = true
 	get_tree().paused = true                           # shortcut: no last frame of the street yet (the-end rule 15), the card comes at once
-	screens.end("Tux, by the " + way, memory.receipts, memory.mornings, fish, [], str(seed_value))
+	var who: Array = ["Tux"] + bonds.follows_out(way).map(func(c: String) -> String: return NAMES[c])
+	var stayed: Array = bonds.stays_behind(way).map(func(c: String) -> String: return STAYS.get(c, NAMES[c].capitalize() + " stays in town."))
+	screens.end(", ".join(PackedStringArray(who)) + ": out by the " + way, memory.receipts, memory.mornings, fish, [], str(seed_value), false, stayed)
 
 
 ## What the player knows now, for the receipt a death writes.
@@ -333,6 +386,7 @@ func _died(by: String) -> void:
 	if opening:
 		_month_back()
 		return
+	build.died()
 	var line: String = memory.died({"by": by, "dog": flow.killer if by == "dog" else "", "place": "", "day": index, "knows": knows()})
 	Music.death()
 	if line != "":
@@ -345,6 +399,10 @@ func _died(by: String) -> void:
 
 
 func _process(dt: float) -> void:
+	if not hinted.has("bat") and not last():           # the first playtest of the day: a gate's number explained nothing
+		for gate: Dictionary in stage.gates:
+			if not gate.open and Vector2(gate.x - cat.position.x, gate.z - cat.position.z).length() < 5.0:
+				street.set_hint("bat", "A shut gate wears its weight: %d, and Tux's Push is %d. The roofs go round" % [gate.weight, 2 + flow.push_more])
 	if opening and not get_tree().paused:
 		clock += dt
 		if clock > PACK_COMES and fmod(clock, 2.0) < dt:
@@ -365,11 +423,12 @@ func _process(dt: float) -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("bait") and cat.control and not flow.busy:
+		street.hint_done("bait")
 		if today.has_big:
 			today.put_down()                           # fight rule 22: it costs nothing. [ASSUMPTION] the bait button lays it down: no note names a button
 		elif flow.fight == null and today.drop_bait() and not opening and cats.with_tux.is_empty() and cats.tom.position.distance_to(cat.position) <= 2.0:
 			cats.fed_tom()                             # shortcut: within 2 tiles of him, not checked to be in front
 	if e.is_action_pressed("bat") and flow.fight == null and cat.control and ways.at_shutter(cat.position):
-		ways.try_shutter(2 + flow.push_more)           # build: Push is 2 plus finds. shortcut: the scar's 1 Push and two-of-a-mark come with game/build
+		ways.try_shutter(2 + flow.push_more)           # build: Push is 2 plus the finds and the scar
 	if e.is_action_pressed("pause") and not screens.up():
 		screens.pause([])

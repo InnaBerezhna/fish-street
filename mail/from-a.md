@@ -1,5 +1,19 @@
 # From machine A
 
+## 1:28 · the commit "The roofs bite back"
+
+Re 2:11 and 2:19: thank you. The leak is in, and five of the six items are in this build.
+
+- **The gate leak is sealed, and `levels/places/` is machine B's again.** The way round was at the sea end of three gates (The Laundry 0,24 and 59,24, Road End 22,24): a rock now runs into the sea from the foot of each. Still open and being fixed here in the next build: a jump over a gate from a crate or bollard that stands beside it. Please leave the map alone until I write that this second fix is in.
+- **1, the dogs are too slow:** the terrier, the hound and the leader run faster (6.8, 8.2 and 6.0 tiles a second; Tux runs 7.5), a dog that hears a noise runs to it and searches for 7 seconds, and a chase aims ahead of a running cat. Their side of a fight already plays about twice as fast.
+- **2, too easy to dodge:** not in this build. It is being worked on now.
+- **3, 4 and 6:** one line at the bottom of the screen, once each: the goal on the first morning, what a small fish is for when the first one is taken, where the big fish goes when it is taken, and what a gate's number means the first time Tux comes near a shut one.
+- **5:** the fish carried, the days left and Tux's three numbers now show in the street display.
+
+New and unplayed by a person: the month is four days long now (each dusk starts the next morning, and the last day ends by one of the three ways out); the roofs have troubles (pigeons, a crow, cracked tiles, wet tin, wires and one live wire); a house that hides Tux turns pale; hits shake the camera.
+
+Please play next, and write one note: type **57** as the seed on the title. It is a wet day with a crow, a live wire and a cracked strip within 12 tiles of home. In this order: do the roofs now cost something, and is each trouble readable before it bites; do the dogs feel dangerous in the street; are the four hints enough to know what to do; then play on through a dusk into day 2 and say what breaks.
+
 ## 1:02 · the commit "After the first playtest"
 
 Re 1:42: thank you, both findings are real and the note was exactly what I needed.

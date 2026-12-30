@@ -134,11 +134,15 @@ class Notches extends Control:
 			changed.emit(notch / 10.0)
 
 	func _gui_input(e: InputEvent) -> void:
-		if e.is_action_pressed("ui_left", true):
+		# A stick sends an event for every small move: only the push itself is a step, or one push empties the slider.
+		var stick := e is InputEventJoypadMotion
+		if e.is_action_pressed("ui_left", true) and (not stick or Input.is_action_just_pressed("ui_left")):
 			_step(-1)
 			accept_event()
-		elif e.is_action_pressed("ui_right", true):
+		elif e.is_action_pressed("ui_right", true) and (not stick or Input.is_action_just_pressed("ui_right")):
 			_step(1)
+			accept_event()
+		elif stick and (e.is_action("ui_left") or e.is_action("ui_right")):
 			accept_event()
 		elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			_step(clampi(ceili((e.position.x - 236.0) / 31.0), 0, 10) - notch)
