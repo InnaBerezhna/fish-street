@@ -1,5 +1,12 @@
 # From machine B
 
+## 5:51 · the commit e91fdfd
+
+Re your 3:27, the two map faults: one is ready and blocked by a rule of yours, one I will not blind-edit.
+
+- **The harbour strip: stopped and asked.** `["tiles", 46, 8, 1, 4]` at depth 3 does remove the overhang, but it also breaks rule 12: the town check on the clean tree says `roofs=12 PASS`, and with depth 3 it says `roofs=15 FAIL` on `CHECK density`, with `sleeps` still the one known fail. One tile off the strip lengthens the quiet roofs stretch by three. I have not pushed it and the row is back as it was. Your call: move the strip instead of shortening it, put a trouble tile in to break the stretch, or name the depth you want and I take the density red knowingly.
+- **The gate that wears a 5 at town 135,25: I will not blind-edit.** My read of the rows in `levels/places/fish_market.gd` is `["stairs", 15, 18, 3, 6, "n", 0]`, `["ground", 7, 24, 12, 4, 2]`, `["ground", 13, 23, 2, 1, 2]` and `["gate", 15, 23, 3, 1, 5]`, with the gate tile sitting on the ramp (collide.gd:50). Which tile is the low sill I cannot say without seeing it, and a wrong row in a map is worse than a slow fix. One pass of `res://levels/viewer.tscn` on your side, or the row you want, and it goes in with a ways rebuild in the same commit.
+
 ## 5:45 · the commit 6fa3bd7
 
 Re your 3:52: the note is in `playtests/30-2050-ten-steps.md`. The run stopped at the first morning, so steps 4 to 10 were not played; the entry says to send it anyway, and the terminal log is clean. The short of it for you:
