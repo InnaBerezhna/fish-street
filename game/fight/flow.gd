@@ -12,12 +12,15 @@ const Collide := preload("res://levels/collide/collide.gd")
 
 const THROWN := {"terrier": 6.0, "hound": 9.0, "leader": 11.0}     # movement rule 15
 const THROWN_TIMED := 2.0
-const CLAW_PUSH := 1.5
-const PUSH := 2                  # Tux's Push at the start (cats note)
+const CLAW_PUSH := {"tux": 1.5, "tom": 3.0}      # the big tomcat's shoulder slides a dog 3 tiles (cats note)
+const PUSH := {"tux": 2, "tom": 6}               # the heaviest thing each can bat (cats note)
+const SLAM_REACH := 2.0          # the big tomcat's Pounce is a body slam at a dog this near
+const NAMES := {"tux": "Tux", "tom": "The big tomcat"}
 const TIMED_PRESS := 0.12        # fight rule 12
 const UP_AGAIN := 3.0            # a dog left on its back when a fight ends gets up after this long
 const STARTS := {"ambush": "Ambush", "faceoff": "Face-off", "caught": "Caught"}
 
+signal opened                    # the street froze: the cats beside Tux are the fight's now
 signal ended(how: String)        # "won" | "lost" | "left"
 signal hearts_changed
 signal dog_flat(dog: Node3D)     # a dog went flat, in the street or in a fight
@@ -26,6 +29,9 @@ var game: Node3D                 # the main scene: cam, cat, pack, town, street,
 var hud: Ui.Hud
 var fight: Rules.Fight           # null in the street
 var tux := {}                    # the rules' Tux; his hearts last the whole morning
+var hand: CharacterBody3D        # the body the player moves: Tux in the street, any cat of the fight in a fight
+var me := {}                     # the rules' cat for that body
+var mates := {}                  # the body of a cat that fights beside Tux -> its rules' cat, for this morning
 var facts := {}                  # a dog's body -> the rules' dog
 var tags := {}                   # a dog's body -> its number tag
 var learned := {}                # kind -> {move: "weak" | "shrug" | "none"}; kept through every death
@@ -42,6 +48,7 @@ var _aimed: Node3D
 var _bat_spent := false          # the thing in the air was batted in a fight and has cost the paw move
 var _bat_press := -1000          # when Bat was last pressed with a thing in the air, for the timed press
 var _flying := 0                 # batted things still on their way
+var _offered := ""               # the cat the Tag prompt names now
 
 
 func _ready() -> void:
@@ -52,6 +59,7 @@ func _ready() -> void:
 	_pounce = Ui.PounceChip.new()
 	_pounce.visible = false
 	game.labels.add_child(_pounce)
+	hand = game.cat
 	game.cat.landed_on.connect(landed)
 	game.cat.jumped.connect(_on_jumped)
 	game.cat.touched.connect(func(_fallen: float) -> void: _air_spent = false)
@@ -60,7 +68,9 @@ func _ready() -> void:
 ## A new morning: every dog stands again and Tux has his hearts.
 func morning() -> void:
 	_close()
-	tux = Rules.new_cat("tux")
+	tux = Rules.new_cat("tux", {"body": game.cat})
+	me = tux
+	mates.clear()
 	_kept_round = 0
 	for tag: Control in tags.values():
 		tag.queue_free()
@@ -87,6 +97,8 @@ func know(dog: Node3D) -> Dictionary:
 
 func _sync() -> void:
 	tux.pos = game.cat.position
+	for body: Node3D in mates:
+		mates[body].pos = body.position
 	for dog: Node3D in facts:
 		facts[dog].pos = dog.position
 		# [ASSUMPTION] A dog still in its "!" has not noticed yet: a falling cat is smelled in its last tenth of a second, and that would end every ambush.
@@ -130,10 +142,10 @@ func landed(dog: Node3D, top: float, street: bool, timed: bool) -> void:
 
 ## Claw, Bat or Yowl, in the street or in a fight.
 func paw(move: String) -> void:
-	if busy or game.cat.carry or not game.cat.control:
+	if busy or hand.carry or not hand.control:
 		return
 	_sync()
-	var cat: CharacterBody3D = game.cat
+	var cat := hand
 	if move == "claw":
 		var near := _near(cat.position, M.CLAW_REACH).filter(func(d: Dictionary) -> bool: return absf(d.pos.y - cat.position.y) < 1.0)
 		cat.look.feel.act("claw")
@@ -144,11 +156,11 @@ func paw(move: String) -> void:
 		var d: Dictionary = near[0]
 		if fight == null:
 			_open(d.body, "faceoff")             # rule 3: a Claw never makes an ambush
-		if not fight.spend(tux, "paw"):
+		if not fight.spend(me, "paw"):
 			hud.chips.refuse("claw")
 			return
-		var out := fight.strike(tux, d, "claw", Rules.move_amount(tux, "claw"), {"timed": false})
-		_push(d, Rules._flat_dir(cat.position, d.pos), CLAW_PUSH)
+		var out := fight.strike(me, d, "claw", Rules.move_amount(me, "claw"), {"timed": false})
+		_push(d, Rules._flat_dir(cat.position, d.pos), CLAW_PUSH[me.kind])
 		_show(d.body, out, "claw")
 		_after()
 	elif move == "yowl":
@@ -160,10 +172,10 @@ func paw(move: String) -> void:
 			return                               # a meow in the street: dogs come to it
 		if fight == null:
 			_open(near[0].body, "faceoff")       # rule 3: a Yowl never makes an ambush
-		if not fight.spend(tux, "paw"):
+		if not fight.spend(me, "paw"):
 			hud.chips.refuse("yowl")
 			return
-		for hit: Dictionary in fight.yowl(tux):
+		for hit: Dictionary in fight.yowl(me):
 			var body: Node3D = hit.dog.body
 			body.look.feel.heading = atan2(-(cat.position.z - body.position.z), cat.position.x - body.position.x)
 			_show(body, hit, "yowl")
@@ -172,8 +184,8 @@ func paw(move: String) -> void:
 		if _flying > 0:
 			_bat_press = Time.get_ticks_msec()   # rule 12: pressed again as the thing strikes
 			return
-		var thing: Node3D = game.things.near(cat.position, PUSH)
-		if thing == null or (fight != null and not fight.spend(tux, "paw")):
+		var thing: Node3D = game.things.near(cat.position, PUSH[me.kind])
+		if thing == null or (fight != null and not fight.spend(me, "paw")):
 			if fight != null:
 				hud.chips.refuse("bat")
 			return
@@ -181,12 +193,12 @@ func paw(move: String) -> void:
 		_flying += 1
 		cat.look.feel.act("bat")
 		Sound.play("bat", cat.position)
-		game.things.bat(thing, _bat_dir(thing), cat.dogs)
+		game.things.bat(thing, _bat_dir(thing), game.cat.dogs, me.kind == "tom")
 
 
 ## A thing is batted away from the cat.
 func _bat_dir(thing: Node3D) -> Vector3:
-	return Rules._flat_dir(game.cat.position, thing.position)
+	return Rules._flat_dir(hand.position, thing.position)
 
 
 ## A batted thing struck a dog (the things' signal). It never makes an ambush (rule 3).
@@ -203,9 +215,9 @@ func struck(_thing: Node3D, dog: Node3D, amount: int, _fell: bool) -> void:
 			return
 		_open(dog, "faceoff")
 	if not _bat_spent:
-		fight.spend(tux, "paw")
+		fight.spend(me, "paw")
 	_bat_spent = false
-	_show(dog, fight.strike(tux, d, "bat", amount, opts), "bat")
+	_show(dog, fight.strike(me, d, "bat", amount, opts), "bat")
 	_after()
 
 
@@ -230,12 +242,15 @@ func bitten(dog: Node3D) -> void:
 	_open(dog, "caught")
 
 
-func _hurt() -> void:
+func _hurt(c := tux) -> void:
+	var body: CharacterBody3D = c.body
 	_stats.lost += 1
-	Fx.hurt(game, game.cat.position)
-	game.cat.look.feel.act("hurt")
-	game.cat.look.flash(0.15)
-	Sound.play("bite", game.cat.position)
+	Fx.hurt(game, body.position)
+	body.look.feel.act("hurt")
+	body.look.flash(0.15)
+	Sound.play("bite", body.position)
+	if c.out and body != game.cat:
+		body.visible = false                      # shortcut: a cat at no hearts is gone at once, give it a walk off when the day has an evening
 	hearts_changed.emit()
 	_stop(0.12)
 
@@ -256,7 +271,7 @@ func _show(dog: Node3D, out: Dictionary, move: String, timed := false) -> void:
 	if out.dealt > 0:
 		learned.get_or_add(d.kind, {})[move] = "weak" if out.weak else ("shrug" if out.shrugged else "none")
 	_pose(d)
-	if move == "pounce" and out.result in ["flat", "back"]:
+	if move == "pounce" and out.result in ["flat", "back"] and me.kind == "tux":      # the big tomcat does not bounce
 		game.cat.throw(THROWN.get(d.kind, M.THROWN) + (THROWN_TIMED if timed else 0.0), dog)
 	if out.result in ["flat", "back"]:
 		Sound.play("dog_flat" if out.result == "flat" else "dog_on_back", dog.position)
@@ -301,19 +316,23 @@ func _marks_words(d: Dictionary) -> String:
 func _push(d: Dictionary, dir: Vector3, far: float) -> void:
 	var dog: CharacterBody3D = d.body
 	var from := dog.position
-	dog.move_and_collide(dir * far)
+	var met := dog.move_and_collide(dir * far)
 	var y: float = Collide.height_at(game.town, dog.position.x, dog.position.z, from.y + 0.5)
 	if (is_nan(y) or from.y - y >= 2.0) and d.kind == "leader":
 		dog.position = from
 		return
 	if is_nan(y):
 		Fx.splash(game, dog.position)
-		fight.knock(tux, d, true)
+		fight.knock(me, d, true)
 		dog.visible = false
 	else:
 		dog.position.y = y
 		if from.y - y >= 2.0:
-			fight.knock(tux, d)
+			fight.knock(me, d)
+	if met != null and me.kind == "tom" and d.state == "up":        # his shoulder: into a wall or another dog, and both go over
+		fight.knock(me, d)
+		if facts.has(met.get_collider()) and fight.dogs.has(facts[met.get_collider()]):
+			fight.knock(me, facts[met.get_collider()])
 	dog.home_y = dog.position.y
 	d.pos = dog.position
 
@@ -324,7 +343,16 @@ func _open(dog: Node3D, start: String) -> void:
 	var dogs := _near(dog.position, M.JOIN_R)
 	if not dogs.has(facts[dog]):
 		dogs.push_front(facts[dog])
-	fight = Rules.Fight.new([tux], dogs, start)
+	var side: Array = [tux]
+	for body: CharacterBody3D in game.beside:         # cats note, rule 3: the cats beside him are drawn in
+		if not mates.has(body):
+			mates[body] = Rules.new_cat(body.kind, {"body": body})
+		if not mates[body].out:
+			mates[body].pos = body.position
+			side.append(mates[body])
+			body.look.set_kept(true)
+	fight = Rules.Fight.new(side, dogs, start)
+	opened.emit()
 	fight.round = _kept_round
 	_stats = {"turns": 0, "biggest": 0, "chain": 0, "run": 0, "lost": 0}
 	_air_spent = false
@@ -360,19 +388,38 @@ func _cats_side() -> void:
 		_marks[p.dog.body] = mark
 	if fight.loud and fight.round == Rules.LOUD_ROUND:
 		hud.banner.set_banner("Loud")
-	hud.turn.set_turn("Tux", true, fight.round)
 	hud.set_end_turn("")
 	busy = false
-	game.cat.control = true
+	_take(tux)
+
+
+## Gives the player this cat of the fight.
+func _take(c: Dictionary) -> void:
+	hand.control = false
+	hand = c.body
+	me = c
+	hand.drive = {}
+	hand.control = true
+	_chips.clear()
+	hud.turn.set_turn(NAMES[me.kind], true, fight.round)
+	hud.cut_in(me.kind)
 	_turn_ring()
 
 
-## The ring Tux may walk in: 6 tiles from where his go began, and it moves with an Again.
+## Another cat of the fight that still has its turn, or {}.
+func _next() -> Dictionary:
+	for c: Dictionary in fight.standing_cats():
+		if not is_same(c, me) and not c.done:
+			return c
+	return {}
+
+
+## The ring the cat in hand may walk in: 6 tiles from where his go began, and it moves with an Again.
 func _turn_ring() -> void:
-	var at: Vector3 = tux.start
+	var at: Vector3 = me.start
 	var y: float = Collide.height_at(game.town, at.x, at.z, at.y + 0.5)
-	game.cat.leash = at
-	game.cat.leash_r = M.TURN_RANGE
+	hand.leash = at
+	hand.leash_r = M.TURN_RANGE
 	_ring = Marks.reach(game, M.TURN_RANGE, _ring)
 	_ring.visible = true
 	_ring.position = Vector3(at.x, (at.y if is_nan(y) else y) + 0.05, at.z)
@@ -397,6 +444,9 @@ func frame() -> Dictionary:
 		return {}
 	var lo: Vector3 = game.cat.position
 	var hi := lo
+	for c: Dictionary in fight.standing_cats():
+		lo = lo.min(c.body.position)
+		hi = hi.max(c.body.position)
 	for d: Dictionary in fight.active():
 		lo = lo.min(d.body.position)
 		hi = hi.max(d.body.position)
@@ -419,23 +469,28 @@ func _process(_dt: float) -> void:
 		_pounce.visible = false
 		return
 	_sync()
-	var cat: CharacterBody3D = game.cat
-	cat.can_jump = fight.can(tux, "jump")
+	var cat := hand
+	var slam: bool = me.kind == "tom"                # he does not jump: his Pounce is a body slam on the jump button
+	cat.can_jump = fight.can(me, "jump") and not slam
 	var near := _near(cat.position, 30.0).filter(func(d: Dictionary) -> bool: return fight.dogs.has(d))
 	var aim: Dictionary = facts[cat.aim()] if cat.aim() != null and facts.has(cat.aim()) else (near[0] if not near.is_empty() else {})
-	var paw_ok: bool = fight.can(tux, "paw")
+	var paw_ok: bool = fight.can(me, "paw")
 	var up := not cat.is_on_floor()
 	var claw: Dictionary = {}
 	if not aim.is_empty() and Rules.flat_dist(cat.position, aim.pos) <= M.CLAW_REACH and absf(aim.pos.y - cat.position.y) < 1.0:
 		claw = aim
-	_chip("pounce", _pounce_words(aim), (cat.can_jump or up) and not aim.is_empty(), up or claw.is_empty())
-	_chip("claw", Rules.preview(claw, "claw", Rules.move_amount(tux, "claw"), {"tag": tux.tag}).words if not claw.is_empty() else "", paw_ok and not claw.is_empty(), not up and not claw.is_empty())
+	var in_slam: bool = slam and not aim.is_empty() and Rules.flat_dist(cat.position, aim.pos) <= SLAM_REACH and fight.can(me, "jump")
+	_chip("pounce", _pounce_words(aim) if not slam or in_slam else "", in_slam if slam else (cat.can_jump or up) and not aim.is_empty(), up or claw.is_empty())
+	if in_slam and Input.is_action_just_pressed("jump"):
+		_slam(aim)
+		return
+	_chip("claw", Rules.preview(claw, "claw", Rules.move_amount(me, "claw"), {"tag": me.tag}).words if not claw.is_empty() else "", paw_ok and not claw.is_empty(), not up and not claw.is_empty())
 	var in_yowl: bool = not aim.is_empty() and Rules.flat_dist(cat.position, aim.pos) <= M.YOWL_R
-	_chip("yowl", Rules.preview(aim, "yowl", Rules.move_amount(tux, "yowl")).words if in_yowl else "", paw_ok and in_yowl, false)
-	var thing: Node3D = game.things.near(cat.position, PUSH) if _flying == 0 else null
+	_chip("yowl", Rules.preview(aim, "yowl", Rules.move_amount(me, "yowl")).words if in_yowl else "", paw_ok and in_yowl, false)
+	var thing: Node3D = game.things.near(cat.position, PUSH[me.kind]) if _flying == 0 else null
 	var words := ""
 	if thing != null:
-		var pre: Dictionary = game.things.preview(thing, _bat_dir(thing), cat.dogs)
+		var pre: Dictionary = game.things.preview(thing, _bat_dir(thing), game.cat.dogs, slam)
 		words = Rules.preview(facts[pre.dog], "bat", pre.amount).words if pre.dog != null and facts.has(pre.dog) else "no dog that way"
 	_chip("bat", words, paw_ok and thing != null, false)
 	var aim_body: Node3D = aim.get("body")
@@ -449,17 +504,46 @@ func _process(_dt: float) -> void:
 		_pile()
 	elif Input.is_action_just_pressed("end_turn"):
 		_end_turn()
+	elif Input.is_action_just_pressed("tag"):
+		_tag()
+	var other := _next() if fight != null and not busy else {}
+	var offer: String = NAMES[other.kind] if not other.is_empty() else ""
+	if offer != _offered:
+		_offered = offer
+		hud.set_tag(offer)
 
 
-## What a Pounce on this dog would do from where Tux is now: a full jump adds 3 to where he stands.
+## The big tomcat's Pounce: the height he stands at, plus 2, and no bounce.
+func _slam(d: Dictionary) -> void:
+	if not fight.spend(me, "jump"):
+		return
+	hand.look.feel.act("claw")
+	_show(d.body, fight.strike(me, d, "pounce", Rules.move_amount(me, "pounce", {"ground": d.body.home_y}), {}), "pounce")
+	_after()
+
+
+## Tag hands an Again to another cat. [ASSUMPTION] With no Again to hand on, the same button only changes which cat the player moves (rule 4 names no button for it).
+func _tag() -> void:
+	var other := _next()
+	if other.is_empty():
+		return
+	if fight.tag(me, other):
+		hud.banner.set_banner("Tag", "", "", 0.6)
+		Sound.play("tag", hand.position)
+	_take(other)
+
+
+## What a Pounce on this dog would do from where the cat is now: a full jump adds 3 to where he stands.
 func _pounce_words(d: Dictionary) -> String:
 	if d.is_empty():
 		return ""
-	var cat: CharacterBody3D = game.cat
+	if me.kind == "tom":
+		return Rules.preview(d, "pounce", Rules.move_amount(me, "pounce", {"ground": d.body.home_y}), {"tag": me.get("tag", 0)}).words
+	var cat := hand
 	var floored := cat.is_on_floor()
 	var street: bool = floored and cat.position.y - d.body.home_y < M.STOMP_MIN
 	var top: float = cat.position.y + M.JUMP_H if floored else cat.top
-	return Rules.preview(d, "pounce", Rules.move_amount(tux, "pounce", {"ground": d.body.home_y, "top": top, "street": street}), {"street": street, "tag": tux.get("tag", 0)}).words
+	return Rules.preview(d, "pounce", Rules.move_amount(me, "pounce", {"ground": d.body.home_y, "top": top, "street": street}), {"street": street, "tag": me.get("tag", 0)}).words
 
 
 func _chip(move: String, words: String, usable: bool, hot: bool) -> void:
@@ -471,14 +555,14 @@ func _chip(move: String, words: String, usable: bool, hot: bool) -> void:
 
 ## In the air over a dog, in the street or in a fight: what this fall will do to it.
 func _aim_label() -> void:
-	var cat: CharacterBody3D = game.cat
+	var cat := hand
 	var dog: Node3D = cat.aim()
 	if dog == null or not facts.has(dog) or cat.is_on_floor() or busy:
 		_pounce.visible = false
 		return
 	var d: Dictionary = facts[dog]
 	var street: bool = cat._launch - dog.home_y < M.STOMP_MIN
-	var out := Rules.preview(d, "pounce", Rules.move_amount(tux, "pounce", {"ground": dog.home_y, "top": cat.top, "street": street}), {"street": street})
+	var out := Rules.preview(d, "pounce", Rules.move_amount(me, "pounce", {"ground": dog.home_y, "top": cat.top, "street": street}), {"street": street})
 	_pounce.set_pounce(out.dealt, d.n, {"flat": "flat", "back": "on its back"}.get(out.result, "not enough"))
 	_pounce.pin(game.cam, dog, Vector3(0, 0.4, 0))
 	_pounce.visible = true
@@ -501,19 +585,24 @@ func _end_turn() -> void:
 	if busy:
 		return
 	busy = true
-	game.cat.control = false
-	while not game.cat.is_on_floor():             # a cat in the air finishes its fall first
+	hand.control = false
+	while not hand.is_on_floor():             # a cat in the air finishes its fall first
 		await get_tree().physics_frame
 	if fight == null:
 		return
 	_sync()
-	fight.end_turn(tux)
+	fight.end_turn(me)
+	var next := me if not me.done else _next()        # a cat that was handed a go still has its own turn
+	if not next.is_empty():
+		busy = false
+		_take(next)
+		return
 	_dogs_side(fight.end_cats_side(_geo()))
 
 
 func _dogs_side(events: Array) -> void:
 	busy = true
-	game.cat.control = false
+	hand.control = false
 	hud.banner.clear()
 	_ring.visible = false
 	hud.turn.set_turn("Dogs", false, fight.round)
@@ -557,12 +646,12 @@ func _play(e: Dictionary) -> void:
 		dog.look.feel.state = ""
 	for c: Dictionary in e.get("bit", []):
 		dog.look.feel.act("bite")
-		_hurt()
+		_hurt(c)
 	for c: Dictionary in e.get("dodged", []) + e.get("shaken", []):
 		var t := create_tween()
-		t.tween_property(game.cat, "position", c.pos, 0.18)
+		t.tween_property(c.body, "position", c.pos, 0.18)
 		await t.finished
-		game.cat.put(c.pos)
+		c.body.put(c.pos)
 	for k: Dictionary in e.get("knocked", []):
 		Fx.hit(game, k.body.position, true)
 	if d.state == "flat" and e.word == "falls in the sea":
@@ -601,10 +690,10 @@ func _let_go(d: Dictionary) -> void:
 	dog.look.set_kept(false)
 	dog.frozen = false
 	if d.state == "back":
-		get_tree().create_timer(UP_AGAIN).timeout.connect(func() -> void:
-			if is_instance_valid(dog) and d.state == "back" and fight == null:
+		get_tree().create_timer(UP_AGAIN).timeout.connect(func() -> void:       # it holds d and not the body: a new morning frees the dogs
+			if is_instance_valid(d.body) and d.state == "back" and fight == null:
 				d.state = "up"
-				dog.set_down(""))
+				d.body.set_down(""))
 	elif d.get("gone", false):
 		dog.go_home()
 	tags[dog].set_dog(d.n)
@@ -633,10 +722,16 @@ func _close(how := "") -> void:
 	if _ring != null:
 		_ring.visible = false
 	Look.set_freeze(0.0)
-	game.cat.look.set_kept(false)
-	game.cat.leash = Vector3.INF
-	game.cat.can_jump = true
-	game.cat.control = true
+	for c: Dictionary in old.cats:
+		var body: CharacterBody3D = c.body
+		body.look.set_kept(false)
+		body.leash = Vector3.INF
+		body.can_jump = true
+		body.control = body == game.cat
+	hand = game.cat
+	me = tux
+	_offered = ""
+	hud.set_tag("")
 	game.street.set_fight(false)
 	hud.banner.clear()
 	Music.set_state("morning")

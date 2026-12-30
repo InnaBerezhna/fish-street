@@ -1,4 +1,6 @@
 extends SceneTree
+const Rules := preload("res://game/rules/rules.gd")
+const CatBody := preload("res://game/cat/cat.gd")
 const Collide := preload("res://levels/collide/collide.gd")
 ## The game's own test of a hit and a fight, played in the real main scene with no window.
 ##   godot --headless --fixed-fps 60 --path . --script res://game/fight/selftest.gd
@@ -118,6 +120,51 @@ func _run() -> void:
 		_ok(flow.fight != null and flow.fight.start == "faceoff", "a batted thing opens a face-off")
 		_ok(flow.facts[big].n < 8 and flow.facts[big].state == "back", "Bat is the hound's weak point: %d %s" % [flow.facts[big].n, flow.facts[big].state])
 		_ok(flow.learned.get("hound", {}).get("bat", "") == "weak", "and the hound's tag has learned it")
+
+	# the big tomcat beside Tux is drawn in, and the player moves him after Tux
+	main.morning()
+	await _wait(0.3)
+	var tom: CharacterBody3D = CatBody.new()
+	tom.kind = "tom"
+	tom.town = main.town
+	tom.control = false
+	main.add_child(tom)
+	main.beside = [tom]
+	var small: Node3D = main.pack.dogs.filter(func(d: Node3D) -> bool: return d.kind == "terrier")[0]
+	small.frozen = true
+	var way := Vector3.ZERO                            # a direction with level ground for all three
+	for dir: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
+		var level := true
+		for far: float in [1.0, -1.5, -2.5, -3.2]:
+			var spot: Vector3 = small.position + dir * far
+			var y: float = Collide.height_at(main.town, spot.x, spot.z, small.position.y + 0.5)
+			level = level and not is_nan(y) and absf(y - small.position.y) < 0.2
+		if level:
+			way = dir
+			break
+	_ok(way != Vector3.ZERO, "the terrier's post has level ground for a cat on each side")
+	cat.put(small.position + way * 1.0)
+	tom.put(small.position - way * 3.2)
+	await _wait(0.3)
+	flow.paw("claw")
+	await _wait(0.3)
+	_ok(flow.fight != null and flow.fight.cats.size() == 2, "the big tomcat beside Tux is drawn into the fight")
+	_ok(flow.facts[small].n == 2, "Tux's Claw takes 2 from the terrier: %d" % flow.facts[small].n)
+	flow._end_turn()
+	await _wait(0.3)
+	_ok(flow.hand == tom and tom.control and not cat.control and not flow.busy, "after Tux's turn the player moves the big tomcat")
+	_ok(Rules.flat_dist(tom.position, small.position) <= 2.0, "the terrier is within his slam: %.1f" % Rules.flat_dist(tom.position, small.position))
+	await process_frame
+	Input.action_press("jump")
+	await process_frame
+	await process_frame
+	Input.action_release("jump")
+	await _wait(0.3)
+	_ok(flow.facts[small].state == "flat", "his body slam is 2 on the ground and flattens it: %d %s" % [flow.facts[small].n, flow.facts[small].state])
+	_ok(tom.is_on_floor(), "and he does not bounce")
+	main.beside = []
+	tom.queue_free()
+	main.morning()
 
 	print("RESULT failed=%d" % failed)
 	main.free()

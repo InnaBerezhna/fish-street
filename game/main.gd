@@ -28,6 +28,7 @@ var cat: CharacterBody3D
 var pack: Node3D                  # the dogs in the street
 var flow: Node                    # hits and fights
 var things: Node3D                # the loose things a cat can bat
+var beside: Array = []            # the bodies of the grown cats that walk and fight beside Tux now
 var dressed: Dictionary           # what the dresser made: the town's drawn pieces
 var street: Control               # the street display
 var labels: CanvasLayer           # numbers over dogs, and the fight display
