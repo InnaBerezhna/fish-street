@@ -6,11 +6,11 @@ extends RefCounted
 const KEYS := {
 	"left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT], "up": [KEY_W, KEY_UP], "down": [KEY_S, KEY_DOWN],
 	"jump": [KEY_SPACE], "sneak": [KEY_SHIFT], "claw": [KEY_J], "bat": [KEY_K], "yowl": [KEY_L],
-	"end_turn": [KEY_E], "tag": [KEY_Q], "pile": [KEY_ENTER], "bait": [KEY_F],
+	"end_turn": [KEY_E], "tag": [KEY_Q], "pile": [KEY_ENTER], "bait": [KEY_F], "pause": [KEY_ESCAPE],
 }
 const BUTTONS := {
 	"jump": JOY_BUTTON_A, "claw": JOY_BUTTON_X, "bat": JOY_BUTTON_Y, "yowl": JOY_BUTTON_B,
-	"sneak": JOY_BUTTON_LEFT_SHOULDER, "tag": JOY_BUTTON_LEFT_SHOULDER, "end_turn": JOY_BUTTON_RIGHT_SHOULDER,
+	"sneak": JOY_BUTTON_LEFT_SHOULDER, "tag": JOY_BUTTON_LEFT_SHOULDER, "end_turn": JOY_BUTTON_RIGHT_SHOULDER, "pause": JOY_BUTTON_START,
 }
 const AXES := {
 	"left": [JOY_AXIS_LEFT_X, -1.0], "right": [JOY_AXIS_LEFT_X, 1.0], "up": [JOY_AXIS_LEFT_Y, -1.0], "down": [JOY_AXIS_LEFT_Y, 1.0],

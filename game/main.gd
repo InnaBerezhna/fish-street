@@ -15,11 +15,14 @@ const Cat := preload("res://game/cat/cat.gd")
 const Pack := preload("res://game/dogs/pack.gd")
 const Flow := preload("res://game/fight/flow.gd")
 const Things := preload("res://game/things/things.gd")
+const Screens := preload("res://game/screens/screens.gd")
 
 const HEARTS := 3
 const LEAD := 0.25                # the camera looks this many seconds ahead of the cat
 
 var seed_value := 1234
+var with_title := true            # a test sets it false before the scene enters the tree
+var screens: Node                 # the title, the pause card, the morning card and the end card
 var month: Dictionary
 var stage: Dictionary             # the day being played, as the deal made it
 var town: TownScript
@@ -45,7 +48,25 @@ func _ready() -> void:
 	var first := TownScript.new()
 	first.load_places()
 	month = Deal.month(seed_value, first)
+	screens = Screens.new()
+	add_child(screens)
+	screens.play.connect(func(_seed_text: String) -> void:
+		street.visible = true
+		labels.visible = true
+		get_tree().paused = false)      # shortcut: the seed's words are not read yet, every game is seed 1234 until the end card deals a fresh one
+	screens.resumed.connect(func() -> void: get_tree().paused = false)
+	screens.quit.connect(func() -> void:
+		get_tree().paused = false
+		if screens.quit_from_pause:
+			get_tree().reload_current_scene()
+		else:
+			Music.quit_game())                         # it stops the music first, or Godot reports its files as left over
 	day(1)
+	if with_title:
+		get_tree().paused = true                       # the town waits behind the title
+		street.visible = false
+		labels.visible = false
+		screens.title()
 
 
 ## Builds the town as one stage of the month holds it, and starts its morning.
@@ -103,6 +124,7 @@ func morning() -> void:
 	var home: Dictionary = town.things_of(["home"])[0]
 	cat.put(Vector3(home.x + 0.5, home.y, home.z + 0.5))
 	eye = cat.position
+	Look.aim(cam, eye, zoom)                       # the title holds the tree, so the first frame must already look at him
 	Engine.time_scale = 1.0
 	pack.start(town, stage)
 	things.start(town, stage)
@@ -128,5 +150,5 @@ func _process(dt: float) -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if e.is_action_pressed("ui_cancel"):
-		Music.quit_game()                              # it stops the music first, or Godot reports its files as left over
+	if e.is_action_pressed("pause") and not screens.up():
+		screens.pause([])

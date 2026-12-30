@@ -15,6 +15,7 @@ func _init() -> void:
 
 func _run() -> void:
 	main = load("res://game/main.tscn").instantiate()
+	main.with_title = false
 	root.add_child(main)
 	await _wait(0.5)
 	var cat: CharacterBody3D = main.cat
