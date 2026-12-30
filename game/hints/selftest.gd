@@ -66,9 +66,11 @@ func _run() -> void:
 		_ok(false, "%s names a button the display does not know: %s" % [id, line[0]]) if line[0] != "" and not Style.NAMES.has(line[0]) else null
 	_ok(words <= 150, "the whole month has about 150 words of hints: %d" % words)
 
-	# the first minute: move, then jump, and nothing else
-	await _wait(4.0)
-	_ok(hints.now == "", "nothing in the first four seconds")
+	# the first minute: where to go, move, then jump, and nothing else
+	_ok(hints.now == "leader", "the first morning says at once where to go: %s" % hints.now)
+	hints._left = 0.0
+	await _wait(Hints.REST + 4.0)
+	_ok(hints.now == "", "then nothing for four seconds")
 	await _wait(1.5)
 	_ok(hints.now == "move", "a player who has not moved is told how after five: %s" % hints.now)
 	Input.action_press("left")
@@ -80,8 +82,17 @@ func _run() -> void:
 	await _press("jump")
 	await _wait(0.2)
 	_ok(hints.now == "", "jumping takes it away")
-	_ok(count.keys() == ["move", "jump"], "no other line in the first minute: %s" % [count.keys()])
+	_ok(count.keys() == ["leader", "move", "jump"], "no other line in the first minute: %s" % [count.keys()])
 
+	main.morning()
+	await _until("leader", 1.0)
+	_ok(hints.now == "leader", "a new morning says it again to a cat who has not been near the leader")
+	cat.put(_beside(_dog("leader").position, 6.0))
+	await _wait(0.2)
+	_ok(hints.now == "" and hints.over.has("leader"), "near the leader it goes")
+	main.morning()
+	await _wait(0.5)
+	_ok(hints.now != "leader", "and stays away the next morning")
 	await _street()
 	await _fights()
 	await _shut()
@@ -118,6 +129,21 @@ func _street() -> void:
 	await _moment("gate", func() -> void:
 		var g: Dictionary = main.gates._shut[0]
 		cat.put(_beside(g.solid[0].position + Vector3.DOWN * (g.solid[0].position.y - Collide.height_at(main.town, g.solid[0].position.x, g.solid[0].position.z)), 2.0)))
+
+	main.morning()
+	_only("push")
+	hints.played = 0.0                                 # also in the first minute: he asked
+	var shut: Dictionary = main.gates._shut[0]
+	var at: Vector3 = shut.solid[0].position
+	cat.put(_beside(at + Vector3.DOWN * (at.y - Collide.height_at(main.town, at.x, at.z)), 1.0))
+	await _wait(0.3)
+	_ok(hints.now == "", "push: not before a gate refuses")
+	main.gates.try(cat.position, 0)
+	main.street.set_hint("", "")
+	await _until("push", 1.0)
+	_ok(hints.now == "push", "push: a refused gate says what raises Push: %s" % hints.now)
+	hints.played = Hints.QUIET
+	await _moment("old", func() -> void: cat.put(_beside(main.cats.old.position, 2.5)))
 
 	await _moment("bait", func() -> void:
 		main.today.small_fish = 1

@@ -161,15 +161,24 @@ func story(days_left: int) -> Dictionary:
 	return m
 
 
+## The film's first caption says what happened: the game hands in its own words where the script's are not true of this death.
+static func told(scene: Dictionary, caption: String) -> Dictionary:
+	for beat: Dictionary in scene.beats if caption != "" else []:
+		if beat.get("text", {}).has("caption"):
+			beat.text.caption = caption
+			break
+	return scene
+
+
 ## Plays cutscene/scenes/<scene_name>.gd in the game's town, and returns when it is over or was skipped.
-## world: town, dressed, cam, hide (nodes to still and hide meanwhile), days_left (30 when left out), and for a night
+## world: town, dressed, cam, hide (nodes to still and hide meanwhile), days_left (30 when left out), caption (see told), and for a night
 ## story (bonds.story()), next (tomorrow's stage from the deal), place (the row from day.won), ways (ways.needs).
 func play(scene_name: String, world: Dictionary) -> void:
 	var path := "res://cutscene/scenes/%s.gd" % scene_name
 	if _director != null or not ResourceLoader.exists(path):
 		push_error("month: cannot play the cut-scene %s" % scene_name)
 		return
-	var scene: Dictionary = load(path).DATA.duplicate(true)
+	var scene: Dictionary = told(load(path).DATA.duplicate(true), world.get("caption", ""))
 	var was: Array = []                           # [node, property, value], put back at the end
 	var change := func(node: Node, what: String, value: Variant) -> void:
 		was.append([node, what, node.get(what)])

@@ -15,12 +15,13 @@ It draws its own line: the street display's hides in a fight and counts by butto
 
 ## The rules it keeps
 
-- One line at a time, for 5 seconds or until the player does the thing. What he has done already is never said.
-- In the first minute of play only move and jump are said.
+- One line at a time, for 5 seconds (longer when it is long) or until the player does the thing. What he has done already is never said.
+- In the first minute of play only four lines are said: move, jump, where the leader is, and what raises Push once a gate has refused. [ASSUMPTION] The interface note, rule 3, allows none; two playtests stood on the first morning with an empty screen, because move and jump were done in the opening.
+- Where the leader is comes first on day 1, and again each morning until Tux has been near it. [ASSUMPTION]
 - A thing that stays (a move in a fight, carrying the fish) is said 5 seconds after the player meets it. A thing that passes (a dog below, an Again) is said at once. [ASSUMPTION]
 - Nothing during the title, a card, a film, a frame or the dogs' side.
 
-It reads some private names, and must follow if they change: `flow._chips`, `fight._again`, `today._beds`, `gates._shut`.
+It reads some private names, and must follow if they change: `flow._chips`, `fight._again`, `today._beds`, `gates._shut`, `gates._chip`.
 
 Wanted from the kit: a sign for the stick in `Style.NAMES`. Until then the move hint says "left stick" or "arrow keys" in words.
 

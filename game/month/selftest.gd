@@ -72,6 +72,10 @@ func _receipts(month: Node) -> void:
 	month.start(1234)
 	month.opening_death("road")
 	_ok(month.receipts.size() == 1 and "ear" in month.receipts[0] and month.grey() == 0, "the opening's death is the first receipt, and names the ear: %s" % str(month.receipts))
+	var film: Dictionary = month.told(load("res://cutscene/scenes/a_month_back.gd").DATA.duplicate(true), "Tux fell into the sea.")
+	var says: Array = film.beats.filter(func(b: Dictionary) -> bool: return b.get("text", {}).has("caption")).map(func(b: Dictionary) -> String: return b.text.caption)
+	_ok(says[0] == "Tux fell into the sea." and says.count(says[0]) == 1, "the film's first caption says what killed him, and no other caption changes: %s" % str(says.slice(0, 2)))
+	_ok(month.told(load("res://cutscene/scenes/a_month_back.gd").DATA.duplicate(true), "").beats.any(func(b: Dictionary) -> bool: return str(b.get("text", {}).get("caption", "")).contains("The dogs killed Tux")), "and with no words handed in the script's own stand")
 	month.morning({"learned": {}, "seen": [], "met": []})
 	var both := {"learned": {"terrier": {"yowl": "weak"}, "leader": {"bat": "weak"}}, "seen": [], "met": []}
 	_is(month.died({"by": "dog", "dog": "leader", "place": "", "day": 1, "knows": both}), "the leader is weak to BAT", "killed by the leader with two new weak points, the receipt is the leader's")

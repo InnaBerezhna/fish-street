@@ -8,7 +8,8 @@ const M := preload("res://levels/metrics.gd")
 
 const QUIET := 60.0      # the note: no hint in the first minute. The brief asks for move and jump all the same
 const WAIT := 5.0        # the note: met, and not done within 5 seconds
-const SHOW := 5.0        # [ASSUMPTION] how long a line stays when the player does not do it
+const SHOW := 5.0        # [ASSUMPTION] how long a line stays when the player does not do it; a long one longer, as in the street display
+const READ := 35.0       # letters read in that time, the street display's own number
 const REST := 1.0        # [ASSUMPTION] between two lines
 const NEAR := 4.0        # [ASSUMPTION] "within a few tiles"
 const GATE := 5.0        # as the lead's own gate hint had it
@@ -16,7 +17,12 @@ const WATCHED := 10.0    # a dog this near counts as met, as in main.gd
 
 ## id: [action in Style.NAMES or "" for words alone, words, seconds from the first meeting, in a fight]. The first that is due shows.
 ## [ASSUMPTION] What would be gone in 5 seconds (a dog below, an Again) does not wait.
+## The lines of EARLY do not wait for the first minute: two playtests stood on the first morning with an empty screen.
+const EARLY: Array[String] = ["leader", "push", "move", "jump"]
 const LINES := {
+	"leader": ["", "The yellow arrow points at the leader and its fish", 0.0, false],
+	"push": ["", "Push finds raise it. The big tomcat beside you has 6", 0.0, false],
+	"old": ["", "Stand by the old cat. Keep up, do not run", 0.0, false],
 	"drop": ["pounce", "Jump and come down on the dog", 0.0, false],
 	"put": ["bat", "Put the big fish down to fight", 0.0, false],
 	"sneak": ["sneak", "Sneak behind dogs. Yellow is their sight", 0.0, false],
@@ -43,6 +49,7 @@ var _met := {}           # id: when its moment first came
 var _left := 0.0
 var _rest := 0.0
 var _had_big := false
+var _refused := false    # a gate has said "not enough"
 var _layer := CanvasLayer.new()
 var _prompt := Fight.Prompt.new()
 
@@ -61,6 +68,8 @@ func start(main: Node3D) -> void:
 	game = main
 	_had_big = false
 	_hide()
+	if not _met.has("near leader"):                  # not found yet: this morning says again where it is
+		over.erase("leader")
 	for action: String in ["pounce", "bait", "bat"]:  # main.gd's own first-time lines: this node says them now
 		game.street.learned[action] = true
 	if not game.cat.jumped.is_connected(_jumped):    # each day has a new cat
@@ -79,6 +88,7 @@ func _landed_on(_dog: Node3D, _top: float, _street: bool, _timed: bool) -> void:
 
 
 func _process(dt: float) -> void:
+	_refused = _refused or is_instance_valid(game.gates._chip)      # the gate's own line is up now: this one comes after it
 	if not _open():
 		_hide()
 		return
@@ -94,7 +104,7 @@ func _process(dt: float) -> void:
 		return
 	_rest -= dt
 	for id: String in LINES:
-		if over.has(id) or LINES[id][3] != fighting or (played < QUIET and not id in ["move", "jump"]) or not _due(id):
+		if over.has(id) or LINES[id][3] != fighting or (played < QUIET and not id in EARLY) or not _due(id):
 			continue
 		if not _met.has(id):
 			_met[id] = played
@@ -118,6 +128,12 @@ func _due(id: String) -> bool:
 	var today: Node3D = game.today
 	var on: bool = cat.is_on_floor()
 	match id:
+		"leader":
+			return game.index == 1 and not game.opening and not today.has_big
+		"push":
+			return _refused
+		"old":
+			return today.light > 0 and not today.has_big and not game.opening and game.cats.old.visible and cat.position.distance_to(game.cats.old.position) <= NEAR
 		"move":
 			return true
 		"jump":
@@ -177,6 +193,9 @@ func _watch(fighting: bool) -> void:
 	var cat: CharacterBody3D = game.cat
 	if Input.get_vector("left", "right", "up", "down").length() > 0.05:
 		_done("move")
+	if not game.opening and game.pack.dogs.any(func(d: Node3D) -> bool: return d.kind == "leader" and _flat(d.position) <= WATCHED):
+		_met["near leader"] = played
+		_done("leader")
 	if cat.sneak:
 		_done("sneak")
 	if cat.is_on_floor() and _hide_near(0):
@@ -213,7 +232,7 @@ func _words(id: String) -> String:
 func _show(id: String) -> void:
 	over[id] = true
 	now = id
-	_left = SHOW
+	_left = SHOW * maxf(1.0, _words(id).length() / READ)
 	_prompt.set_prompt(LINES[id][0], _words(id))
 	Style.anchor(_prompt, Control.PRESET_BOTTOM_LEFT if LINES[id][3] else Control.PRESET_CENTER_BOTTOM)      # in a fight the chips have the right side
 	_prompt.visible = true

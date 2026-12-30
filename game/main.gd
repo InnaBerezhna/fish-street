@@ -52,7 +52,9 @@ const LIGHT_BUYS := ["LIGHT: A FIND, A CAT, THE OLD CAT · THEN THE FISH", "LIGH
 const TONIGHT := "TONIGHT: %s · STAND STILL THERE"
 const BEDS := {"old": "THE OLD CAT", "tomcat": "THE BIG TOMCAT", "grey": "THE GREY CAT", "kitten": "THE KITTEN"}
 const LEAD := 0.25                # the camera looks this many seconds ahead of the cat
-const PACK_COMES := 40.0          # [ASSUMPTION] the opening is "one minute long": the noise brings the pack after this long, and the pack ends it
+const PACK_COMES := 15.0          # [ASSUMPTION] the noise brings the pack after this long, and the pack ends the opening. It was 40: the owner walked about, saw no dog and fell into the sea
+const OPENING_WIDE := 1.5         # [ASSUMPTION] the opening is seen from this much further off, so the dogs in the streets round home are on screen from its first second
+const DIED_OF := {"sea": "Last day of the month. Tux fell into the sea."}     # [ASSUMPTION] the words. The film's first caption, where the dogs did not kill him
 const BITES_APART := 0.8          # [ASSUMPTION] two bites of the pack are at least this far apart, so the end is seen and not one flash
 const WAITS := 2.5                # [ASSUMPTION] how long the kitten is seen alone before the month runs back
 
@@ -361,7 +363,7 @@ func morning() -> void:
 	var home: Dictionary = town.things_of(["home"])[0]
 	cat.put(Vector3(home.x + 0.5, home.y, home.z + 0.5))
 	eye = cat.position
-	zoom = 1.0                                         # a morning after a wide fight does not start pulled back
+	zoom = OPENING_WIDE if opening else 1.0            # a morning after a wide fight does not start pulled back
 	feel.calm()
 	Look.aim(cam, eye, zoom)                       # the title holds the tree, so the first frame must already look at him
 	Engine.time_scale = 1.0
@@ -488,7 +490,7 @@ func _hunt() -> void:
 		flow._hurt()
 		if flow.tux.hearts <= 0:
 			_died.call_deferred("dog"))
-	goal.set_goal("THE PACK IS COMING")
+	goal.set_goal("THE PACK IS COMING", pack.dogs.filter(func(d: Node3D) -> bool: return d.hunt))      # an arrow to each: they are seen coming
 	Sound.play("dog_notices", cat.position)
 	Music.set_state("fight")
 
@@ -538,7 +540,7 @@ func _write() -> void:
 
 
 ## The opening's death: how the player chose to die is kept as the scar, the town runs backwards, and day 1 begins.
-func _month_back() -> void:
+func _month_back(by := "dog") -> void:
 	opening = false
 	if cat.is_on_floor():
 		deaths.append(cat.position)                    # story: "You will not walk through the lane where you died"
@@ -556,7 +558,7 @@ func _month_back() -> void:
 	goal.set_goal("")
 	watch = cats.kitten
 	await get_tree().create_timer(WAITS, false).timeout
-	await memory.play("a_month_back", {"town": town, "dressed": dressed, "cam": cam, "days_left": days_left,
+	await memory.play("a_month_back", {"town": town, "dressed": dressed, "cam": cam, "days_left": days_left, "caption": DIED_OF.get(by, ""),
 		"hide": [cat, pack, things, flow, labels, street, today, cats, ways, hazards, gates, written]})
 	day(1)
 
@@ -648,7 +650,7 @@ func _died(by: String) -> void:
 	if not is_processing_unhandled_input():            # a film or a frame is playing: the day is already won or left
 		return
 	if opening:
-		_month_back()
+		_month_back(by)
 		return
 	if by == "dog":
 		deaths.append(cat.position)
@@ -701,7 +703,7 @@ func _process(dt: float) -> void:
 	eye.x = lerpf(eye.x, to.x, 1.0 - exp(-8.0 * dt))
 	eye.z = lerpf(eye.z, to.z, 1.0 - exp(-8.0 * dt))
 	eye.y = lerpf(eye.y, maxf(to.y, 0.0), 1.0 - exp(-4.0 * dt))      # slower, so a jump does not pump the screen; it does not follow him into the sea
-	zoom = lerpf(zoom, fight.get("zoom", 0.6 if watch != null else 1.0), 1.0 - exp(-5.0 * dt))
+	zoom = lerpf(zoom, fight.get("zoom", 0.6 if watch != null else (OPENING_WIDE if opening else 1.0)), 1.0 - exp(-5.0 * dt))
 	Look.aim(cam, eye + feel.offset, zoom + feel.kick)
 
 

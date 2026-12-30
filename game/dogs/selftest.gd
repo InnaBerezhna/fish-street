@@ -193,6 +193,12 @@ func the_pack_hunts() -> void:
 		var t := await until(func() -> bool: return bites >= 3, 30.0)
 		var leader: Node3D = pack.dogs.filter(func(g: Node) -> bool: return g.kind == "leader")[0]
 		ok(t >= 0.0 and leader.mind == "sit", "the hunting pack bites a cat %s three times in %.1f s, and the leader keeps its post" % [where[1], t])
+		await secs(1.5)                              # the third playtest: "dogs spawned on me", standing on or inside Tux
+		var flat := func(a: Vector3, b: Vector3) -> float: return Vector2(a.x - b.x, a.z - b.z).length()
+		var round_him: Array = pack.dogs.filter(func(g: Node) -> bool: return g.hunt and g.mind != "spring" and g.position.distance_to(cat.position) < 3.0)
+		var on_him: Array = round_him.filter(func(g: Node) -> bool: return flat.call(g.position, cat.position) < 0.6)
+		var crowd: Array = round_him.filter(func(g: Node) -> bool: return round_him.any(func(o: Node) -> bool: return o != g and flat.call(o.position, g.position) < 0.4))
+		ok(not round_him.is_empty() and on_him.is_empty() and crowd.is_empty(), "%d dogs stand round him %s: %d on him, %d in another dog" % [round_him.size(), where[1], on_him.size(), crowd.size()])
 	cat.position = FAR
 	pack.hunt(false)
 	await secs(0.2)

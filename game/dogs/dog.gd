@@ -15,6 +15,8 @@ const FOLLOW := 1.0         # [ASSUMPTION] and runs on this many seconds the way
 const HEAR_LIGHT := 12.0    # dogs note, the leader's traits: a light sleeper turns to a noise this near
 const LOOK_T := M.GIVE_UP_T # [ASSUMPTION] no note says how long it looks where a noise was: as long as for a lost cat
 const HUNT_RUN := 9.0       # [ASSUMPTION] the opening's pack outruns a cat, who runs 7.5: no note gives a hunting pace
+const RING := 0.95          # [ASSUMPTION] a hunting dog stops at this share of its bite's reach from the cat (about one tile), at its own angle, and bites from there: the third playtest saw dogs stand inside Tux
+const FLY_LONGEST := 2.0    # [ASSUMPTION] a spring from far is in the air this long at most, so it is seen coming and does not land as if from nowhere
 const SPRING := 6.0         # [ASSUMPTION] and springs at a cat above its bite from this near, or from where its way ends
 const FISH_FAR := 14.0      # [ASSUMPTION] the pack smells the big fish on a cat that runs from this far, at any height
 const CALM: Array[String] = ["round", "sleep", "sit", "noise", "return", "follow"]
@@ -221,20 +223,20 @@ func _physics_process(dt: float) -> void:
 			if _lost >= M.GIVE_UP_T or _calm():
 				get_node("/root/Sound").play("dog_gives_up", global_position)
 				go_home()
-			elif _can_bite() or (hunt and _t > 0.4 and (_route.is_empty() or _above())):
+			elif (not hunt and _can_bite()) or (hunt and _t > 0.4 and (_route.is_empty() or _above())):     # a hunting dog goes to its own place first
 				_set_mind("crouch", "chase")
 				look.crouch(M.CROUCH_T)
 				_face(_pack.cat.global_position)
 			elif _plan <= 0.0:
 				_plan = REPLAN
-				_route = _pack.ground.way(global_position, _seen + _went * (FOLLOW if _lost > 0.0 else minf(_flat(_seen).length() / pace, LEAD)))
+				_route = _pack.ground.way(global_position, _ring() if hunt else _seen + _went * (FOLLOW if _lost > 0.0 else minf(_flat(_seen).length() / pace, LEAD)))
 		"crouch":
 			if _t >= M.CROUCH_T:
 				var hit := _can_bite()                 # the cat may have jumped away in time
 				if hunt and not hit:                   # the opening: no roof and no gate keeps the pack off
 					_set_mind("spring", "chase")
 					_from = global_position
-					_air = clampf(_from.distance_to(_pack.cat.global_position) / 14.0, 0.3, 0.7)
+					_air = clampf(_from.distance_to(_pack.cat.global_position) / 14.0, 0.3, FLY_LONGEST)
 					return
 				look.feel.act("bite")
 				_set_mind("chase", "chase")
@@ -243,7 +245,7 @@ func _physics_process(dt: float) -> void:
 					frozen = true
 					_pack.bit.emit(self)
 					return
-			elif _notices() and _flat(_seen).length() > _num.bite * 0.7:      # [ASSUMPTION] it closes in while it crouches: from a stand, no cat that runs was ever bitten
+			elif not hunt and _notices() and _flat(_seen).length() > _num.bite * 0.7:      # [ASSUMPTION] it closes in while it crouches: from a stand, no cat that runs was ever bitten
 				pace = _num.speed
 				_plan -= dt
 				if _plan <= 0.0:
@@ -254,12 +256,12 @@ func _physics_process(dt: float) -> void:
 	_walk(pace, dt)
 
 
-## The spring of a hunting dog: it comes down on the cat wherever he is by then, and bites.
+## The spring of a hunting dog: it comes down beside the cat wherever he is by then, and bites.
 func _fly() -> void:
 	var k := minf(_t / _air, 1.0)
-	var at: Vector3 = _pack.cat.global_position if is_instance_valid(_pack.cat) else _from
-	global_position = _from.lerp(at, k) + Vector3.UP * sin(k * PI) * 1.5
-	_face(at)
+	var at: Vector3 = _ring() if is_instance_valid(_pack.cat) else _from
+	global_position = _from.lerp(at, k) + Vector3.UP * sin(k * PI) * maxf(1.5, _air * 3.0)
+	_face(_pack.cat.global_position if is_instance_valid(_pack.cat) else at)
 	if k >= 1.0:
 		home_y = at.y
 		velocity = Vector3.ZERO
@@ -268,6 +270,20 @@ func _fly() -> void:
 		_plan = 0.0
 		frozen = true
 		_pack.bit.emit(self)
+
+
+## Its own place by a hunted cat: RING from him, every hunting dog at its own angle, so none stands on him or in another.
+## shortcut: where its angle hangs over an edge it takes the next eighth, which another dog may hold; give places out together if that shows.
+func _ring() -> Vector3:
+	var cat: Vector3 = _pack.cat.global_position
+	var all: Array = _pack.dogs.filter(func(d: Node3D) -> bool: return is_instance_valid(d) and d.hunt)
+	var space := get_world_3d().direct_space_state
+	for turn in 8:
+		var a := TAU * (float(all.find(self)) / maxi(all.size(), 1) + turn / 8.0)
+		var at: Vector3 = cat + Vector3(cos(a), 0.0, sin(a)) * RING * float(_num.bite)
+		if turn == 7 or not space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.5, at + Vector3.DOWN * 0.6, 1)).is_empty():
+			return at
+	return cat
 
 
 ## The cat is over its bite and near enough to spring at.
