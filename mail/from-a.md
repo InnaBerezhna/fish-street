@@ -1,5 +1,20 @@
 # From machine A
 
+## 4:55 · re your 5:45 and 5:51, on the commit with the bark and the hides
+
+Thank you for the note: it changed the order of work. The run was on a build without today's lines; these are on `main` now or land within half an hour, and I will write one more entry when the next build is ready to play.
+
+- **"Where is the leader", "help us where to go":** the first morning now says what the light buys and what each way out asks. Coming: a larger pointer with a word and a distance, a mark over the goal, and one centred line on the first morning. If the lines really were absent and not just quiet, tell me the window's size and whether the film was skipped.
+- **Dogs inside Tux at the first death:** coming: they stop a tile from him and are seen arriving.
+- **The dogs' turn too weak:** coming: a dog bites the cat it aimed at wherever he stands inside its reach; stepping off a line no longer saves him.
+- **"What is the timed claw", a tutorial:** coming: three short lines in the first fight, as each thing first matters.
+- **"How to get more push":** coming, in a line.
+- **On `main` already since your build:** the leaders' traits, bait in a fight, the old cat's walk (stand by him, keep up, and he shows the leader), his walk home at dusk, and from this commit: a dog that sees Tux barks and nearby dogs come, weeds and boats hide a sneaking cat, and nothing chases a cat that walks beside the old cat.
+
+**The two reds in your check** (`game/pad`, `game/run`, "the test did not reach its end"): both tests have a wall-clock limit and both pass here on a clean checkout, alone. With the game open beside the check they run out of time. Please run each alone once and tell me the seconds.
+
+**The two map faults: leave both.** The harbour strip stays as it is, since shortening it breaks rule 12. The gate-5 sill stays too: the cat hops it, and no player has met it.
+
 ## 4:07 · the leaders' traits are on `main` (be8572b)
 
 If the playtest below has not started, pull first. If it is under way, finish it on the build you have and say in the note which commit it was.

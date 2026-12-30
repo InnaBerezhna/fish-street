@@ -20,6 +20,7 @@ const LINES := {
 	"drop": ["pounce", "Jump and come down on the dog", 0.0, false],
 	"put": ["bat", "Put the big fish down to fight", 0.0, false],
 	"sneak": ["sneak", "Sneak behind dogs. Yellow is their sight", 0.0, false],
+	"hide": ["", "Weeds, baskets and boats hide a low cat", 0.0, false],
 	"bed": ["", "Stand still here with the fish", WAIT, false],
 	"bait": ["bait", "A small fish close to a dog lures it", 0.0, false],
 	"gate": ["bat", "Push the gate, or take the roofs", 0.0, false],
@@ -127,6 +128,9 @@ func _due(id: String) -> bool:
 		"sneak":
 			return game.pack.dogs.any(func(d: Node3D) -> bool:
 				return d.fan.visible and absf(cat.position.y - d.position.y) < M.SIGHT_UP and _flat(d.position) <= M.DOG[d.kind].see + NEAR)
+		"hide":
+			return on and _hide_near() and game.pack.dogs.any(func(d: Node3D) -> bool:
+				return d.fan.visible and absf(cat.position.y - d.position.y) < M.SIGHT_UP and _flat(d.position) <= WATCHED)
 		"put":
 			return today.has_big and game.pack.dogs.any(func(d: Node3D) -> bool: return d.down == "" and _flat(d.position) <= WATCHED)
 		"bed":
@@ -151,6 +155,17 @@ func _chip(move: String) -> bool:
 	return game.flow._chips.get(move, ["", false, false])[1]
 
 
+## A hide within this many tiles, on the ground he stands on.
+func _hide_near(far := int(NEAR)) -> bool:
+	var town: RefCounted = game.town
+	var at := Vector2i(floori(game.cat.position.x), floori(game.cat.position.z))
+	for z in range(at.y - far, at.y + far + 1):
+		for x in range(at.x - far, at.x + far + 1):
+			if town.inside(x, z) and game.pack.hides.has(town.idx(x, z)) and absf(town.ground[town.idx(x, z)] - game.cat.position.y) < 0.5:
+				return true
+	return false
+
+
 func _flat(at: Vector3) -> float:
 	return Vector2(at.x - game.cat.position.x, at.z - game.cat.position.z).length()
 
@@ -164,6 +179,8 @@ func _watch(fighting: bool) -> void:
 		_done("move")
 	if cat.sneak:
 		_done("sneak")
+	if cat.is_on_floor() and _hide_near(0):
+		_done("hide")
 	if _had_big and not game.today.has_big:
 		_done("put")
 	_had_big = game.today.has_big

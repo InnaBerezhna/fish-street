@@ -108,6 +108,13 @@ func _street() -> void:
 	await _moment("sneak", func() -> void:
 		var dog := _dog("terrier")
 		cat.put(_beside(dog.position, 4.0)))
+	await _moment("hide", func() -> void: _by_a_hide())
+	main.morning()
+	_only("hide")
+	_by_a_hide()
+	cat.put(_hide_tile())
+	await _wait(0.3)
+	_ok(hints.now == "" and hints.over.has("hide"), "hide: a cat that is in one needs no line")
 	await _moment("gate", func() -> void:
 		var g: Dictionary = main.gates._shut[0]
 		cat.put(_beside(g.solid[0].position + Vector3.DOWN * (g.solid[0].position.y - Collide.height_at(main.town, g.solid[0].position.x, g.solid[0].position.z)), 2.0)))
@@ -292,6 +299,27 @@ func _beside(at: Vector3, far: float) -> Vector3:
 		if not is_nan(y) and absf(y - at.y) < 0.4:
 			return Vector3(p.x, y, p.z)
 	return at
+
+
+## A tile he can hide in, with level ground two tiles off.
+func _hide_tile() -> Vector3:
+	for i: int in main.pack.hides:
+		var x: int = i % main.town.w
+		var z: int = i / main.town.w
+		var at := Vector3(x + 0.5, main.town.ground[i], z + 0.5)
+		if _beside(at, 2.0) != at and not main.town.thin.has(i):
+			return at
+	return Vector3.INF
+
+
+## Beside a hide, and a dog that sees stands across it.
+func _by_a_hide() -> void:
+	var at := _hide_tile()
+	var dog := _dog("terrier")
+	dog.frozen = false
+	dog.set_physics_process(false)
+	dog.position = at + (at - _beside(at, 2.0)) * 3.0
+	cat.put(_beside(at, 2.0))
 
 
 ## On something at least a jump over a dog, within a few tiles of it.

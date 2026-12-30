@@ -159,6 +159,8 @@ func _physics_process(dt: float) -> void:
 		_set_mind("alert", "alert")
 		_face(_seen)
 		_pack.noticed.emit(self)
+		if not hunt:                                   # the opening's pack hunts already, and its leader keeps the road
+			_pack.bark(self)
 	elif follows and mind in ["round", "return"] and _smells_fish():
 		_set_mind("follow", "alert")
 		_lost = 0.0
@@ -216,7 +218,7 @@ func _physics_process(dt: float) -> void:
 			pace = maxf(_num.speed, HUNT_RUN) if hunt else _num.speed
 			_lost = 0.0 if _notices() else _lost + dt
 			_plan -= dt
-			if _lost >= M.GIVE_UP_T:
+			if _lost >= M.GIVE_UP_T or _calm():
 				get_node("/root/Sound").play("dog_gives_up", global_position)
 				go_home()
 			elif _can_bite() or (hunt and _t > 0.4 and (_route.is_empty() or _above())):
@@ -345,15 +347,25 @@ func _notices() -> bool:
 		_seen = at
 		_went = Vector3(_pack.cat.velocity.x, 0, _pack.cat.velocity.z)
 		return true
-	if not _low(at):
+	if not _low(at) or _calm():
 		return false
 	var quiet: bool = _pack.quiet.is_valid() and _pack.quiet.call()
 	# [ASSUMPTION] smell goes through a wall: the note says "whichever way it faces" and names no wall
-	if _flat(at).length() > (M.SMELL_QUIET if quiet else M.SMELL) and (mind == "sleep" or not _sees(at)):
+	if _flat(at).length() > (M.SMELL_QUIET if quiet else M.SMELL) and (mind == "sleep" or _hidden(at) or not _sees(at)):
 		return false
 	_seen = at
 	_went = Vector3(_pack.cat.velocity.x, 0, _pack.cat.velocity.z)
 	return true
+
+
+## Rule 7: weeds, baskets, the space under a boat. Smell still finds a cat in there.
+func _hidden(at: Vector3) -> bool:
+	return _pack.hides.has(_pack.town.idx(floori(at.x), floori(at.z)))
+
+
+## [ASSUMPTION] By day too, from the story: "nothing chases a cat that does not run", beside the old cat.
+func _calm() -> bool:
+	return _pack.calm.is_valid() and _pack.calm.call()
 
 
 func _low(at: Vector3) -> bool:                        # two tiles down is the level checks' own limit
@@ -372,7 +384,7 @@ func _clear_to(at: Vector3) -> bool:
 
 
 func _can_bite() -> bool:
-	if not is_instance_valid(_pack.cat):
+	if not is_instance_valid(_pack.cat) or _calm():
 		return false
 	var at: Vector3 = _pack.cat.global_position
 	var up := at.y - home_y

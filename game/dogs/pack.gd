@@ -5,6 +5,8 @@ const Dog := preload("res://game/dogs/dog.gd")
 const Ground := preload("res://game/dogs/ground.gd")
 const TownScript := preload("res://levels/town.gd")
 
+const BARK := 8.0          # [ASSUMPTION] a bark carries as far as a crash (dogs note, rule 6)
+
 signal noticed(dog)
 signal bit(dog)             # the bite landed on the watched cat; the dog is frozen until the game lets it go
 signal bait_eaten(where)
@@ -14,6 +16,8 @@ var town: TownScript
 var ground: Ground
 var cat: CharacterBody3D
 var quiet := Callable()
+var calm := Callable()      # the game sets it: true while Tux walks beside the old cat at his pace, and then no dog chases
+var hides := {}             # the tiles where a low cat is not seen
 var baits: Array = []       # where small fish lie
 var carried := false        # the watched cat has the big fish in his mouth: the game sets it
 
@@ -29,6 +33,11 @@ func start(t: TownScript, stage: Dictionary) -> void:
 	baits = []
 	carried = false
 	town = t
+	hides = {}
+	for th: Dictionary in town.things_of(["hide", "hull"]):      # a boat on trestles is one too: the cat on top of it is not low
+		for z in th.d:
+			for x in th.w:
+				hides[town.idx(th.x + x, th.z + z)] = true
 	ground = Ground.new()
 	ground.build(town, {"push": 0})
 	for d: Dictionary in stage.dogs + stage.last:
@@ -56,6 +65,13 @@ func noise(where: Vector3, radius: float) -> void:
 		dog.hear(where, radius)
 
 
+## A dog has noticed the cat: the calm dogs near it come to where it stands. [ASSUMPTION] a sleeping dog sleeps on.
+func bark(from: Node3D) -> void:
+	for dog: Dog in dogs:
+		if dog != from and dog.mind != "sleep":
+			dog.hear(from.global_position, BARK)
+
+
 ## The end of the opening (story, "The last day": "the noise brings the pack"): every dog but the leader, which keeps
 ## the road, comes for the cat wherever he is and does not give up. `false` calls them off.
 func hunt(on := true) -> void:
@@ -72,7 +88,7 @@ func wake() -> void:
 		_beside.wake()
 
 
-## The hound of a leader that is never alone, on the next tile. The deal has no row for it, so its id is none of the deal's.
+## The hound of a leader that is never alone. [ASSUMPTION] it lies on the next tile and is a plain 8. The deal has no row for it, so its id is none of the deal's.
 func _add_beside(post: Vector2i) -> void:
 	for step: Vector2i in [Vector2i.DOWN, Vector2i.UP, Vector2i.RIGHT, Vector2i.LEFT]:
 		var at := post + step

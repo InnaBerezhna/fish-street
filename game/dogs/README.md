@@ -18,6 +18,8 @@ pack.bit.connect(_on_bit)              # (dog): the bite landed; that dog is alr
 | `pack.carried = true` | the watched cat has the big fish. The dogs that `fish_taken()` brought out smell it from 14 tiles at any height while he runs, come under him at their run and wait there (`mind` is `follow`); 7 s after he sneaks, stands or is out of reach they go back. They notice and bite by the usual rules |
 | `pack.fish_taken()` | adds the stage's pack to `pack.dogs`, on its rounds. Safe to call twice |
 | `pack.bait(where)` | a small fish lies here; `bait_eaten(where)` says when to remove yours. To take it back: `pack.baits.erase(where)` |
+| `pack.calm = func() -> bool` | true while Tux walks beside the old cat at his pace: no dog notices, bites, or goes on with a chase |
+| `pack.hides` | the tiles where a low cat is only smelled, not seen |
 | `pack.wake()` | the leader was hit: the hound that sleeps beside a leader that is `never alone` wakes |
 | `pack.dogs` | every dog: the stage's dogs, the leader (it sits at its post) and, on the last day, those before the ways out |
 
@@ -35,11 +37,13 @@ pack.bit.connect(_on_bit)              # (dog): the bite landed; that dog is alr
 
 A dog is on layer 3 (`collision_layer = 4`) and collides with the town only.
 
+A dog that notices barks: the waking calm dogs within 8 tiles run to it. The opening's hunting pack does not.
+
 A chase aims a little ahead of a running cat, runs on the way it went when it is lost, and looks round there until the 7 seconds are over.
 
 ## Not here
 
-Hides, the leader's fish, its traits `collared` and `old` (`game/rules/`), the kitten, and the bulldog's 2 tiles round its post: it chases like the others. The fan is not cut at walls, so it can show past a corner where the dog does not see. Lines marked `[ASSUMPTION]` in the code are guesses to play.
+The leader's fish, its traits `collared` and `old` (`game/rules/`), the kitten, and the bulldog's 2 tiles round its post: it chases like the others. The fan is not cut at walls, so it can show past a corner where the dog does not see. Lines marked `[ASSUMPTION]` in the code are guesses to play.
 
 ## Check
 

@@ -41,6 +41,9 @@ func _initialize() -> void:
 	await frozen_and_down()
 	await noise()
 	await noise_brings()
+	await barks()
+	await hides()
+	await beside_the_old_cat()
 	await gives_up()
 	await cuts_off()
 	await way_in_a_fight()
@@ -350,6 +353,79 @@ func noise_brings() -> void:
 	ok(short.is_empty() and calm.is_empty(), "a noise that goes on for 30 s brings every dog that hears it as near as the gates let it %s" % [(short + calm).map(func(g: Node) -> String: return "%s at %s" % [g.name, g.position])])
 
 
+## A dog that notices calls the waking dogs near it.
+func barks() -> void:
+	await fresh()
+	var g := dog("yard-1")
+	var near := dog("yard-7")
+	var far := dog("fm-5")
+	var sleeper := dog("yard-2")
+	for other: Node3D in [near, far, sleeper]:          # stood where the test needs them, on the caller's own ground
+		other.set_physics_process(false)
+	near.position = g.position + Vector3(0, 0, -6)
+	far.position = g.position + Vector3(0, 0, -10)
+	sleeper.position = g.position + Vector3(0, 0, -5)
+	cat.position = ahead(g, 4.0)
+	await until(func() -> bool: return g.has_noticed, 1.0)
+	ok(g.has_noticed and near.mind == "noise" and far.mind != "noise", "a dog that notices calls a calm dog 6 off and none 10 off (%s, %s)" % [near.mind, far.mind])
+	ok(sleeper.mind == "sleep", "and a sleeping dog 5 off sleeps on")
+	near.set_physics_process(true)
+	ok(near._route.is_empty() == false and gap(near._route[-1], g.position) < 2.0, "the called dog runs to the one that barked")
+	await fresh()
+	g = dog("yard-1")
+	near = dog("yard-7")
+	near.set_physics_process(false)
+	near.position = g.position + Vector3(0, 0, -6)
+	pack.hunt()
+	near.hunt = false
+	cat.position = ahead(g, 4.0)
+	await until(func() -> bool: return g.has_noticed, 1.0)
+	ok(g.has_noticed and near.mind != "noise", "the opening's hunting pack calls nobody: the leader keeps the road")
+
+
+## Rule 7, on the town's own tiles.
+func hides() -> void:
+	ok(pack.hides.size() > 40, "the town's hides are known: %d tiles" % pack.hides.size())
+	for row: Array in [[3.0, true, false], [3.0, false, true], [1.0, true, true]]:
+		await fresh()
+		var g := dog("yard-1")
+		var at := ahead(g, float(row[0]))
+		g.set_physics_process(false)
+		cat.position = at
+		await secs(0.05)
+		pack.hides = {town.idx(floori(at.x), floori(at.z)): true} if row[1] else {}
+		ok(g._notices() == row[2], "a low cat %.0f in front %s is %s" % [row[0], "in a hide" if row[1] else "in the open", "noticed" if row[2] else "not noticed"])
+	await fresh()
+	var g := dog("yard-1")
+	cat.position = ahead(g, 4.0)
+	await until(func() -> bool: return g.mind == "chase", 2.0)
+	cat.position = ahead(g, 4.0)
+	pack.hides = {town.idx(floori(cat.position.x), floori(cat.position.z)): true}
+	await physics_frame
+	await physics_frame
+	ok(g._lost > 0.0, "a dog in a chase loses a cat that slips into one")
+
+
+## The game sets pack.calm: Tux walks beside the old cat at his pace.
+func beside_the_old_cat() -> void:
+	for calm: bool in [true, false]:
+		await fresh()
+		pack.calm = func() -> bool: return calm
+		var g := dog("yard-1")
+		cat.position = ahead(g, 3.0)
+		await secs(3.0)
+		ok(g.has_noticed != calm and (bites == 0) == calm, "beside the old cat a dog that looks at Tux lets him pass" if calm else "without him it does not")
+	await fresh()
+	var g := dog("yard-1")
+	pack.calm = Callable()
+	cat.position = ahead(g, 3.0)
+	await until(func() -> bool: return g.mind == "crouch", 3.0)
+	pack.calm = func() -> bool: return true
+	await secs(1.0)
+	ok(bites == 0 and not g.has_noticed, "a dog in a chase lets go when he comes beside the old cat")
+	pack.calm = Callable()
+
+
 ## A cat that runs across is met ahead of where it is, and followed the way it went when it is lost.
 func cuts_off() -> void:
 	await fresh()
@@ -442,6 +518,7 @@ func never_alone() -> void:
 	cat.position = ahead(hound, 2.5)
 	await secs(0.5)
 	ok(not hound.has_noticed, "it sleeps on while a cat is 2.5 off")
+	pack.hides = {}                                    # the quay's nets lie there, and this is about waking
 	pack.wake()
 	ok(await until(func() -> bool: return hound.has_noticed, 3.0) >= 0.0, "and is up and after the cat once the leader is hit")
 	await fresh()
