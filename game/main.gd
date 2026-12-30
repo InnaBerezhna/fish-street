@@ -45,7 +45,9 @@ const PACK_HEARS := M.HEAR_CRASH  # [ASSUMPTION] dusk note, rule 6, "the pack co
 const FIRST_STOP_FREE := true     # [ASSUMPTION] the doors show nothing until a gate wears its "?": that stop of the old cat costs no light
 const NOT_KEPT := "%s had fewer than two of your nights."     # [ASSUMPTION] the words. The end, rule 6: only the cat with two nights follows
 # [ASSUMPTION] every word of the goal's two lines. The owner asked for a screen that is not cluttered: the fewest words that say it
-const ASKS := "ROAD %d: HIT · SEA WALL %d: LEAP · SHUTTER %d: PUSH · THIS CAT: %s"
+const ASKS := "A FIND ADDS 1 · ROAD %d: HIT · SEA WALL %d: LEAP · SHUTTER %d: PUSH · THIS CAT: %s"     # build rule 9 first: the third playtest asked how Push grows
+const FIRST := "FIND THE LEADER: FOLLOW THE ARROW"      # the first morning says it once, in the middle of the screen
+const POINTS := ["THE LEADER", "HOME", "WAY OUT"]       # the word on the pointer, with its distance in tiles
 const LIGHT_BUYS := ["LIGHT: A FIND, A CAT, THE OLD CAT · THEN THE FISH", "LIGHT: A FIND OR A CAT · THEN THE FISH"]       # day 1, and the days without the old cat
 const TONIGHT := "TONIGHT: %s · STAND STILL THERE"
 const BEDS := {"old": "THE OLD CAT", "tomcat": "THE BIG TOMCAT", "grey": "THE GREY CAT", "kitten": "THE KITTEN"}
@@ -245,6 +247,7 @@ func day(stage_index: int) -> void:
 	street.learned = hinted
 	goal = Goal.new()
 	goal.cam = cam
+	goal.from = cat
 	street.add_child(goal)
 	layer.add_child(street)
 	pack = Pack.new()
@@ -403,6 +406,8 @@ func morning() -> void:
 	street.days.set_days(days_left)
 	_goal()
 	hints.start(self)                              # it says the first-time lines below itself, and marks them as said
+	if index == 1 and again == 0:
+		goal.say(FIRST)
 	if index == 1 and not opening:                 # the first playtest of the day: the goal was never said
 		street.set_hint("pounce", "Drop on a dog from above. Take the leader's big fish to a cat before dusk")
 
@@ -433,17 +438,17 @@ func _find(find: Dictionary, where: Vector3) -> void:
 ## What the day asks for now, and where it is: the leader, then the nearest sleeping place; on the last day the nearest way out.
 func _goal() -> void:
 	if last():
-		goal.set_goal(_when() + "GET OUT OF TOWN", ways.where[ways.nearest(cat.position, INF)])
+		goal.set_goal(_when() + "GET OUT OF TOWN", ways.where[ways.nearest(cat.position, INF)], POINTS[2])
 	elif today.has_big:
 		var at := func(b: Dictionary) -> Vector3: return Vector3(b.x + 0.5, b.y, b.z + 0.5)
 		var waits: bool = alone_at("old") and cats.old.visible          # the old cat is not home yet: his pointer is on him, where he waits
 		var where := func(b: Dictionary) -> Vector3: return cats.old.position if waits and b.tag == "old" else at.call(b)
 		var beds: Array = today._beds.duplicate()      # the places open today: a pointer to each, and the line names the cat he is nearest to
 		beds.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return where.call(a).distance_to(cat.position) < where.call(b).distance_to(cat.position))
-		goal.set_goal(WALK_HOME if waits and beds[0].tag == "old" else TONIGHT % BEDS.get(beds[0].tag, "A CAT"), beds.map(where))
+		goal.set_goal(WALK_HOME if waits and beds[0].tag == "old" else TONIGHT % BEDS.get(beds[0].tag, "A CAT"), beds.map(where), POINTS[1])
 	else:
 		var leaders: Array = pack.dogs.filter(func(d: Node3D) -> bool: return d.kind == "leader")
-		goal.set_goal(_when() + (LIGHT_BUYS[mini(index, 2) - 1] if today.light > 0 else "TAKE THE LEADER'S BIG FISH"), leaders[0] if not leaders.is_empty() else null)
+		goal.set_goal(_when() + (LIGHT_BUYS[mini(index, 2) - 1] if today.light > 0 else "TAKE THE LEADER'S BIG FISH"), leaders[0] if not leaders.is_empty() else null, POINTS[0])
 
 
 ## Which morning this is, at the head of the goal line. The second playthrough: "nothing on screen said which day it was",

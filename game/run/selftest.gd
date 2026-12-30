@@ -60,7 +60,9 @@ func _run() -> void:
 		if is_nan(y) or absf(y - thing.at.y) > 0.3:
 			_ok(false, "the %s at %s is not on solid ground: %s" % [thing.what, thing.at, y])
 
-	_ok(main.goal.under == "ROAD 20: HIT · SEA WALL 9: LEAP · SHUTTER 7: PUSH · THIS CAT: " + main.memory.chance([], false).to_upper(), "the morning says what the month asks, which number answers it, and this cat's chance: %s" % main.goal.under)
+	_ok(main.goal.shout == main.FIRST, "the first morning says once, in the middle, where to go: %s" % main.goal.shout)
+	_ok(main.goal.label == "THE LEADER" and main.goal.from == main.cat and main.goal.target is Node3D and main.goal.target.kind == "leader", "and the pointer wears the leader's name and counts the tiles to him")
+	_ok(main.goal.under == "A FIND ADDS 1 · ROAD 20: HIT · SEA WALL 9: LEAP · SHUTTER 7: PUSH · THIS CAT: " + main.memory.chance([], false).to_upper(), "the morning says what the month asks, which number answers it, and this cat's chance: %s" % main.goal.under)
 	_ok(main.goal.words.begins_with("A MONTH BACK · LIGHT: A FIND, A CAT, THE OLD CAT"), "and the goal line says which morning it is and what light buys: %s" % main.goal.words)
 	_part("plain play")
 	await _hold("down", 400)

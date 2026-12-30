@@ -7,11 +7,17 @@ const Style := preload("res://look/ui/style.gd")
 
 const EDGE := 70.0          # how far inside the screen's edge the pointer stays
 const LIFT := 2.6           # tiles above the target's feet, when it is in view
+const LOUD := 1.8           # [ASSUMPTION] how much larger the first pointer is drawn: two playtests did not see it
+const SHOUT_T := 4.0        # [ASSUMPTION] seconds the one centred line stays
 
 var words := ""
 var under := ""          # a second line under the goal: what the month asks, and this cat's chance
 var cam: Camera3D
 var target: Variant = null   # a Node3D, a Vector3, an Array of either (the first is drawn large), or null for no pointer
+var label := ""          # the word on the first pointer: what is there. Its distance in tiles follows
+var from: Node3D         # the distance is counted from here
+var shout := ""          # one centred line, said once for SHOUT_T seconds
+var _shout_left := 0.0
 
 
 func _init() -> void:
@@ -19,13 +25,20 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-func set_goal(new_words: String, new_target: Variant = null) -> void:
+func set_goal(new_words: String, new_target: Variant = null, new_label := "") -> void:
 	words = new_words
 	target = new_target
+	label = new_label
 	queue_redraw()
 
 
-func _process(_dt: float) -> void:
+func say(line: String) -> void:
+	shout = line
+	_shout_left = SHOUT_T
+
+
+func _process(dt: float) -> void:
+	_shout_left = maxf(0.0, _shout_left - dt)
 	queue_redraw()
 
 
@@ -36,18 +49,27 @@ func _draw() -> void:
 	if words != "":
 		var column: Control = town.fish.get_parent() if "fish" in town else null
 		var y := 138.0 if column == null else maxf(138.0, column.position.y + column.size.y + 30.0)
-		Style.draw_words(self, Vector2(48, y), words, Style.SMALL, Look.PAPER, 6)
+		var wide := maxf(Style.width(words, Style.SMALL), Style.width(under, Style.SMALL))
+		draw_rect(Rect2(30, y - 36, wide + 36, 52 + (40 if under != "" else 0)), Color(Look.INK, 0.82))      # the lines read over lit windows
+		Style.draw_words(self, Vector2(48, y), words, Style.SMALL, Look.MARIGOLD, 6)
 		if under != "":
 			Style.draw_words(self, Vector2(48, y + 40.0), under, Style.SMALL, Look.PAPER, 6)
+	if _shout_left > 0.0 and shout != "":
+		var w := Style.width(shout, Style.BIG)
+		var at := Vector2((size.x - w) * 0.5, size.y * 0.3)
+		Style.draw_plate(self, Rect2(at.x - 40, at.y - 58, w + 80, 84))
+		Style.draw_words(self, at, shout, Style.BIG, Look.PAPER)
 	if target == null or cam == null:
 		return
 	var all: Array = target if target is Array else [target]
 	for k in range(all.size() - 1, -1, -1):         # the first last, so it lies on top
 		if not (all[k] is Node3D and not is_instance_valid(all[k])):
-			_pointer((all[k].global_position if all[k] is Node3D else all[k]) + Vector3.UP * LIFT, 1.0 if k == 0 else 0.65)
+			var at: Vector3 = all[k].global_position if all[k] is Node3D else all[k]
+			var far := "" if from == null else " %d" % roundi(Vector2(at.x - from.global_position.x, at.z - from.global_position.z).length())
+			_pointer(at + Vector3.UP * LIFT, LOUD if k == 0 else 0.65, label + far if k == 0 and label != "" else "")
 
 
-func _pointer(at: Vector3, big: float) -> void:
+func _pointer(at: Vector3, big: float, word := "") -> void:
 	var on := cam.unproject_position(at)
 	var middle := size * 0.5
 	var inside := Rect2(Vector2(EDGE, EDGE), size - Vector2(EDGE, EDGE) * 2.0)
@@ -58,8 +80,14 @@ func _pointer(at: Vector3, big: float) -> void:
 	if not seen:                                    # slide it along the ray to the edge of the screen
 		var reach := minf((inside.size.x * 0.5) / maxf(absf(dir.x), 0.001), (inside.size.y * 0.5) / maxf(absf(dir.y), 0.001))
 		on = middle + dir * reach
+	if seen:
+		on.y -= 22.0 * big                          # the larger arrow stays clear of the dog's own number
 	var side := dir.orthogonal() * 13.0 * big
 	dir *= big
 	var tip := on + dir * 16.0
 	draw_colored_polygon(PackedVector2Array([tip + dir * 5.0, on - dir * 12.0 + side * 1.35, on - dir * 12.0 - side * 1.35]), Look.INK)
 	draw_colored_polygon(PackedVector2Array([tip, on - dir * 8.0 + side, on - dir * 8.0 - side]), Look.MARIGOLD)
+	if word != "":                                  # the word sits behind the arrow's tail, and stays whole on the screen
+		var w := Style.width(word, Style.BODY)
+		var c := on - dir.normalized() * (34.0 * big + (w * 0.5 if absf(dir.x) > absf(dir.y) else 26.0))
+		Style.draw_words(self, Vector2(clampf(c.x - w * 0.5, 16.0, size.x - w - 16.0), clampf(c.y + 11.0, 44.0, size.y - 16.0)), word, Style.BODY, Look.MARIGOLD, 8)
