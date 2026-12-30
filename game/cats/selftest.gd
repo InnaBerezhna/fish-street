@@ -156,6 +156,20 @@ func places() -> void:
 
 
 func kitten() -> void:
+	# the owner's play: "sometimes the kitten glitches: he moves in circles". Tux walks into it and stands
+	await seat(top(149.4, 7.5), top(149.4, 8.5))
+	tux.drive = {"move": Vector2.DOWN}
+	await until(func() -> bool: return flat(tux.position, cats.kitten.position) < 0.3, 2.0)
+	tux.drive = {"move": Vector2.ZERO}
+	await secs(1.5)                                            # it steps out of him
+	var went := 0.0
+	var was: Vector3 = cats.kitten.position
+	for i in 480:
+		await physics_frame
+		went += cats.kitten.position.distance_to(was)
+		was = cats.kitten.position
+	ok(went < 0.5 and flat(tux.position, was) > 0.5, "Tux stands where the kitten was: it steps out of him once and sits, %.1f tiles in the next 4 s, %.2f from him" % [went, flat(tux.position, was)])
+
 	# ten tiles along a roof of the fish market
 	await seat(top(149.4, 7.5), top(149.4, 8.5))
 	tux.drive = {"move": Vector2.RIGHT}

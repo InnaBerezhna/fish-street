@@ -62,8 +62,16 @@ func _run() -> void:
 
 	_ok(main.goal.shout == main.FIRST, "the first morning says once, in the middle, where to go: %s" % main.goal.shout)
 	_ok(main.goal.label == "THE LEADER" and main.goal.from == main.cat and main.goal.target is Node3D and main.goal.target.kind == "leader", "and the pointer wears the leader's name and counts the tiles to him")
-	_ok(main.goal.under == "A FIND ADDS 1 · ROAD 20: HIT · SEA WALL 9: LEAP · SHUTTER 7: PUSH · THIS CAT: " + main.memory.chance([], false).to_upper(), "the morning says what the month asks, which number answers it, and this cat's chance: %s" % main.goal.under)
-	_ok(main.goal.words.begins_with("A MONTH BACK · LIGHT: A FIND, A CAT, THE OLD CAT"), "and the goal line says which morning it is and what light buys: %s" % main.goal.words)
+	_ok(main.goal.under == main.HELP, "the morning says what the three suns buy: %s" % main.goal.under)
+	_ok(main.goal.words == "30 DAYS LEFT · " + main.STEAL, "and the goal line says how many days are left and what to do: %s" % main.goal.words)
+	var stood: Vector3 = cat.position                  # no frame passes: only the words are asked
+	var shut: Dictionary = main.gates._shut[0].gate
+	cat.position = Vector3(shut.x, stood.y, shut.z)
+	_ok(main._next() == main.GATE_SHUT % [shut.weight, 2], "beside a shut gate it says who can open it: %s" % main._next())
+	main.flow.push_more = 4
+	_ok(main._next() == main.GATE_OPENS % [shut.weight, 6], "and with Push enough, how: %s" % main._next())
+	main.flow.push_more = 0
+	cat.position = stood
 	_part("plain play")
 	await _hold("down", 400)
 	_ok(cat.position.distance_to(home) > 3.0, "holding down walks him off the roof: %s to %s" % [home, cat.position])
@@ -218,7 +226,7 @@ func _run() -> void:
 	cat.put(carried_at)
 	await process_frame
 	_ok(pointed and today._beds.size() == 3 and not today._beds.any(func(b: Dictionary) -> bool: return b.tag == "kitten"), "with the big fish every open bed has a pointer, the nearest first, and the shut one has none")
-	_ok(named == ["TONIGHT: THE OLD CAT · STAND STILL THERE", "TONIGHT: THE BIG TOMCAT · STAND STILL THERE", "TONIGHT: THE GREY CAT · STAND STILL THERE"], "and the line names the cat he is nearest to: %s" % [named])
+	_ok(named == ["THE OLD CAT", "THE BIG TOMCAT", "THE GREY CAT"].map(func(who: String) -> String: return main.TONIGHT % who), "and the line names the cat he is nearest to: %s" % [named])
 
 	_part("8 a death on the way")
 	if not fresh.is_empty():
@@ -243,7 +251,7 @@ func _run() -> void:
 	await _wait(0.5)
 	_ok(main.memory.receipts.size() == line_count + 1, "at no hearts the death writes one receipt: %s" % [main.memory.receipts])
 	_ok(cat.position.distance_to(home) < 1.0, "Tux wakes at home")
-	_ok(main.goal.words.begins_with("THE SAME MORNING · LIGHT"), "after the death the goal line says it is the same morning: %s" % main.goal.words)
+	_ok(main.goal.words.begins_with("THE SAME MORNING · " + main.STEAL), "after the death the goal line says it is the same morning: %s" % main.goal.words)
 	var crosses: int = main.deaths.size()
 	var rounds: int = main.written.get_child_count() - crosses - main.stage.pack.size()
 	_ok(crosses == 1 and main.written.get_child(0).position.distance_to(home) > 3.0 and main.pack_seen and rounds >= 1,

@@ -78,6 +78,7 @@ var _hop_from := 0
 var _hop_to := 0
 var _still := 0.0                 # seconds Tux has stood
 var _aside := false               # it is stepping out of Tux
+var _stood := Vector3.INF         # where Tux stands while it is out of him: the trail ends at its own spot then, not at him
 var _lost := false
 var _cried := false
 var _fresh := false               # the street was frozen: the old trail is worth nothing
@@ -455,12 +456,15 @@ func _kitten_step(dt: float) -> void:
 
 func _record(dt: float) -> void:
 	var p := _tux.position
-	var last := _trail[-1]
+	var last := _trail[-1] if _stood == Vector3.INF else _stood     # or its step aside reads as his move, and it walks back into him for ever
 	var floored := _tux.is_on_floor()
 	if p.distance_to(last) < 0.005 and floored == bool(_floor[-1]):
 		_still += dt
 		return
 	_still = 0.0
+	if _stood != Vector3.INF:                                  # he moves again: it walks back onto his trail from where it sits
+		_lay([_stood])
+		_stood = Vector3.INF
 	if p.distance_to(last) > 1.5:                              # he was put there: the kitten sees one long jump
 		for q: Vector3 in _arc(last, p):
 			_add(q, false)
@@ -490,6 +494,7 @@ func _follow(dt: float) -> void:
 			_cut_trail()
 			_lay([_tux.position + spot])
 			_aside = true
+			_stood = _tux.position
 	var late := _trail.size() - 1 - _k
 	if late < 1:
 		_aside = false
@@ -557,6 +562,7 @@ func _go_round() -> void:
 
 
 func _cut_trail() -> void:
+	_stood = Vector3.INF
 	_trail = [kitten.position]
 	_floor = [1]
 	_k = 0

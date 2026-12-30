@@ -40,16 +40,23 @@ const STAYS := {       # the-end rule 16: one line for each cat who did not walk
 	"tom": "The big tomcat never goes where he cannot walk back down.",
 	"grey": "The grey cat never goes into a place with one door.",
 }
-const WALK_HOME := "TONIGHT: THE OLD CAT · WALK HOME BESIDE HIM, DO NOT RUN"      # [ASSUMPTION] the words
+const WALK_HOME := "WALK HOME BESIDE THE OLD CAT, DO NOT RUN · FOLLOW THE ARROW"      # [ASSUMPTION] the words
 const PACK_HEARS := M.HEAR_CRASH  # [ASSUMPTION] dusk note, rule 6, "the pack comes": every dog this near Tux runs to him. The note gives no reach: as far as a crash
 const FIRST_STOP_FREE := true     # [ASSUMPTION] the doors show nothing until a gate wears its "?": that stop of the old cat costs no light
 const NOT_KEPT := "%s had fewer than two of your nights."     # [ASSUMPTION] the words. The end, rule 6: only the cat with two nights follows
-# [ASSUMPTION] every word of the goal's two lines. The owner asked for a screen that is not cluttered: the fewest words that say it
-const ASKS := "A FIND ADDS 1 · ROAD %d: HIT · SEA WALL %d: LEAP · SHUTTER %d: PUSH · THIS CAT: %s"     # build rule 9 first: the third playtest asked how Push grows
+# [ASSUMPTION] every word of the goal's two lines: what to do now, and under it the next useful step. The owner read the old ones and saw no goal
+const STEAL := "TAKE THE LEADER DOG'S BIG FISH · FOLLOW THE ARROW"
+const PICK_UP := "THE BIG FISH IS ON THE GROUND · WALK ONTO IT"
+const HELP := "EACH SUN BUYS ONE HELP: A WHITE BOX, BALL OR CONE, OR A FED TOMCAT"
+const FINDS := "STAND STILL ON A WHITE BOX: PUSH GROWS · BALL: HIT · CONE: LEAP"
+const DROP_IT := "LAND ON THE LEADER, OR LAY A SMALL FISH NEAR IT: IT DROPS THE BIG ONE"
+const GATE_SHUT := "GATE NEEDS %d, YOU PUSH %d · GIVE THE BIG TOMCAT A SMALL FISH: HE HAS 6"
+const GATE_OPENS := "THIS GATE NEEDS %d AND YOU HAVE %d · PUSH IT WITH THE PAW: Y OR K"
+const GET_HOME := "STAND STILL ON THE BED TO WIN THE DAY · THE PACK IS AFTER THE FISH"
+const WAY_OUT := {"road": "ROAD: FLATTEN THE LAST LEADER, ITS NUMBER IS %d", "wall": "SEA WALL: BOUNCE UP FROM ITS AWNING, %d TILES HIGH", "shutter": "SHUTTER: IT NEEDS A PUSH OF %d, YOU HAVE %d"}
 const FIRST := "FIND THE LEADER: FOLLOW THE ARROW"      # the first morning says it once, in the middle of the screen
 const POINTS := ["THE LEADER", "HOME", "WAY OUT"]       # the word on the pointer, with its distance in tiles
-const LIGHT_BUYS := ["LIGHT: A FIND, A CAT, THE OLD CAT · THEN THE FISH", "LIGHT: A FIND OR A CAT · THEN THE FISH"]       # day 1, and the days without the old cat
-const TONIGHT := "TONIGHT: %s · STAND STILL THERE"
+const TONIGHT := "TAKE THE BIG FISH TO %s'S BED · FOLLOW THE ARROW"
 const BEDS := {"old": "THE OLD CAT", "tomcat": "THE BIG TOMCAT", "grey": "THE GREY CAT", "kitten": "THE KITTEN"}
 const LEAD := 0.25                # the camera looks this many seconds ahead of the cat
 const PACK_COMES := 15.0          # [ASSUMPTION] the noise brings the pack after this long, and the pack ends the opening. It was 40: the owner walked about, saw no dog and fell into the sea
@@ -422,7 +429,7 @@ func _hearts() -> void:
 func _light(left: int) -> void:
 	street.light.set_light(left)
 	if not last() and left < 3:
-		_goal()                                        # at dusk the line stops saying what light buys
+		_goal()                                        # the second line says the next step
 	if left < 3:
 		Music.light_spent(3 - left)
 		Sound.play("light_spent")
@@ -440,7 +447,7 @@ func _find(find: Dictionary, where: Vector3) -> void:
 ## What the day asks for now, and where it is: the leader, then the nearest sleeping place; on the last day the nearest way out.
 func _goal() -> void:
 	if last():
-		goal.set_goal(_when() + "GET OUT OF TOWN", ways.where[ways.nearest(cat.position, INF)], POINTS[2])
+		goal.set_goal(_when() + "GET OUT OF TOWN · FOLLOW THE ARROW", ways.where[ways.nearest(cat.position, INF)], POINTS[2])
 	elif today.has_big:
 		var at := func(b: Dictionary) -> Vector3: return Vector3(b.x + 0.5, b.y, b.z + 0.5)
 		var waits: bool = alone_at("old") and cats.old.visible          # the old cat is not home yet: his pointer is on him, where he waits
@@ -448,9 +455,32 @@ func _goal() -> void:
 		var beds: Array = today._beds.duplicate()      # the places open today: a pointer to each, and the line names the cat he is nearest to
 		beds.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return where.call(a).distance_to(cat.position) < where.call(b).distance_to(cat.position))
 		goal.set_goal(WALK_HOME if waits and beds[0].tag == "old" else TONIGHT % BEDS.get(beds[0].tag, "A CAT"), beds.map(where), POINTS[1])
+	elif today._taken and today._holder == today.GROUND:      # he put it down: the leader never takes it up again
+		goal.set_goal(PICK_UP, today._big.position, "THE FISH")
 	else:
 		var leaders: Array = pack.dogs.filter(func(d: Node3D) -> bool: return d.kind == "leader")
-		goal.set_goal(_when() + (LIGHT_BUYS[mini(index, 2) - 1] if today.light > 0 else "TAKE THE LEADER'S BIG FISH"), leaders[0] if not leaders.is_empty() else null, POINTS[0])
+		goal.set_goal(_when() + STEAL, leaders[0] if not leaders.is_empty() else null, POINTS[0])
+	goal.under = _next()
+
+
+## The second line: the one thing in his way here, or the next useful step.
+func _next() -> String:
+	if opening:
+		return ""
+	var push: int = 2 + flow.push_more
+	if last():
+		var way: String = ways.nearest(cat.position, INF)
+		return WAY_OUT[way] % ([ways.needs[way], push] if way == "shutter" else [ways.needs[way]])
+	if today.has_big:
+		return GET_HOME
+	if cats.tom in beside:                             # build rule 4: the highest Push among Tux and the cats beside him
+		push = maxi(push, 6)
+	for one: Dictionary in gates._shut:                # only the gates no paw has opened yet
+		if Vector2(one.gate.x - cat.position.x, one.gate.z - cat.position.z).length() < 5.0:
+			return (GATE_OPENS if push >= int(one.gate.weight) else GATE_SHUT) % [one.gate.weight, push]
+	if today._taken:
+		return ""
+	return DROP_IT if today.light == 0 else HELP if today.light == 3 else FINDS
 
 
 ## Which morning this is, at the head of the goal line. The second playthrough: "nothing on screen said which day it was",
@@ -460,7 +490,7 @@ func _when() -> String:
 		return ""
 	if again > 0:
 		return "THE SAME MORNING · "
-	return ["", "A MONTH BACK · ", "20 DAYS LEFT · ", "10 DAYS LEFT · ", "THE LAST DAY · "][index]
+	return ["", "30 DAYS LEFT · ", "20 DAYS LEFT · ", "10 DAYS LEFT · ", "THE LAST DAY · "][index]
 
 
 ## Tux's three numbers: what his finds add now, and the scar's 1 (build rules 5 and 9).
@@ -469,8 +499,6 @@ func _numbers() -> void:
 	flow.tux.hit = build.number("hit", now) + int(memory.scar == "ear")
 	cat.leap = build.number("leap", now) + int(memory.scar == "limp")
 	flow.push_more = build.number("push", now) + int(memory.scar == "claw")
-	if ways != null and not ways.needs.is_empty() and not opening:      # regression rule 10: the reading is in play, not only on the card of a death
-		goal.under = ASKS % [ways.needs.road, ways.needs.wall, ways.needs.shutter, memory.chance(build.finds, "tom" in bonds.walks(index), index).to_upper()]
 	street.build.set_build(flow.tux.hit, int(cat.leap), 2 + flow.push_more,
 		build.finds.map(func(f: Dictionary) -> String: return String(f.mark).to_lower() + ("" if build.counts(f, now) else "?")), "", {"ear": "hit", "limp": "leap", "claw": "push"}.get(memory.scar, ""))
 
@@ -677,8 +705,10 @@ func _process(dt: float) -> void:
 		for gate: Dictionary in stage.gates:
 			if not gate.open and Vector2(gate.x - cat.position.x, gate.z - cat.position.z).length() < 5.0:
 				street.set_hint("bat", "A shut gate wears its weight: %d, and Tux's Push is %d. The roofs go round" % [gate.weight, 2 + flow.push_more])
-	if today.has_big and not last():
-		_goal()                                        # the cat he is nearest to changes as he goes
+	if (today.has_big and not last()) or index == 4:
+		_goal()                                        # the cat, or the way out, he is nearest to changes as he goes
+	else:
+		goal.under = _next()                           # and so does the gate
 	if opening and not get_tree().paused:
 		clock += dt
 		if clock > PACK_COMES and not hunted:
