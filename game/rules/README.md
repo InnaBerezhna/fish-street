@@ -47,6 +47,10 @@ fight.over()                            # "" | "won" | "lost" | "left"
 - Bait: `fight.bait(cat, pos, geo)` returns the dog that will come, or `{}`. Its plan becomes word `eats`, shape `none`. `fight.bait_dog(cat, pos, geo)` only asks.
 - An event is `{dog, word, from, to, bit, dodged, shaken, knocked, got_up, gave_up, joined}`. `bit`, `dodged` and `shaken` are arrays of cats, `knocked` and `joined` of dogs; an empty array is false in an `if`.
 - Words: `chase`, `yap`, `charge`, `ram`, `gets up`, `stays down`, `backs off`, `eats`, `follows`, `falls in the sea`, `joins`.
+- One dog at a time, for the timed dodge: `next_dog(geo)` returns the next event or `{}`. Where it holds `chances` (`[{cat, to}]`), call `settle(event, in_time)` before the next one. After the last dog, `callers(geo)`. `dogs_side(geo)` does all three and asks `geo.dodges(dog, cat)`.
+- `geo.danger(dog, cat) -> bool`: with it the drawn tiles decide who is bitten, and the rings do not.
+- A dog's `open` makes any hit floor it until its next move. A leader's `wind` is the number it stands up with once.
+- `players.gd` plays a fight on paper as a careless, a new and a practised player: `Players.fights(who, foes, tux)`.
 - When `fight.loud` turns true, spend the step of light. A fight that was left and begun again: set `round` to the old one before the first `begin_cats_side()`.
 - The hounds with a cat on their line act first, then leaders, then the rest from the shortest ring to the longest. A dog goes for a cat not yet bitten on this side, and one with no cat in its ring runs nearer.
 - `geo` holds Callables, all optional (a flat open street without them): `ground(pos) -> float`, `line(from, to) -> {"at": tiles, "what": "wall" or "sea"}`, `reach(dog, cat) -> bool`, `others(pos, radius) -> Array` (dogs not in the fight, nearest first), `way(from, to, far, near) -> Vector3` for the run nearer (in the town: `game.pack.ground.along`; with `ground` and no `way` the dog stays where it is), `sees(dog, pos) -> bool` for bait, `kitten(dog) -> bool` for `end_cats_side(geo)`.

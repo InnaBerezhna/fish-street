@@ -170,7 +170,7 @@ func _run() -> void:
 	await _wait(0.03)
 	await _slam()
 	await _wait(0.3)
-	_ok(flow.facts[small].n == 14, "his slam of 2 with a timed press is 3, and double on a dog on its back: 20 to %d" % flow.facts[small].n)
+	_ok(flow.facts[small].n == 17, "his slam of 2 with a timed press is 3: 20 to %d" % flow.facts[small].n)
 	flow.facts[small].n = 2
 	flow.me.jump = true
 	await _slam()
@@ -230,7 +230,7 @@ func _run() -> void:
 	cat.put(boss.position + Vector3(0, 2, 0))
 	await _wait(0.8)
 	var b: Dictionary = flow.facts[boss]
-	_ok(flow.fight != null and flow.fight.start == "faceoff" and b.state == "up" and b.n == 10, "an unseen drop of 2 on the leader is a face-off and leaves it standing with 10: %s %s %d" % [flow.fight.start if flow.fight != null else "no fight", b.state, b.n])
+	_ok(flow.fight != null and flow.fight.start == "faceoff" and b.state == "up" and b.n == 11, "an unseen drop of 2 on the leader is a face-off, and its guard takes half of it: %s %s %d" % [flow.fight.start if flow.fight != null else "no fight", b.state, b.n])
 	_ok(Rules.preview(b, b.weak, 2).result == "back", "and a hit of 2 with its weak point, %s, puts it on its back" % b.weak)
 	# story: a leader that kills him with a trick he did not know has that trick written down
 	var trick: String = b.weak
@@ -277,6 +277,8 @@ func _run() -> void:
 	seed(7)
 	var under: Array = []
 	var bitten := 0
+	var geo: Dictionary = flow._geo()
+	geo.erase("danger")                               # these dogs have no tiles drawn: the rings decide
 	for n in 600:
 		var kind: String = ["terrier", "hound", "whippet", "bulldog", "leader"][n % 5]
 		var body: Node3D = main.pack.dogs[randi() % main.pack.dogs.size()]
@@ -289,10 +291,11 @@ func _run() -> void:
 			continue
 		var d := Rules.new_dog(kind, {"pos": from, "noticed": true})
 		var f := Rules.Fight.new([tux], [d], "faceoff")
-		for side in 3:                                # the first bite is dodged, the next lands
+		for side in 3:
 			f.begin_cats_side()
+			tux.jump = side == 0                       # the first bite is dodged, the next lands
 			f.end_cats_side()
-			for e: Dictionary in f.dogs_side(flow._geo()):
+			for e: Dictionary in f.dogs_side(geo):
 				bitten += e.bit.size()
 			for who: Dictionary in [d, tux]:
 				var floor_y: float = Collide.height_at(town, who.pos.x, who.pos.z, who.pos.y + 0.5)
@@ -302,6 +305,9 @@ func _run() -> void:
 				break
 	_ok(under.is_empty(), "nobody ends a dogs' side in the ground: %d, %s" % [under.size(), under.slice(0, 4)])
 	_ok(bitten > 60, "and the dogs still bite: %d" % bitten)
+
+	await _grey()
+	await _tiles(flow)
 
 	print("RESULT failed=%d" % failed)
 	main.free()
@@ -396,6 +402,8 @@ func _cut_short(cat: CharacterBody3D, flow: Node, home: Vector3) -> void:
 		var there := false
 		for i in 120:
 			await process_frame
+			if flow._waits and flow.hud.banner.word == "NOW":      # he jumps as it springs
+				flow._leap_at = flow._clock
 			var dodging := cat.position.distance_to(stood) > 0.3
 			there = there or (hound.position.distance_to(began) > 0.5 if moment == "run" else (dodging if moment == "dodge" else dodging and cat.position.distance_to(flow.tux.pos) < 0.06))
 			if there:
@@ -407,6 +415,96 @@ func _cut_short(cat: CharacterBody3D, flow: Node, home: Vector3) -> void:
 		_ok(cat.position.distance_to(home) < 0.5, "a morning in the %s: Tux wakes at home and stays there: %.1f away" % [moment, cat.position.distance_to(home)])
 		_ok(flow.fight != null and flow.fight.round == 1 and not flow.busy, "and a new fight is in its own first round: %s" % [flow.fight.round if flow.fight != null else "none"])
 		flow._close()
+
+
+## The owner: "the grey cat is not involved in the fighting". Beside Tux she has a turn: her bell leads a dog away, and she lands on dogs as he does.
+func _grey() -> void:
+	main.morning()
+	await _wait(0.3)
+	var flow: Node = main.flow
+	var hound := _dog("hound")
+	hound.frozen = true
+	var side := Vector3.ZERO
+	for dir: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
+		var y: float = Collide.height_at(main.town, hound.position.x + dir.x * 2.5, hound.position.z + dir.z * 2.5)
+		if not is_nan(y) and absf(y - hound.home_y) < 0.1:
+			side = dir
+			break
+	main.cat.put(hound.position + side * 2.5)
+	var grey: CharacterBody3D = CatBody.new()
+	grey.kind = "grey"
+	grey.town = main.town
+	grey.control = false
+	main.add_child(grey)
+	main.beside = [grey]
+	grey.put(hound.position + side * 1.5)
+	await _wait(0.3)
+	flow._sync()
+	flow._open(hound, "faceoff")
+	var d: Dictionary = flow.facts[hound]
+	d.n = 30
+	_ok(flow.fight.cats.size() == 2, "the grey cat beside Tux is in the fight")
+	flow._end_turn()
+	await _wait(0.3)
+	_ok(flow.hand == grey and grey.control and not flow.busy, "after Tux's turn the player moves her")
+	_ok(flow._chips.yowl[0] == "bell: the hound follows her", "her Yowl is the bell: \"%s\"" % flow._chips.yowl[0])
+	await flow.paw("yowl")
+	await _wait(0.1)
+	_ok(d.plan.word == "follows" and not flow._bites.has(hound), "the hound that hears it bites nobody: %s" % d.plan.word)
+	grey.put(hound.position + Vector3.UP * 3.0)
+	await _wait(0.8)
+	_ok(d.n < 30, "and she lands on it: %d of 30 left" % d.n)
+	flow._close()
+	main.beside = []
+	grey.queue_free()
+
+
+## The drawn tiles tell the truth: off the coral nobody is bitten, and on it nearly everybody is. Every kind of dog in the real
+## town, the cat anywhere on the tiles of his turn.
+func _tiles(flow: Node) -> void:
+	main.morning()
+	await _wait(0.5)
+	seed(11)
+	var lies: Array = []
+	var on := 0
+	var bit := 0
+	var safe_ends := 0
+	var turns := 0
+	for n in 200:
+		var body: Node3D = main.pack.dogs[randi() % main.pack.dogs.size()]
+		var d: Dictionary = flow.facts[body]
+		var from: Vector3 = body._loop[randi() % body._loop.size()]
+		body.position = from
+		d.merge({"kind": ["terrier", "hound", "whippet", "bulldog", "leader"][n % 5], "pos": from, "state": "up", "gone": false, "lunge": n % 2 == 0, "misses": 0}, true)
+		var graph: AStar3D = main.cats.steps("tux")
+		var start: Vector3 = graph.get_point_position(graph.get_closest_point(from + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3))))
+		var tux: Dictionary = flow.tux
+		tux.merge({"hearts": 9, "max_hearts": 9, "pos": start, "out": false}, true)
+		var f := Rules.Fight.new([tux], [d], "faceoff")
+		flow.fight = f
+		f.begin_cats_side()
+		flow._turn_ring()
+		var field: Dictionary = main.cat.field
+		var spots: Array = field.keys()
+		turns += 1
+		safe_ends += int(spots.any(func(t: Vector2i) -> bool: return not flow._bitten_here(flow.Grid.middle(t, field[t]))))
+		var t: Vector2i = spots[randi() % spots.size()]
+		tux.pos = flow.Grid.middle(t, field[t])
+		tux.jump = false
+		var coral: bool = flow._bitten_here(tux.pos)
+		f.end_cats_side()
+		var hurt := false
+		for e: Dictionary in f.dogs_side(flow._geo()):
+			hurt = hurt or not e.bit.is_empty() or not e.shaken.is_empty()
+		on += int(coral)
+		bit += int(coral and hurt)
+		if hurt and not coral:
+			lies.append("%s at %s, cat %s" % [d.kind, from, tux.pos])
+	flow.fight = null
+	main.morning()
+	_ok(lies.is_empty(), "off the coral nobody is bitten: %d of %d, %s" % [lies.size(), turns - on, lies.slice(0, 3)])
+	_ok(on > 30 and bit >= on * 0.9, "on the coral a dog bites: %d of %d" % [bit, on])
+	_ok(safe_ends == turns, "every turn has a safe tile to end on: %d of %d" % [safe_ends, turns])
 
 
 ## Presses the bait button, as a player does.
@@ -465,7 +563,7 @@ func _bait(cat: CharacterBody3D, flow: Node) -> void:
 	await _wait(1.0)
 	_ok(flow.hud.bait.visible and hound._sees(spot), "a Yowl turns it to Tux, and the prompt offers a fish")
 	await _press_bait()
-	_ok(main.today.small_fish == 2 and d.plan.get("word", "") == "eats" and not flow._marks[hound].visible, "the fish is laid, and the dog shows that it eats and no bite: %d left, %s" % [main.today.small_fish, d.plan.get("word", "")])
+	_ok(main.today.small_fish == 2 and d.plan.get("word", "") == "eats" and not flow._bites.has(hound), "the fish is laid, and the dog shows that it eats and no bite: %d left, %s" % [main.today.small_fish, d.plan.get("word", "")])
 	_ok(main.pack.baits.is_empty(), "the dogs outside the fight are not called to it")
 	await _press_bait()
 	_ok(main.today.small_fish == 2 and not flow.hud.bait.visible, "one fish a turn")
@@ -524,11 +622,11 @@ func _unknown(cat: CharacterBody3D, flow: Node) -> void:
 	var d: Dictionary = flow.facts[boss]
 	flow.fight.dogs = [d]
 	await _wait(0.1)
-	_ok(flow._chips.claw[0] == "? · 2 on %d" % d.n, "a Claw never tried on the leader shows what it takes and a ?: \"%s\"" % flow._chips.claw[0])
-	_ok(flow._chips.yowl[0] == "? · 1 on %d" % d.n, "so does a Yowl it would shrug: \"%s\"" % flow._chips.yowl[0])
+	_ok(flow._chips.claw[0] == "? · 1 on %d: guarded" % d.n, "a Claw never tried on the leader shows what it takes and a ?: \"%s\"" % flow._chips.claw[0])
+	_ok(flow._chips.yowl[0] == "? · 0 on %d: guarded" % d.n, "so does a Yowl it would shrug: \"%s\"" % flow._chips.yowl[0])
 	flow.tux.tag = 2
 	await _wait(0.1)
-	_ok(flow._chips.yowl[0] == "? · 3 on %d" % d.n, "a Yowl's chip counts the Tag bonus: \"%s\"" % flow._chips.yowl[0])
+	_ok(flow._chips.yowl[0] == "? · 1 on %d: guarded" % d.n, "a Yowl's chip counts the Tag bonus: \"%s\"" % flow._chips.yowl[0])
 	flow.tux.tag = 0
 	flow.learned.leader = {"claw": "weak"}
 	await _wait(0.1)

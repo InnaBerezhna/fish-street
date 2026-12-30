@@ -80,7 +80,9 @@ func _death() -> void:
 	_eq(build.number("push"), 1, "and leaves the ham he ate")
 	for id: String in ["H1", "L1", "P1"]:
 		build.take(_find(id))
+	build.finds[0] = build.finds[0].merged({"cond": "wet"}, true)
 	build.day_won()
+	_ok(build.counts(build.finds[0], {}), "a find he won a day with needs no wet day any more")
 	build.take(_find("H2"))
 	build.catnip(Build.SECONDS)
 	build.died()

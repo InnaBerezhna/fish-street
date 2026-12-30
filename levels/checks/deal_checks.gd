@@ -113,7 +113,7 @@ func check_places() -> Dictionary:
 						for p: Vector2i in e.round:
 							if not town.is_dog_ground(town.idx(p.x, p.y)):
 								notes["%s walks where no dog can stand, at %d,%d" % [th.name, p.x, p.y]] = true
-			for want: Array in [["finds", 3 if s.day < 3 else 0], ["pack", Deal.RULES.pack[s.day] if s.day < 3 else 0], ["hams", 2 if s.day < 3 else 0], ["fish", Deal.RULES.fish[s.day]], ["milk", 2], ["catnip", 1]]:
+			for want: Array in [["finds", 3 if s.day < 3 else 0], ["pack", Deal.RULES.pack[s.day] if s.day < 3 else 0], ["hams", 2 if s.day < 3 else 0], ["fish", Deal.RULES.fish[s.day]], ["milk", clampi((s.milk as Array).size(), 3, 4)], ["catnip", 1]]:
 				if (s[want[0]] as Array).size() != int(want[1]):
 					notes["%s has %d %s and wants %d, on some seed (first seen: %d)" % [s.name, s[want[0]].size(), want[0], want[1], m.seed] if not notes.has(str(s.name) + want[0]) else ""] = true
 					notes[str(s.name) + want[0]] = true

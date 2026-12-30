@@ -24,15 +24,17 @@ const LINES := {
 	"push": ["", "Eat the ham, or feed the big tomcat: he has 6", 0.0, false],
 	"old": ["", "Stand by the old cat. Keep up, do not run", 0.0, false],
 	"drop": ["pounce", "Jump and come down on the dog", 0.0, false],
-	"put": ["bat", "Put the big fish down to fight", 0.0, false],
+	"put": ["bat", "Fight and it drops by itself, or put it down", 0.0, false],
 	"sneak": ["sneak", "Sneak behind dogs. Yellow is their sight", 0.0, false],
 	"hide": ["", "Weeds, baskets and boats hide a low cat", 0.0, false],
 	"bed": ["", "Stand still here with the fish", WAIT, false],
 	"bait": ["bait", "A small fish close to a dog lures it", 0.0, false],
+	"eat": ["bait", "Hold it to eat a small fish: a heart back", 0.0, false],
 	"gate": ["bat", "Walk into the gate, or push it with a paw", 0.0, false],
 	"move": ["", "", WAIT, false],                    # its words name the stick or the keys: see _words
 	"jump": ["pounce", "Hold it to jump higher", WAIT, false],
 	"again": ["", "Again! Jump and paw are back", 0.0, true],
+	"guard": ["pounce", "Guarded: jump as it springs, to open it", 1.0, true],
 	"claw": ["claw", "Claw the dog beside you", WAIT, true],
 	"bat": ["bat", "Bat a thing at a dog", WAIT, true],
 	"pounce": ["pounce", "Jump, then land on a dog", WAIT, true],
@@ -153,9 +155,13 @@ func _due(id: String) -> bool:
 			return today.has_big and today._beds.any(func(b: Dictionary) -> bool: return cat.position.distance_to(today._middle(b)) <= NEAR / 2.0)
 		"bait":
 			return today.small_fish > 0 and not today.has_big and game.pack.dogs.any(func(d: Node3D) -> bool: return d.down == "" and _flat(d.position) <= WATCHED)
+		"eat":
+			return game.can_eat()
 		"gate":
 			return game.gates._shut.any(func(g: Dictionary) -> bool:
 				return absf(cat.position.y - g.solid[0].position.y) < game.gates.UP and _flat(Vector3(g.gate.x, 0, g.gate.z)) <= GATE)
+		"guard":
+			return flow.fight.active().any(func(d: Dictionary) -> bool: return d.kind == "leader" and d.state == "up" and not d.open)
 		"pounce":
 			return flow.me.kind == "tux" and _chip(id)          # the big tomcat's is a slam
 		"claw", "bat", "yowl":

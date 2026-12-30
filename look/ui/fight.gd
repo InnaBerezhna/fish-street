@@ -745,10 +745,10 @@ class Hud extends Control:
 		end.danger = risk != ""
 
 	## Offers to drop a small fish, or takes the offer away with 0.
-	func set_bait(fish_left: int) -> void:
+	func set_bait(fish_left: int, lure := true, eat := false) -> void:
 		bait.visible = fish_left > 0
 		if fish_left > 0:
-			bait.set_prompt("bait", "drop a fish (%d)" % fish_left)
+			bait.set_prompt("bait", ("tap: drop a fish, hold: eat it (%d)" if lure and eat else ("hold: eat a fish (%d)" if eat else "drop a fish (%d)")) % fish_left)
 
 	## Slides the eyes across the top: call it when a fight starts, on AGAIN and on the pile-on.
 	func cut_in(who := "tux", hold := 0.35) -> void:

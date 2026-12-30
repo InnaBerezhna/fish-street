@@ -61,6 +61,28 @@ static func reach(parent: Node3D, radius := 6.0, into: MeshInstance3D = null) ->
 	return _put(f, parent, Look.TEAL, 1, into)
 
 
+## The tiles of a fight, `cells` {Vector2i(x, z): height}: teal where the cat in hand may end the turn, coral where a dog bites.
+## Each tile is a flat square with a gap round it, and a solid rim runs where the set ends. Teeth stand on the coral rim, so
+## the two can be told apart without the colour. The node stays at the world's origin.
+static func tiles(parent: Node3D, cells: Dictionary, safe: bool, into: MeshInstance3D = null) -> MeshInstance3D:
+	var f := Flat.new()
+	for t: Vector2i in cells:
+		f.height = cells[t]
+		var c := Vector2(t.x + 0.5, -t.y - 0.5)
+		f.colour = Color(1, 1, 1, 0.24 if safe else 0.36)
+		f.quad(c + Vector2(-0.45, -0.45), c + Vector2(0.45, -0.45), c + Vector2(0.45, 0.45), c + Vector2(-0.45, 0.45))
+		f.colour = Color.WHITE
+		for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			if cells.has(t + side) and absf(float(cells[t + side]) - f.height) < 0.6:
+				continue
+			var out := Vector2(side.x, -side.y)
+			var along := out.orthogonal() * 0.47
+			f.line(c + out * 0.46 - along, c + out * 0.46 + along, RIM)
+			if not safe:
+				f.tri(c + out * 0.46 - along * 0.45, c + out * 0.46 + along * 0.45, c + out * 0.2)
+	return _put(f, parent, Look.TEAL if safe else Look.CORAL, 1 if safe else 2, into)
+
+
 ## The ring under the active cat. Teal and whole while the spot is safe. Coral with teeth pointing in while
 ## ending the turn here would cost a heart. The player moves until the teeth are gone, or stays and pays.
 static func stand(parent: Node3D, safe := true, radius := 0.8, into: MeshInstance3D = null) -> MeshInstance3D:

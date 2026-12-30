@@ -33,6 +33,8 @@ var top := 0.0                    # the top of this fall, or where he stands
 var can_jump := true              # the fight takes the jump away once it is spent
 var leash := Vector3.INF          # in a fight: where the turn began, and
 var leash_r := 0.0                # how far from it he may walk
+var field := {}                   # in a fight: the tiles he may walk on, {Vector2i(x, z): height}
+var _kept := Vector3.ZERO         # where he last stood on one
 var _past := 0.0                  # how far a bounce or a throw carried him: he walks back from there and no further out
 
 var _run := Vector2.ZERO          # the speed the stick asked for, without the pull
@@ -164,12 +166,12 @@ func step(dt: float, want: Vector2, pressed: bool, held: bool, sneak_held: bool)
 		if vy < 0.0 and push > 0.3 and not carry and catches:
 			vy = _claw(want / push, vy)
 	var flat := _run
-	if not floored and vy < 0.0 and not carry:
+	if not floored and vy < 0.0:
 		flat += _pull(want, dt)
 	velocity = Vector3(flat.x, vy, flat.y)
 	var was_up := not is_on_floor()
 	move_and_slide()
-	if was_up and vy < 0.0 and not carry and _land_on_dog():
+	if was_up and vy < 0.0 and _land_on_dog():
 		pass
 	elif is_on_floor():
 		if was_up:
@@ -182,9 +184,10 @@ func step(dt: float, want: Vector2, pressed: bool, held: bool, sneak_held: bool)
 			touched.emit(top - position.y)
 		top = position.y
 		_launch = position.y
-		_hold_leash()
+		_hold_leash(was_up)
 	else:
 		top = maxf(top, position.y)
+		_hold_air()
 	look.feel.state = "sneak" if sneak else ""
 	look.feel.carry = carry
 	look.feel.feed(get_real_velocity(), is_on_floor())
@@ -250,9 +253,34 @@ func _on_cloth() -> bool:
 	return false
 
 
-## In a fight the ring stops walking. A bounce or a throw may carry him past it.
-func _hold_leash() -> void:
+## In a fight he jumps no further than his turn goes. Only a dog that throws him up may carry him past it.
+func _hold_air() -> void:
+	if field.is_empty() or leash == Vector3.INF or _thrown_by != null:
+		return
+	var out := Vector2(position.x - leash.x, position.z - leash.z)
+	if out.length() > leash_r + 0.5:
+		out = out.normalized() * (leash_r + 0.5)
+		position.x = leash.x + out.x
+		position.z = leash.z + out.y
+
+
+## In a fight the last tile stops walking, and he slides along it. A tile he got to by a real jump is his too.
+func _hold_leash(landed := false) -> void:
 	if leash == Vector3.INF:
+		return
+	if not field.is_empty():
+		var at := Vector2i(floori(position.x), floori(position.z))
+		if landed and not field.has(at):
+			field[at] = position.y
+		if field.has(at):
+			_kept = position
+		elif field.has(Vector2i(at.x, floori(_kept.z))):
+			position.z = _kept.z
+		elif field.has(Vector2i(floori(_kept.x), at.y)):
+			position.x = _kept.x
+		else:
+			position.x = _kept.x
+			position.z = _kept.z
 		return
 	var out := Vector2(position.x - leash.x, position.z - leash.z)
 	_past = clampf(out.length(), leash_r, maxf(_past, leash_r))

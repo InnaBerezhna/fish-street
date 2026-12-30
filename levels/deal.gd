@@ -69,7 +69,7 @@ const RULES := {
 	"near_home": 30.0,             # on day 1 a crow, a cracked strip and the live wire (or wet tin) lie this near home (the owner's playtest)
 	"fish": [12, 9, 6, 3],         # small fish in the town: the food runs out
 	"loose": 0.67,                 # share of the loose things that lie there, away from the leader
-	"milk": 2,
+	"milk": 4,             # [ASSUMPTION] every bowl of the town, one to a place: the owner could not find one when a heart was grey
 	"earshot": 8.0,                # a find is loud this far (the day note)
 	"watch_home": true,            # from the second day one of the day's dogs looks across the quick way home from the leader's post
 	"trap_reach": 6.0,             # the dog of the trap lies this near its fish

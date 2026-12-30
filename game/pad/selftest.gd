@@ -398,7 +398,7 @@ func _fight() -> void:
 	cat.look.feel.action = ""
 	var thing: Node3D = main.things.list[0]
 	var stood := cat.position
-	flow._ring.visible = false
+	flow._safe.visible = false
 	cat.leash = Vector3.INF
 	cat.put(thing.position + Vector3(0.8, 0, 0))
 	await _frames(3)
@@ -414,7 +414,7 @@ func _fight() -> void:
 	await _frames(3)
 	await _press("jump", true)
 	await _wait(0.2)
-	_ok(not flow.tux.jump, "%s jumps, and the jump is spent" % Style.button("pounce"))
+	_ok(not cat.is_on_floor() and flow.tux.jump, "%s jumps, and the Pounce is not spent on it" % Style.button("pounce"))
 	await _press("jump", false)
 	await _wait(1.0)
 	flow.tux.hearts = 9

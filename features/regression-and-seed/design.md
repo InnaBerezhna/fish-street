@@ -20,7 +20,7 @@ The owner's words: regression "is not a gimmick, it is a mechanic", the game mus
 5. There are no lives. The cat can die as often as the player needs.
 6. A death writes what Tux learned on the town, and the marks stay for the month: white dots for the round of every dog he met, coral diamonds for where the pack walks once the fish is taken, a red mark where he died, a mark on every bird, loose tile and live wire he met, and every weak point, shrug and trait he found.
 7. Every return adds one receipt to a strip along the edge of the screen. A receipt is one line that says what the death bought, for example "the hound at the well turns left".
-8. A return that bought nothing new is a blank receipt, and a blank costs: Tux wakes with one heart grey for that morning. This is fear. Two blanks in a row grey two hearts, and one heart always stays. Catnip clears fear.
+8. A return that bought nothing new is a blank receipt, and a blank costs: Tux wakes with one heart grey for that morning. This is fear. [ASSUMPTION] It never greys more than one, however many blanks came in a row: the owner stood before a leader with a single heart, and a death here teaches and takes no toll. Milk brings the grey heart back, and so does catnip.
 9. The player can choose to return by holding the "morning again" button. On screen Tux walks out to the nearest dogs and sits still. A death he chooses teaches nothing, so a chosen return is always a blank.
 10. The return screen shows one reading: the chance that this cat, as built today, gets out on the last day. It reads 90%, 50%, 25%, "less than 5%" or "less than 1%". It is worked out from the numbers the player can see, so a mark nobody has seen is not in it. Nothing is random once the seed is dealt, so the reading is a distance: how far Tux's numbers are from the nearest of the three ways. For the wall it is 9 minus his best bounce off cloth, in whole tiles. For the shutter it is 7 minus his Push. For the road it is the number of pieces still missing from the nearest set in the table of [the build](../build/design.md). There: 90%. One short: 50%. Two short: 25%. Three short: "less than 5%". Further: "less than 1%". On the last day nothing more can be gained, so anything short reads "less than 1%".
 
@@ -65,7 +65,7 @@ The owner's words: regression "is not a gimmick, it is a mechanic", the game mus
 - Tux dies on the first day after the old cat has shown him something: what was shown stays written on the town, the lit number included.
 - The player types a seed: the month is marked as a chosen seed on the end card.
 - The game is closed in the middle of a day: it resumes at the start of that morning with every mark kept. It counts as a chosen return, so the receipt is blank. Otherwise closing the game would do for free what a chosen return charges for. [ASSUMPTION]
-- A death on the last day: it is always a blank, because nothing is left to learn. The player feels the fear grow while "stay" waits on the screen.
+- A death on the last day: it is always a blank, because nothing is left to learn. One heart is grey while "stay" waits on the screen.
 - Tux dies after lying down at dusk: this cannot happen. The dusk frame takes no input and nothing hunts him there.
 
 ## Open questions
@@ -74,7 +74,7 @@ The owner's words: regression "is not a gimmick, it is a mechanic", the game mus
 - Tux can walk the old cat's round, see the print, die, and play the first morning again with all three steps and the mark still lit. The price is one death. Is the print too cheap that way?
 - Is a daily seed that everyone plays wanted?
 - The opening last day takes one minute from the second month on. Can it be skipped?
-- [ASSUMPTION] Two blanks in a row grey two hearts.
+- [ASSUMPTION] Blanks in a row still grey one heart and no more.
 
 ### Found while building, in the jam
 

@@ -34,7 +34,7 @@ The stage's day decides the kitten's age, the grey cat's seat and the old cat's 
 ## What the lead has to do
 - Feed the tomcat when `not cats.tom in cats.with_tux`, and check that the fish lies in front of him.
 - Before `frozen = false`, give a cat back `leash = Vector3.INF` and `can_jump = true`.
-- `game/fight/flow.gd` knows only "tux" and "tom": give "grey" her entries, or keep her out of `beside`.
+- `game/fight/flow.gd` knows "tux", "tom" and "grey": each cat in `beside` has a turn.
 - `game/cat/cat.gd`, for "grey": `jump_h = 4.0` (set from here now) and 8.2 tiles a second in the air, to carry 8.
 - Call `gates_moved()` when a gate opens: a gateway is off in every cat's graph while its gate is shut. The kitten's gate is in no graph.
 - On `sets_off(stop)` after the first stop, open the gate he tapped if Tux has not.

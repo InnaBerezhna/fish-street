@@ -14,6 +14,7 @@ const STAND := 1.0          # [ASSUMPTION] seconds of standing still that take a
 const STILL := 0.2          # slower than this is standing still, as the pack's quiet cat in main.gd
 const REACH := 0.6          # [ASSUMPTION] this near the middle of its tile, Tux is on a thing
 const BESIDE := 0.9         # [ASSUMPTION] how far from the leader's feet the big fish lies
+const CARRIES := 3           # [ASSUMPTION] small fish in his mouth at most. The owner: "having 20 fish is too much, there is no challenge left"
 const LEADER := "leader"
 const TUX := "tux"
 const GROUND := "ground"
@@ -24,6 +25,7 @@ signal fish_changed(small: int, big: bool)
 signal find_taken(find: Dictionary, where: Vector3)
 signal ham_eaten(ham: Dictionary, where: Vector3)
 signal milk_drunk
+signal refused(what: String)      # he stands on "milk" with every heart whole, or on a "fish" with his mouth full
 signal big_fish_taken
 signal won(place: Dictionary)
 
@@ -95,6 +97,13 @@ func start(town, stage: Dictionary, cat: CharacterBody3D, pack: Node3D, _dressed
 	fish_changed.emit(small_fish, has_big)
 
 
+## A small fish is eaten and not laid down.
+func eat() -> void:
+	small_fish -= 1
+	Sound.play("tongue_on_tin", _cat.position)
+	fish_changed.emit(small_fish, has_big)
+
+
 ## Spends one step. The day does it itself for a find.
 func spend(_why: String) -> bool:
 	if light == 0:
@@ -104,6 +113,8 @@ func spend(_why: String) -> bool:
 
 
 func offer_milk(hurt: bool) -> void:
+	for thing: Dictionary in _things:
+		thing.off = thing.off or (thing.what == "milk" and hurt and not _hurt)      # he may be standing on it
 	_hurt = hurt
 
 
@@ -122,11 +133,21 @@ func drop_bait() -> bool:
 
 ## In the air he keeps it.
 func put_down() -> void:
-	if not has_big or not _cat.is_on_floor():
-		return
+	if has_big and _cat.is_on_floor():
+		lay_down(_cat.position)
+
+
+## A fight begins: it falls from his mouth onto the ground there (fight rule 22: it is free).
+func lay_down(at: Vector3) -> void:
 	_cat.carry = false
-	_lay_big(_cat.position)
+	_lay_big(at)
 	fish_changed.emit(small_fish, false)
+
+
+## And after the fight he has it again, wherever he stands.
+func take_up() -> void:
+	if _holder == GROUND and _taken:
+		_take_big()
 
 
 ## Fight rule 24. [ASSUMPTION] the leader drops the big fish and no small one.
@@ -222,7 +243,10 @@ func _take(thing: Dictionary) -> bool:
 	match thing.what:
 		"milk":
 			if not _hurt:
-				return false
+				return _refuse(thing)
+		"fish":
+			if small_fish >= CARRIES:
+				return _refuse(thing)
 		"find":
 			if _still < STAND or light == 0:
 				return false
@@ -251,6 +275,13 @@ func _take(thing: Dictionary) -> bool:
 			spend("ham")                     # story: "taking a find that makes you stronger" moves the sun
 			ham_eaten.emit(thing.find, thing.at)
 	return true
+
+
+## It stays where it is, and says so once each time he steps on it.
+func _refuse(thing: Dictionary) -> bool:
+	thing.off = false
+	refused.emit(thing.what)
+	return false
 
 
 ## Where the next ham hangs, or null.

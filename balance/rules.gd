@@ -24,7 +24,7 @@ static func notes() -> Dictionary:
 		"near_leader": [1, 1, 2],         # [A] street dogs that stand within 7 tiles of the leader
 		"perch_cap": [2, 4, 5],           # the highest top near each day's leader (dogs note, rule 16)
 		"hearts": 3, "gift_heart": 1,
-		"milk": 2,                        # in the town, each gives a heart back
+		"milk": 4,                        # [A] in the town, each gives a heart back
 		"wet_chance": 0.3,                # [A] a day is wet
 		"scared_chance": 0.1,             # [A] the grey cat was scared off her perch that evening
 		"day_max_tries": 9,               # [A] mornings a bot gives one day before it gives the month up

@@ -50,10 +50,10 @@ func _receipts(month: Node) -> void:
 	month.morning(knows)
 	learned["hound"]["claw"] = "shrug"
 	_is(month.died(_how(knows, "chosen")), "", "a chosen return is a blank, whatever was learned")
-	_ok(month.grey() == 2, "two blanks in a row grey two")
+	_ok(month.grey() == 1, "two blanks in a row grey no more than one")
 	month.morning(knows)
 	_is(month.died(_how(knows, "sea")), "", "the sea with nothing new is a blank")
-	_ok(month.grey() == 2 and month.grey(5) == 3, "a third blank still leaves one heart")
+	_ok(month.grey() == 1, "and a third neither")
 	month.morning(knows)
 	learned["whippet"] = {"claw": "shrug"}
 	_is(month.died(_how(knows)), "the whippet shrugs Claw", "a shrug is written")

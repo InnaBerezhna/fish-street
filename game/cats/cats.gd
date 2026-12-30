@@ -803,6 +803,12 @@ func _walk(body: CharacterBody3D, route: Array, slow: bool) -> bool:
 	return true
 
 
+## What a cat can walk, climb and jump by itself, as a graph of tiles: the big tomcat keeps to the ground.
+func steps(kind: String) -> AStar3D:
+	_wait_for_graphs()
+	return _ground if kind == "tom" else _hops
+
+
 func _path(hopping: bool, from: Vector3, to: Vector3) -> Array:
 	_wait_for_graphs()
 	var graph := _hops if hopping else _ground

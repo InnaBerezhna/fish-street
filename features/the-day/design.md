@@ -58,7 +58,7 @@ The trip for the fish was played in a grey-box street. The three steps of light 
 
 ### Small things
 
-20. A small fish is score and bait, and it is what the big tomcat's act needs. Milk gives one heart back and waits until it is needed. Catnip adds 3 to Tux's number for 12 seconds.
+20. A small fish is score and bait, and it is what the big tomcat's act needs. Milk gives one heart back, a grey one too, and waits until it is needed. [ASSUMPTION] A small fish held in the button is eaten and gives one heart back, but not a grey one; Tux carries three at most. Catnip adds 3 to Tux's number for 12 seconds.
 
 ### Roof hazards
 
@@ -81,7 +81,7 @@ The trip for the fish was played in a grey-box street. The three steps of light 
 | Leader's number on day 1, 2, 3 | 12, 15, 18 | | |
 | Pack on day 1, 2, 3 | 3, 4, 5 | dogs | Is the way home tense and still fair? |
 | The old cat's stops | 3 | | |
-| Milk in the town | 2 | | |
+| Milk in the town | 4, one to a place | | |
 | Catnip | 1 place a day, 12 | seconds | |
 | Lookouts | 5 | | Standing still on one for 1 second shows every dog's round within 25 tiles. |
 

@@ -65,6 +65,12 @@ const WHILE := {"alone": "IT COUNTS WHILE NO CAT WALKS WITH YOU", "pack": "IT CO
 const GATE_OPENS := "THIS GATE NEEDS %d AND YOU HAVE %d · WALK INTO IT, OR PAW IT: Y OR K"
 const GET_HOME := "STAND STILL ON THE BED TO WIN THE DAY · THE PACK IS AFTER THE FISH"
 const WAY_OUT := {"road": "ROAD: FLATTEN THE LAST LEADER, ITS NUMBER IS %d", "wall": "SEA WALL: BOUNCE UP FROM ITS AWNING, %d TILES HIGH", "shutter": "SHUTTER: IT NEEDS A PUSH OF %d, YOU HAVE %d"}
+const FULL := "EVERY HEART IS WHOLE: IT CAN WAIT"
+const GREY := "ONLY MILK BRINGS BACK A GREY HEART"
+const MOUTHFUL := "%d SMALL FISH IS ALL HE CAN CARRY"
+const KEEPS := "WHAT WON THE DAY IS YOURS: HIT %d · LEAP %d · PUSH %d"
+const HUNGRY := "HUNGRY AGAIN, THE HAMS COUNT NO MORE: HIT %d · LEAP %d · PUSH %d"
+const HOLD := 0.35        # [ASSUMPTION] seconds the bait button is held to eat a small fish; a shorter press lays it down
 const FILM: Dictionary = preload("res://cutscene/demo/stage.gd").MARKS
 const AT_GATE := "WALK INTO THE GATE BESIDE THE OLD CAT · FOLLOW THE ARROW"      # [ASSUMPTION] the words, and the next two
 const SHOWS := "BESIDE THE OLD CAT TO HIS NEXT STOP: HE SHOWS YOU THE PACK, FOR ONE SUN"
@@ -93,6 +99,7 @@ var opening := false              # the last day, played once before the month: 
 var clock := 0.0                  # seconds of the opening
 var hunted := false               # the opening's pack is out for him
 var _bit_at := -INF
+var _holds := -1.0                 # how long the bait button has been down, or -1
 var _leaned := 0.0                # seconds he has walked into a shut gate
 var watch: Node3D                 # the camera looks at this and not at Tux: the kitten, when the opening is over
 var ways: Node3D                  # the three ways out and their numbers
@@ -343,14 +350,14 @@ func day(stage_index: int) -> void:
 		goal.say(_grown("push"))
 		_goal())
 	today.milk_drunk.connect(func() -> void:
-		flow.tux.hearts += 1
-		_hearts())
+		_heal())
 	today.fish_changed.connect(func(small: int, big: bool) -> void:
 		street.fish.set_fish(small, big)
 		if small > 0:                                  # the first playtest of the day: nothing said what a fish is for
 			street.set_hint("bait", "Lay a small fish close to a dog, or where it looks: it leaves its post to eat"))
 	today.fish_changed.connect(func(_small: int, _big: bool) -> void: _goal.call_deferred())
 	today.fish_changed.connect(func(_small: int, big: bool) -> void: pack.carried = big)       # the pack follows the fish
+	today.refused.connect(func(what: String) -> void: goal.say(FULL if what == "milk" else MOUTHFUL % today.CARRIES))
 	today.big_fish_taken.connect(func() -> void:
 		var had: int = pack.dogs.size()
 		pack.fish_taken()
@@ -460,7 +467,7 @@ func morning() -> void:
 	if last():
 		Music.set_state("last_day", true)
 	flow.morning()
-	flow.tux.hearts = bonds.hearts() - memory.grey(bonds.hearts())         # fear: a death that bought nothing greys a heart for this morning
+	flow.tux.hearts = bonds.hearts() - memory.grey()         # fear: a death that bought nothing greys a heart for this morning
 	_numbers()
 	memory.morning(knows())
 	_hearts()
@@ -471,13 +478,39 @@ func morning() -> void:
 	hints.start(self)                              # it says the first-time lines below itself, and marks them as said
 	if index == 1:
 		goal.say(KEEP_UP)
+	elif again == 0 and not opening:               # the owner: "why my 4 from previous round did not save?"
+		goal.say((HUNGRY if last() and build.hams > 0 else KEEPS) % [flow.tux.hit, int(cat.leap), 2 + flow.push_more])
 	if index == 1 and not opening:                 # the first playtest of the day: the goal was never said
 		street.set_hint("pounce", "Drop on a dog from above. Take the leader's big fish to a cat before dusk")
 
 
 func _hearts() -> void:
-	street.hearts.set_hearts(flow.tux.hearts, bonds.hearts(), memory.grey(bonds.hearts()))
-	today.offer_milk(flow.tux.hearts < bonds.hearts() - memory.grey(bonds.hearts()))
+	street.hearts.set_hearts(flow.tux.hearts, bonds.hearts(), memory.grey())
+	today.offer_milk(flow.tux.hearts < bonds.hearts())
+
+
+## Milk: a heart back, and the grey one is whole again (the owner: "I need to drink milk indeed to ungrey them").
+func _heal() -> void:
+	memory.calm()
+	flow.tux.hearts = mini(flow.tux.hearts + 1, bonds.hearts())
+	_hearts()
+
+
+func can_eat() -> bool:
+	return today.small_fish > 0 and flow.tux.hearts < bonds.hearts() - memory.grey()
+
+
+## [ASSUMPTION] The bait button held: he eats the small fish himself, and has a heart back. A grey one takes milk. In a fight it is his paw move.
+func _eat() -> void:
+	if not can_eat():
+		if today.small_fish > 0:
+			goal.say(GREY if memory.grey() > 0 else FULL)
+		return
+	if flow.fight != null and not flow.eats():
+		return
+	today.eat()
+	flow.tux.hearts += 1
+	_hearts()
 
 
 func _light(left: int) -> void:
@@ -835,6 +868,11 @@ func _died(by: String) -> void:
 
 
 func _process(dt: float) -> void:
+	if _holds >= 0.0:
+		_holds += dt
+		if _holds >= HOLD:
+			_holds = -1.0
+			_eat()
 	if not hinted.has("bat") and not last():           # the first playtest of the day: a gate's number explained nothing
 		for gate: Dictionary in stage.gates:
 			if not gate.open and Vector2(gate.x - cat.position.x, gate.z - cat.position.z).length() < 5.0:
@@ -885,6 +923,12 @@ func _unhandled_input(e: InputEvent) -> void:
 		street.hint_done("bait")
 		if today.has_big:
 			today.put_down()                           # fight rule 22: it costs nothing. [ASSUMPTION] the bait button lays it down: no note names a button
+		else:
+			_holds = 0.0
+	if e.is_action_released("bait") and _holds >= 0.0:
+		_holds = -1.0
+		if not cat.control or flow.busy:
+			pass
 		elif flow.fight != null:
 			flow.bait()
 		elif today.drop_bait() and not opening and cats.with_tux.is_empty() and cats.tom.position.distance_to(cat.position) <= 2.0:

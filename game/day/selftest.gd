@@ -60,6 +60,7 @@ func _run() -> void:
 	await _small()
 	await _finds()
 	await _bait()
+	await _full()
 	await _leader()
 	await _eating()
 	await _beds()
@@ -222,6 +223,21 @@ func _beds() -> void:
 	_ok(_count("won") == 0, "he has to stand there for a second")
 	await _wait(2.5)
 	_ok(_count("won") == 1 and _first("won")[1].tag == "tomcat", "with the fish the day is won, once, at the tomcat's place")
+
+
+## The owner: "having 20 fish is too much".
+func _full() -> void:
+	await _fresh()
+	var said: Array = []
+	day.refused.connect(func(what: String) -> void: said.append(what))
+	day.small_fish = day.CARRIES
+	var lying := _lying("fish")
+	await _put(Day._middle(stage.fish[0]), 1.0)
+	_ok(day.small_fish == day.CARRIES and _lying("fish") == lying and said == ["fish"], "with %d small fish the next one stays, and he is told once: %s" % [day.CARRIES, said])
+	await _put(Day._middle(stage.milk[0]), 1.0)
+	_ok(said == ["fish", "milk"], "milk at full hearts says why it stays: %s" % [said])
+	day.eat()
+	_ok(day.small_fish == day.CARRIES - 1, "a small fish he eats is gone")
 
 
 func _again() -> void:

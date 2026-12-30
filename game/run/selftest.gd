@@ -196,6 +196,7 @@ func _run() -> void:
 
 	_part("6 the big fish")
 	await _end_fight()
+	flow.facts[leader].open = true                     # off its guard, as after a bite he jumped clear of
 	cat.put(leader.position + Vector3.UP * (leader.n + 1.0))      # no perch in the town is this high: a real fall, not a player's
 	await _wait(1.0)
 	_ok(leader.down == "flat", "a fall of his number flattens the leader: %s %d" % [leader.down, flow.facts[leader].n])
@@ -228,14 +229,34 @@ func _run() -> void:
 	_ok(named == ["THE OLD CAT", "THE BIG TOMCAT", "THE GREY CAT"].map(func(who: String) -> String: return main.TONIGHT % who), "and the line names the cat he is nearest to: %s" % [named])
 
 	_part("8 a death on the way")
+	today.small_fish = 2
+	flow.tux.hearts = 2
+	main._hearts()
+	await _wait(0.6)
+	today.put_down()
+	_send("bait", true)
+	await _wait(0.5)
+	_send("bait", false)
+	await _wait(0.1)
+	_ok(flow.tux.hearts == 3 and today.small_fish == 1 and main.pack.baits.is_empty(), "the bait button held: he eats a small fish and has a heart back: %d hearts, %d fish" % [flow.tux.hearts, today.small_fish])
+	today.take_up()
 	if not fresh.is_empty():
+		var prey: Node3D = fresh[-1]                   # the owner: "the end hounds are invincible, I can't jump on them"
+		prey.frozen = true
+		var had: int = flow.facts[prey].n
+		cat.put(prey.position + Vector3.UP * 1.6)
+		await _wait(0.8)
+		_ok(flow.facts[prey].n < had, "with the big fish in his mouth he lands on a dog of the pack: %d of %d left" % [flow.facts[prey].n, had])
+		_ok(flow.fight == null or (not cat.carry and today._big != null), "and the fish falls from his mouth as the fight begins")
+		flow._close("left")
+		await _wait(0.2)
+		_ok(cat.carry and today.has_big, "after the fight he has it again")
 		var hearts: int = flow.tux.hearts
 		await _bitten_by(fresh[0])
 		_ok(flow.tux.hearts < hearts, "a dog of the pack bites him")
 		_ok(flow.fight != null, "and its bite starts a fight")
 		if flow.fight != null:
-			await _press("bait")
-			_ok(not cat.carry, "in a fight the button puts the big fish down")
+			_ok(not cat.carry and today._big != null, "and the big fish lies on the ground")
 	var line_count: int = main.memory.receipts.size()
 	for turn in 40:
 		if main.memory.receipts.size() > line_count:
@@ -255,7 +276,7 @@ func _run() -> void:
 	var rounds: int = main.written.get_child_count() - crosses - main.stage.pack.size()
 	_ok(crosses == 1 and main.written.get_child(0).position.distance_to(home) > 3.0 and main.pack_seen and rounds >= 1,
 		"the death is written on the town: a cross where he died, %d rounds of dogs he watched, and the pack's %d" % [rounds, main.stage.pack.size()])
-	_ok(flow.tux.hearts == 3 - main.memory.grey(3) and flow.fight == null, "with %d hearts, %d grey" % [flow.tux.hearts, main.memory.grey(3)])
+	_ok(flow.tux.hearts == 3 - main.memory.grey() and flow.fight == null, "with %d hearts, %d grey" % [flow.tux.hearts, main.memory.grey()])
 	_ok(today.light == 3 and not cat.carry and today.small_fish == 0, "the light is back and he carries nothing")
 	_ok(_lying("fish").size() == main.stage.fish.size() and _lying("find").size() == 3, "the day's things lie where they lay")
 	_ok(cats.tom.position.distance_to(wall) < 1.0 and main.beside.is_empty(), "the big tomcat is on his wall again")
@@ -331,6 +352,7 @@ func _run() -> void:
 	cat.put(_nearest("fish", home).at)
 	await _wait(0.4)
 	_ok(today.small_fish == 0 and today.light == 3, "nothing can be gained")
+	flow.facts[leader].open = true                     # off its guard, as after a bite he jumped clear of
 	cat.put(leader.position + Vector3.UP * (leader.n + 1.0))      # as on day 1: no perch is this high
 	await _month_over("road")
 
@@ -419,7 +441,7 @@ func _lie_down(tag: String, next: int) -> void:
 func _new_day(index: int, nodes: int) -> void:
 	_ok(cat.position.distance_to(main.wakes()) < 1.0 and cat.control and not cat.carry and cat.is_physics_processing(), "Tux wakes where the night left him and can move: %s" % cat.position)
 	_ok(index == 4 or cat.position.distance_to(home) > 10.0, "and that is not where the first day began")
-	_ok(flow.tux.hearts == main.bonds.hearts() and main.memory.grey(3) == 0, "with every heart and no fear: %d" % flow.tux.hearts)
+	_ok(flow.tux.hearts == main.bonds.hearts() and main.memory.grey() == 0, "with every heart and no fear: %d" % flow.tux.hearts)
 	_ok(today.light == 3 and today.small_fish == 0 and not today.has_big, "three steps of light, no fish in hand")
 	_ok(today.is_physics_processing() == (index < 4), "the day runs on days 1 to 3 only")
 	_ok(main.days_left == 40 - 10 * index, "days left: %d" % main.days_left)

@@ -80,12 +80,13 @@ func died(how: Dictionary) -> String:
 	return line
 
 
-## Hearts that are grey this morning. One always stays.
-func grey(total := 3) -> int:
-	return clampi(_blanks, 0, total - 1)
+## Hearts that are grey this morning: one after a blank and never more. The owner stood before a leader with one heart left:
+## "the death must be a learning, not a toll".
+func grey() -> int:
+	return mini(_blanks, 1)
 
 
-## Fear is gone: catnip, or a day that was won.
+## Fear is gone: milk, catnip, or a day that was won.
 func calm() -> void:
 	_blanks = 0
 

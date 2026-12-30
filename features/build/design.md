@@ -37,7 +37,7 @@ The scar, the finds, their marks and the mark of the month come from the origina
 9. Tux keeps three finds. Finds of one mark are worth more together: one adds 1 to its number, two add 4, and three add 7.
 10. Taking a find costs a step of the day's light, and it is loud: the dogs come to that spot (see [the day](../the-day/design.md)).
 11. With three finds kept, taking another means dropping one, and a dropped find is gone.
-12. About one find in three is conditional. It wears a small sign and counts only while its condition holds, for example only while no other cat fights beside Tux, or only on a wet day. On some seeds a conditional find is worth nothing.
+12. About one find in three is conditional. It wears a small sign and counts only while its condition holds, for example only while no other cat fights beside Tux, or only on a wet day. On some seeds a conditional find is worth nothing. [ASSUMPTION] A find he won a day with counts from then on without its condition: the owner wants the power that won the day to come along.
 13. Catnip is one use. It adds 3 to Tux's number for 12 seconds in the street or for two turns in a fight, and it clears fear.
 
 ### What the kitten learns

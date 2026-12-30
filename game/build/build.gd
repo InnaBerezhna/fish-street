@@ -78,8 +78,10 @@ func died() -> void:
 	catnip(0)
 
 
-## The fish is home: the finds of this day are his for the month.
+## The fish is home: the finds of this day are his for the month. [ASSUMPTION] And a find that he won a day with needs no condition
+## any more. The owner: "add the powerup that is brought up from level to level if I beat the day with it".
 func day_won() -> void:
+	finds = finds.map(func(f: Dictionary) -> Dictionary: return f.merged({"cond": ""}, true))
 	_morning = finds.duplicate()
 	catnip(0)
 
