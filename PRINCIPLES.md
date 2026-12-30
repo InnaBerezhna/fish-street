@@ -36,11 +36,11 @@ It settles: a cut-scene beat that reads better but is not in `story.md` is left 
 
 ## 5. One whole small game, even over more of the design
 
-Each ship in `JAM.md` plays from start to end before the next one begins. The game stays as small as Balatro: one town, one month, five cats, a handful of rules.
+The game plays from start to end after every change. It stays as small as Balatro: one town, one month, five cats, a handful of rules.
 
-Why: the jam is four hours long and must end with a ready game. Half of a month is not a game, and one whole day is.
+Why: half of a month is not a game. A small game that is whole and finished beats a big one with holes.
 
-It settles: at 2:45 with Ship 1 not tagged, the block planned for day two is spent on Ship 1. When a block runs late, the next thing on the cut list in `JAM.md` is given up, with the owner's yes, and the ship stays whole.
+It settles: a new feature waits until the month plays from the title to an ending without a break. When something has to go, the next thing on the cut list goes, with the owner's yes.
 
 ## 6. A few things finished to a luxury standard, even over many rough ones
 

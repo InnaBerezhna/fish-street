@@ -1,5 +1,7 @@
 # The jam plan
 
+The jam is over. This file is history and is not kept up to date: the rules that still apply are in `PLAN.md` and `AGENTS.md`.
+
 How to get from this repository to a finished game in the time of the jam, with two people on two machines. The owner fills the blanks, and everyone logs cuts at the bottom.
 
 The aim, in the owner's words: "the game jam must result in a ready game". So the plan is built from three versions of done. Each one is a whole game, and each later one is the same game with more of the design in it. Work never starts on the next one before the one before is playable from start to end.

@@ -10,35 +10,41 @@ An older kid or an adult who wants a few deep mechanics to come back to. The gam
 
 ## Problem
 
-The kits are ready and there is no game yet. Two people on two machines have four hours, on 30 December 2026, to finish one.
+The jam of 30 December 2026 is over. It left a game in `game/`, and no note in `playtests/` tells of a month played from the title to an ending. Two people on two machines now build the full game from it.
 
 ## Job
 
 1. When I play, I want to drop on dogs from the roofs and give each dusk to one cat, so that I get the kitten out of town and want to try the next seed.
-2. When the jam starts, we want one whole day of the game playable from start to end before anything else, so that the four hours end with a ready game.
+2. When we change the game, we want the month to play from the title to an ending before any new feature goes in, so that there is always a whole game.
 
 ## Success
 
-- At 3:45 into the jam the newest commit that plays from a cold start is tagged `jam-final`.
 - A first-time player moves within 10 seconds, flattens a terrier within one minute and wins a fight within five minutes, with a controller alone.
-- A person who has never seen the game starts it, plays it to an ending without help, and can start it again.
+- A person who has never seen the game starts it, plays a whole month to an ending without help, can say who they lost and why, and can start it again.
 - [ASSUMPTION] Until someone new plays, both builders' playtest notes stand in for that person, and the line above stays marked unverified.
 
-## First version
+## The full game
 
-Ship 1 is one whole day. `JAM.md` has the clock and the order of building.
+The product is one whole month, played from the title to an ending. `AGENTS.md` says under "Done means" when it is done.
 
 1. The game opens on the last day at noon, on the laundromat roof, with the kitten following. Within about a minute the dogs kill Tux, and the player chooses how.
 2. The cut-scene "A month back" runs the same town backwards to the same roof a month earlier. Tux wakes with a scar from that death.
-3. The player crosses the lower town over roofs, ledges and lanes. A drop from high enough flattens a dog and nothing stops. A lesser hit freezes the street, and the cats and dogs take turns where they stand.
-4. The day has three steps of light. The player spends them on a find, on a cat's act or on the old cat's round, then takes the big fish from the leader, gets past the pack and carries the fish to a sleeping place.
+3. The player crosses the town over roofs, ledges and lanes. A drop from high enough flattens a dog and nothing stops. A lesser hit freezes the street, and the cats and dogs take turns where they stand.
+4. Three days are played, ten days apart. Each has three steps of light. The player spends them on a find, on a cat's act or, on the first day, on the old cat's round, then takes the big fish from the leader, gets past the pack and carries the fish to a sleeping place.
 5. A death returns Tux to that morning and writes a receipt.
-6. The dusk frame shows who got the fish. The end card shows the dusk picture and the receipt strip, and a restart deals a fresh opening and first day.
+6. Each day ends at dusk with one cat, and a cut-scene shows the ten days beside that cat. Three dusks cannot keep every cat.
+7. On the last day Tux gets out with the kitten by the road, the sea wall or the shutter, and each way leaves somebody behind. Or he stays, and the kitten goes with what it has learned.
+8. The end card shows who walked out and the receipt strip, and one prompt deals a new month.
+
+### The order of building
+
+1. The month plays from the title to an ending without a break. This comes first, and it stays true after every change.
+2. Then new features, one at a time, each the smallest next slice of the design. The milestones M3 and M4 in `design.md` say what the month and its end hold.
+3. When something has to go, the next thing on the cut list in `PLAN.md` goes, with the owner's yes.
 
 ### All of this is in it
 
 - Build Fish Street, a small game about a cat in an empty seaside town.
-- Finish a ready game in four hours on 30 December 2026.
 - Use two people on two machines.
 - Machine A does the deep work with Claude Code.
 - Machine B uses a smaller local model, tunes level data and plays every build.
@@ -75,8 +81,8 @@ Ship 1 is one whole day. `JAM.md` has the clock and the order of building.
 - Work on main in frequent small commits. Run git pull --rebase before every push.
 - Give each folder one owner machine. Only that machine edits it.
 - Scan every Godot log for SCRIPT ERROR, ERROR and Parse Error regardless of exit code.
-- Use JAM.md preloads for kit names, not class_name. Sound and Music are autoloads.
-- Build Ship 1 first as a complete day with an ending and restart.
+- Use PLAN.md preloads for kit names, not class_name. Sound and Music are autoloads.
+- Make the month play from the title to an ending without a break before adding a new feature.
 - Protect the hit, weak point, on its back, again, morning return and written receipt from cuts.
 - Protect the three single-cat dusks, between-day scenes, three routes and stay from cuts.
 - Leave the existing design.md exactly as it is.
@@ -95,32 +101,26 @@ Ship 1 is one whole day. `JAM.md` has the clock and the order of building.
 - Use balance model findings to choose first playtest numbers.
 - Write movement fresh from the movement note.
 - Build dog sight, hearing, patrol rounds and pack behaviour.
-- Ship 1 includes Tux and the big tomcat against terrier, hound and leader.
-- Give Ship 1 three steps of light, one find, the old cat's round and the big tomcat's act.
+- Fight as Tux, the big tomcat and the grey cat against terriers, hounds, whippets, bulldogs and leaders.
 - Take the big fish from the leader, evade the pack and carry it to a sleeping place.
 - Include title, dusk frame, end card and restart.
-- Give Ship 1 small and medium feedback tiers.
-- Follow JAM.md's clock. Build the toy and one check command in hour one.
+- Give feedback in small, medium and large tiers.
 - Both people play a fight. Build nothing else until both find it fun.
-- Make the lower-town day winnable and losable in hour two while B tunes dogs, finds and hazards.
-- From 2:00 to 2:45 finish Ship 1, including one-line sound hooks where possible, then only fixes.
-- Play Ship 1 end to end on both machines, twice cold on B, and tag ship-1.
-- Freeze features at 3:12. Fix only crashes, dead ends and unfair deaths. No renaming or restructuring.
-- Tag the jam's result jam-final at 3:45. Keep ship-final for a finished Ship 3.
+- Make every day winnable and losable while B tunes dogs, finds and hazards.
+- Play the whole month end to end on both machines, twice cold on B, before tagging ship-final.
 - Keep main cold-startable after each commit. Fix a broken start first.
-- At block end check, cold-play from title, fix blockers, sync notes, commit, push and tag completed ships.
-- When late, ask before cutting in JAM.md order and log each cut and why.
+- At the end of a work session check, cold-play from title, fix blockers, sync notes, commit and push.
+- Ask before cutting, cut in PLAN.md order, and log each cut and why there.
 - Cut rank 3 then rank 2 beats first. Keep every rank 1 beat.
 - Show escape chance on return unless cut. Keep receipts.
-- A proposes the layout and records real ownership folders in JAM.md before code.
+- A records each new folder and its owner in PLAN.md before code.
 - A owns game code, scenes, interface, look and sound playback.
 - B owns level data, data tables, playtest notes and music files.
 - Stop on a conflict outside your ownership and tell the file owner.
 - Put one command in README.md to run every headless test and fail on errors.
 - Run the check before every push. Fix a broken check first.
-- Tag the ships ship-1, ship-2 and ship-final.
-- Work in 20 to 30 minute beats. A builds and pushes one slice at a time.
-- B pulls and plays for five to ten minutes per beat and writes one new playtests/ file per session.
+- A builds and pushes one slice at a time.
+- B pulls and plays every build and writes one new playtests/ file per session.
 - Record build, seed, minutes, input, attempts, confusing deaths, bad and great moments, one number change and replay interest.
 - A pulls, reads the newest note first, ranks harms, fixes the top two and explains deferrals.
 - Only the two people judge feel, sound and fun.
@@ -134,7 +134,7 @@ Ship 1 is one whole day. `JAM.md` has the clock and the order of building.
 - Keep delegated tasks under half an hour with named stops and reports under 200 words covering tests, gaps and guesses.
 - Main session checks and plays delegated work before merging.
 - Review B and agent changes against notes, regressions and play. Give one-line approval or up to three file-specific fixes.
-- Start by reading README.md, JAM.md, design.md, story.md and the movement, fight, dogs and cats notes.
+- Start by reading README.md, PLAN.md, design.md, story.md and the movement, fight, dogs and cats notes.
 - Before code give a ten-line plan and playable result.
 - Take numbers from feature notes. Stop and ask on gaps or conflicts.
 - Before pushing, play the change through Godot MCP and inspect a screenshot.
@@ -143,14 +143,14 @@ Ship 1 is one whole day. `JAM.md` has the clock and the order of building.
 - Give B's local model one file, one goal and one check. Stop after two failed tries and report in three lines.
 - Place dogs so the first fight can be won from a box and the second needs a weak point.
 - Give one short hint per first encounter.
-- Verify Godot 4.8 opens the project and both clones can push before hour one.
+- Verify Godot 4.8 opens the project and both clones can push.
 - Plug in a controller on the play machine.
 - Run gallery, showroom and town walk on both machines before starting.
 - If an external build is wanted, verify export templates and launch a trial export.
 - Use the eight existing loops. Start the local music tool only for a wanted new tune.
-- Set or deliberately leave open jam start, delivery format and unresolved decisions.
+- Set or deliberately leave open the delivery format and unresolved decisions.
 - Use Jolt physics.
-- Judge the unplayed kits by eye, ear and hand in hour one.
+- Judge the kits by eye, ear and hand.
 - Make an unseen fish return cost at least a third more than the quick route.
 - Check the open square's long dog-ground run and easy Fish Market perches.
 - Test skilled-player death frequency and how cat routes differ across seeds.
@@ -209,7 +209,6 @@ Ship 1 is one whole day. `JAM.md` has the clock and the order of building.
 - Make young Tux the only adult still meowing and use the shared white paw as a family detail.
 - Have the kitten follow, cry when left behind and be ignored by dogs unless in their way.
 - Let deliberate death undo today at the cost of a blank receipt and one greyed heart.
-- Create the actual game scene in the existing project during the jam.
 - Keep game logic outside the kits.
 - Use look/ for everything on screen.
 - Let body motion drive running, jumping and landing.
@@ -217,9 +216,7 @@ Ship 1 is one whole day. `JAM.md` has the clock and the order of building.
 - Load the four places and hill wall from the existing town loader.
 - Use the showroom to verify the kits work together.
 - Use look/ui/cutscene.gd only outside director-run screens.
-- Have the owner fill jam blanks and everyone record cuts at the bottom.
-- If Ship 1 remains untagged, spend the day-two block finishing it.
-- During the last two blocks B reports only ending blockers.
+- Have the owner fill the blanks in design.md and everyone record cuts in PLAN.md.
 - Choose the smallest next slice and explain why when none is named.
 - Keep fight rules testable as plain code without a screen.
 - Review the assigned folder's changes since the given commit or tag.
@@ -246,55 +243,16 @@ Ship 1 is one whole day. `JAM.md` has the clock and the order of building.
 - Swing a pushed gate shut behind the cats to block pursuit.
 - Leave receipts blank whenever death teaches nothing.
 
-## Screens
-
-- **The street**: the town seen from a raised camera with the sea behind the viewer. On the town itself: the number above each dog, Tux's hearts, the steps of light and the receipt strip. Main action: jump, then drop on a dog. The game opens here, on the roof, with the kitten already following.
-- **The fight**: the same street, frozen, with no separate battle screen. Four chips for Pounce, Claw, Bat and Yowl, and each dog's number, weak point and next move. Main action: choose a move.
-- **The cut-scene**: the game's own cats and camera in the game's own town, with bars, spoken lines and the days-left words. Main action: watch, tap to pause, hold to skip.
-- **The morning-again card**: the new receipt, the chance reading and "again". Main action: start the morning again.
-- **The dusk frame**: the whole town at dusk, and only the chosen cat purrs. It takes no input. It shows after Tux lies down with the fish at one cat's sleeping place.
-- **The end card**: the dusk picture, the receipt strip and one prompt to start again.
-- **The title**: the game's name and one prompt to start, drawn for the controller or the keyboard, whichever is in use.
-- **Pause**: the three feel switches for shake, flashing and camera motion, the volume and the controls.
-
-[ASSUMPTION] The moment people remember: the first drop from a roof that flattens a dog while the game keeps running.
-
-## Not now
-
-Out of this version. A line that says no or never is a rule and holds as it stands.
-
-- Do not remake kit parts or bring in prototype code.
-- No separate battle screen.
-- No low-fidelity shapes.
-- No halftone dots in shade or shadows.
-- No one-button helpers.
-- Borrow mechanics only. Copy no existing game, names, characters, art, levels, words or interface shapes.
-- No downloads or installs without owner approval, including add-ons, fonts and export templates.
-- Keep names, ages, email addresses and machine paths out of the repo. Use machine A and machine B.
-- Do not write DESIGN.md.
-- Do not use video files as cut-scenes.
-- Do not grow the showroom into the game.
-- Ship no picture files or AI target pictures. The look is made in code.
-- No life limit or unreadable danger.
-- No narrator in play. Make every cut-scene readable without one.
-- No voice acting.
-
-## Later
-
-Direction, not a task list.
+### The month, the nights and the end
 
 - Tell the story between days through cut-scenes.
-- Start Ship 2 only after tagging Ship 1 with time left.
-- Finish with Ship 3 after the month. Each ship is a whole game.
 - Turn scripts 02 to 06 into scene data and add the missing director actions from cutscene/README.md.
-- Ship 2 adds three days ten days apart, three dusks, nights and their gifts, then the last day.
-- Add all five cats, the rest of town, finds, three numbers and kitten lessons in Ship 2.
-- End stay on its card alone until Ship 3.
-- Ship 3 adds full sound and music, one call per event judged by ear.
-- Add large feedback, final visual polish and tuning from play.
-- Add the month's mark and leader traits.
-- Play The day without you after stay in Ship 3.
-- At 2:45 to 3:12 try day two, one dusk and night only after ship-1. Remove the slice if it breaks the ending.
+- Play three days ten days apart, three dusks, nights and their gifts, then the last day.
+- Include all five cats, the whole town, finds, three numbers and kitten lessons.
+- Include full sound and music, one call per event judged by ear.
+- Finish with visual polish to the bar and tuning from play.
+- Include the month's mark and leader traits.
+- Play The day without you after stay.
 - Use conditional finds unless cut, then always count finds.
 - Keep Under cover and Never alone when cutting leader traits.
 - Include live wire and wet roof unless cut.
@@ -350,13 +308,48 @@ Direction, not a task list.
 - Let the grey cat cross the wall first and touch both cats' noses on landing.
 - Allow both cats to fight beside Tux on the open road even if only one follows.
 
+## Screens
+
+- **The street**: the town seen from a raised camera with the sea behind the viewer. On the town itself: the number above each dog, Tux's hearts, the steps of light and the receipt strip. Main action: jump, then drop on a dog. The game opens here, on the roof, with the kitten already following.
+- **The fight**: the same street, frozen, with no separate battle screen. Four chips for Pounce, Claw, Bat and Yowl, and each dog's number, weak point and next move. Main action: choose a move.
+- **The cut-scene**: the game's own cats and camera in the game's own town, with bars, spoken lines and the days-left words. Main action: watch, tap to pause, hold to skip.
+- **The morning-again card**: the new receipt, the chance reading and "again". On the last day also "stay", which has to be held. Main action: start the morning again.
+- **The dusk frame**: the whole town at dusk, and only the chosen cat purrs. It takes no input. It shows after Tux lies down with the fish at one cat's sleeping place.
+- **The last frame**: the whole street from far back, with who is on the road out and who is not. It takes no input.
+- **The end card**: the seed, the receipt strip, who walked out, a line for each cat who did not, and one prompt to start again.
+- **The title**: the game's name and one prompt to start, drawn for the controller or the keyboard, whichever is in use.
+- **Pause**: the three feel switches for shake, flashing and camera motion, the volume and the controls.
+
+[ASSUMPTION] The moment people remember: the first drop from a roof that flattens a dog while the game keeps running.
+
+## Not now
+
+Out of this version. A line that says no or never is a rule and holds as it stands.
+
+- Do not remake kit parts or bring in prototype code.
+- No separate battle screen.
+- No low-fidelity shapes.
+- No halftone dots in shade or shadows.
+- No one-button helpers.
+- Borrow mechanics only. Copy no existing game, names, characters, art, levels, words or interface shapes.
+- No downloads or installs without owner approval, including add-ons, fonts and export templates.
+- Keep names, ages, email addresses and machine paths out of the repo. Use machine A and machine B.
+- Do not write DESIGN.md.
+- Do not use video files as cut-scenes.
+- Do not grow the showroom into the game.
+- Ship no picture files or AI target pictures. The look is made in code.
+- No life limit or unreadable danger.
+- No narrator in play. Make every cut-scene readable without one.
+- No voice acting.
+
 ## Sources
 
 Open these before designing or building what they are about.
 
 - story.md: the story
 - design.md: the design on one page
-- JAM.md: the jam plan
+- PLAN.md: the kits, the folder owners, which model does what, the cut order and the cut log
+- JAM.md: the jam's plan, kept as history
 - README.md: the commands that check them
 - Godot 4.8: for the game, its tests and its tools
 - GDScript: for the game, its tests and its tools
@@ -368,7 +361,7 @@ Open these before designing or building what they are about.
 
 - **Return**: a death that sends Tux back to a morning with something learned. The story calls the whole of it regression. Avoid "respawn" and "retry".
 - **Receipt**: the one line a return writes on the strip. A return that bought nothing writes a blank one.
-- **Ship**: one of the three versions of done in `JAM.md`. The milestones M1 to M4 in `design.md` are parts of the ships.
+- **Ship 1, 2 and 3**: the jam's three versions of done. They are history, and no work is planned by them. Where a note still names one, read the milestones in `design.md`: Ship 1 is M1 and M2, Ship 2 is M3 and the rules of M4, Ship 3 is the rest of M4.
 - **Kit**: a finished folder the game is built from: `look/`, `levels/`, `cutscene/`, `sound/`, `balance/`, `sampler/`. Avoid "prototype".
 - **Find**: a thing Tux takes into his row of three. Avoid "item" and "loot".
 - **Number**: the figure above a dog. It is the hit needed to flatten it.
@@ -377,7 +370,4 @@ Open these before designing or building what they are about.
 
 ## Open questions
 
-- Open question: at what time does the jam start? The end is four hours later.
-- Open question: is a build that other people can start wanted? It needs Godot's export templates, and they are not installed.
-- Open question: is the grey cat's perch open as a sleeping place in Ship 1? `features/town/design.md` opens three places on the first day and hers is one of them. `JAM.md` names Tux, the kitten, the old cat and the big tomcat for Ship 1. [ASSUMPTION] Until the owner says otherwise, her perch stays shut in Ship 1, and the fish goes to the kitten, the old cat or the big tomcat.
-- Open question: does Ship 1 save anything to disk? `features/regression-and-seed/design.md` says a closed game resumes at the start of that morning.
+- Open question: is a closed game to open again at the start of that morning, with every mark kept and a blank receipt? `features/regression-and-seed/design.md` says so as an [ASSUMPTION].

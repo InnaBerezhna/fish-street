@@ -1,7 +1,7 @@
 # Fish Street
 
-A small game about a cat in an empty seaside town, made in Godot 4.8 for a four-hour game jam.
-This repository is the starting point for the jam. It holds a Godot project with no game in it yet, the design, the story, the maps, the balance, and the code that draws the game's look. The game itself is built here from scratch.
+A small game about a cat in an empty seaside town, made in Godot 4.8. It began in a game jam on 30 December 2026. The jam is over, and the full game is now being developed here: one whole month, from the title to an ending.
+This repository holds the game, the design, the story, the maps, the balance, and the kits the game is built from.
 
 ## What the game is
 
@@ -9,7 +9,7 @@ You are a young cat. The dogs kill you on the last day, and you wake a month ear
 
 ## Read in this order
 
-A coding agent starts with [AGENTS.md](AGENTS.md): the commands, the limits and what done means. [PRODUCT.md](PRODUCT.md) says what the first version holds, line by line, and [PRINCIPLES.md](PRINCIPLES.md) settles an argument between two good options.
+A coding agent starts with [AGENTS.md](AGENTS.md): the commands, the limits and what done means. [PRODUCT.md](PRODUCT.md) says what the full game holds, line by line, and in which order it is built, and [PRINCIPLES.md](PRINCIPLES.md) settles an argument between two good options.
 
 1. [design.md](design.md): the game on one page, the foundations, the pillars, the list of features, what is decided, and the blanks still to fill.
 2. [story.md](story.md): one month told from start to finish, and a second month that goes differently.
@@ -18,7 +18,7 @@ A coding agent starts with [AGENTS.md](AGENTS.md): the commands, the limits and 
 5. [docs/look-two/](docs/look-two/README.md): the pictures the look aims at. `look/README.md`: the code that draws it and how to call it.
 6. [docs/tech.md](docs/tech.md): which parts of Godot and which addons to use.
 7. [docs/quality-bar.md](docs/quality-bar.md): the questions the game is judged by.
-8. [JAM.md](JAM.md): the plan for the jam itself: three versions of done, the clock, what to cut, who does what on two machines, and prompts to copy.
+8. [PLAN.md](PLAN.md): the kits and how the game calls them, who does what on two machines, what to cut first, the cut log, and prompts to copy. [JAM.md](JAM.md) is the plan of the jam, kept as history.
 
 ## Four things to hold on to
 
@@ -26,7 +26,7 @@ A coding agent starts with [AGENTS.md](AGENTS.md): the commands, the limits and 
 
 **Gameplay goes first.** This is the owner's main rule for everything: any design, any place, any picture, any placement of a box. Before adding anything, say what the player does with it.
 
-**What is here is a prototype, and the job is a real game.** The look code, the target pictures, the maps and the numbers are a prepared start. The kits are made and checked, so build on them and do not make them again. Nobody has played them, so none of them is a limit: change one when play asks for it. The aim is a polished game that stands beside Super Mario Bros. Wonder for its platforming, Persona 5 Royal for its fights and ambushes, and Mario + Rabbids and Super Mario RPG for how the two blend. Borrow how those games are built. Copy nothing from them.
+**What is here is a start, and the job is a real game.** The look code, the target pictures, the maps and the numbers were prepared before the jam. The kits are made and checked, so build on them and do not make them again. None of them is a limit: change one when play asks for it. The aim is a polished game that stands beside Super Mario Bros. Wonder for its platforming, Persona 5 Royal for its fights and ambushes, and Mario + Rabbids and Super Mario RPG for how the two blend. Borrow how those games are built. Copy nothing from them.
 
 **Small on purpose.** One town, one month, five cats, a handful of rules, a new deal every run. When in doubt, cut.
 
@@ -35,7 +35,9 @@ A coding agent starts with [AGENTS.md](AGENTS.md): the commands, the limits and 
 | Path | What it holds |
 |---|---|
 | `design.md`, `story.md` | The design on one page and the story |
-| `JAM.md` | The plan for the jam: what is already made, what the jam builds and in which order, and the prompts |
+| `AGENTS.md`, `PRODUCT.md`, `PRINCIPLES.md` | The commands, the limits and what done means; what the full game holds; what settles an argument |
+| `PLAN.md` | The kits' names and paths, the folder owners, which model does what, the cut order, the cut log and the prompts |
+| `JAM.md` | The plan of the jam, kept as history |
 | `features/` | One note per feature: its rules, its numbers, its open questions |
 | `levels/` | The town as data (four places and the hill wall), the loader, the cat's measures (`metrics.gd`), the way-finder (`nav.gd`), the deal that fills a month from a seed (`deal.gd`), the solid ground for physics (`collide/`), a viewer and the checks. `docs/levels/README.md` explains the town and `docs/levels/deal.md` the deal |
 | `balance/`, `docs/balance.md` | A model that plays a whole month with scripted players, and what it found: which targets pass, which do not, and what to try first |
@@ -47,11 +49,11 @@ A coding agent starts with [AGENTS.md](AGENTS.md): the commands, the limits and 
 | `docs/quality-bar.md` | The bar |
 | `addons/godot_ai/` | The editor plugin for the Godot AI MCP server |
 | `.claude/skills/` | Game development skills for Claude Code, installed for this project only |
-| `game/` | The game: the main scene, Tux's movement, the fight, the dogs' minds and the check command. `JAM.md` lists its folders under "Two machines" |
+| `game/` | The game: the main scene, one folder for each part, and the check command. `PLAN.md` lists the folders under "Two machines" |
 | `mail/` | Notes between the sessions on the two machines, one file each way. `mail/README.md` has the rules |
 | `project.godot` | A Godot 4.8 project. Physics is Jolt, `Sound` and `Music` are autoloads, and the main scene is `res://game/main.tscn` |
 
-**The kits were written the night before the jam.** Each passes its own test, and the tests were run again from inside this repository. Nobody has played any of it, and nobody has heard the music or the effects. Judge everything by eye, by ear and by hand in the first hour, and change what does not hold. `JAM.md` says what each kit is for and what the jam adds to it.
+**The kits were written the night before the jam.** Each passes its own test, and the tests were run again from inside this repository. What people have said about playing on them is in `playtests/`. Judge everything by eye, by ear and by hand, and change what does not hold. `PLAN.md` says what each kit is for and how the game calls it.
 
 **Four results are red on the first run, and each is known.**
 
@@ -84,7 +86,7 @@ To play, and to check everything before a push:
 ```
 godot --path .                                                                # the game: the main scene is res://game/main.tscn
 godot --headless --path . --script res://game/checks/check.gd                 # the check, under two minutes: every test below and the game's own, the deal on 20 seeds, no solid ground
-godot --headless --path . --script res://game/checks/check.gd -- --full       # at the end of a block and after any change in levels/: everything, over ten minutes
+godot --headless --path . --script res://game/checks/check.gd -- --full       # at the end of a work session and after any change in levels/: everything, over ten minutes
 ```
 
 The check's last line is `CHECK RESULT failed=N known=K`, and it exits 1 when N is above 0. The one known red is the town's `sleeps` check. The game's own tests are the files named `selftest.gd` under `game/`.
