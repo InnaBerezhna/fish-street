@@ -25,13 +25,15 @@ func set_goal(new_words: String, new_target: Variant = null) -> void:
 
 
 func _process(_dt: float) -> void:
-	if visible and target != null:
-		queue_redraw()
+	queue_redraw()
 
 
 func _draw() -> void:
+	var town := get_parent()                        # the street display: its left column comes and goes
 	if words != "":
-		Style.draw_words(self, Vector2(48, 138), words, 26, Look.PAPER, 6)
+		var column: Control = town.fish.get_parent() if "fish" in town else null
+		var y := 138.0 if column == null else maxf(138.0, column.position.y + column.size.y + 30.0)
+		Style.draw_words(self, Vector2(48, y), words, Style.SMALL, Look.PAPER, 6)
 	if target == null or cam == null or (target is Node3D and not is_instance_valid(target)):
 		return
 	var at: Vector3 = (target.global_position if target is Node3D else target) + Vector3.UP * LIFT

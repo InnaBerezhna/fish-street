@@ -24,6 +24,7 @@ func _init() -> void:
 	# Godot's own ui_accept has no pad button, so without this no card can be pressed with a controller
 	var a := InputEventJoypadButton.new()
 	a.button_index = JOY_BUTTON_A
+	a.device = -1
 	if not InputMap.action_has_event("ui_accept", a):
 		InputMap.action_add_event("ui_accept", a)
 

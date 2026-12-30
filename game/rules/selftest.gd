@@ -4,8 +4,8 @@ extends SceneTree
 
 const Rules := preload("res://game/rules/rules.gd")
 const TESTS := ["test_data", "test_hits", "test_extras", "test_amounts", "test_start", "test_again", "test_tag",
-	"test_yowl", "test_pile", "test_kitten", "test_shown", "test_bites", "test_dodge", "test_height", "test_tom",
-	"test_give_up", "test_loud", "test_charge", "test_leader", "test_bait", "test_over"]
+	"test_yowl", "test_pile", "test_kitten", "test_shown", "test_bites", "test_dodge", "test_height", "test_tom", "test_grey",
+	"test_reach", "test_close_in", "test_choice", "test_low_box", "test_give_up", "test_loud", "test_charge", "test_leader", "test_bait", "test_over"]
 
 var failed := 0
 
@@ -253,6 +253,7 @@ func test_shown() -> bool:
 	check(is_same(shown[0].dog, h) and is_same(shown[0].cat, tux), "with the dog and the cat it picked")
 	tux.pos = Vector3(3, 0, 4)
 	var ev := dogs_go(f)
+	ev.sort_custom(func(a: Dictionary, _b: Dictionary) -> bool: return is_same(a.dog, h))      # a hound with nobody on its line runs last
 	eq([ev[0].to, ev[0].bit, tux.hearts], [Vector3(7, 0, 0), [], 3], "it runs the shown line though the cat has left it")
 	eq([ev[1].got_up, ev[1].bit, down.state], [true, [], "up"], "getting up is a dog's whole turn")
 	return true
@@ -281,6 +282,12 @@ func test_dodge() -> bool:
 	tux = Rules.new_cat("tux")
 	dogs_go(fight([tux], [Rules.new_dog("terrier", at(3)), Rules.new_dog("terrier", at(-3))]), {}, true)
 	eq(tux.hearts, 2, "a second dog that reaches it still bites")
+	tux = Rules.new_cat("tux")
+	var f = fight([tux], [Rules.new_dog("terrier", at(3))])
+	dogs_go(f, {}, true)
+	f.begin_cats_side()
+	dogs_go(f, {}, true)
+	eq(tux.hearts, 2, "no dodge two rounds running: the round after a dodge the bite lands")
 	return true
 
 
@@ -293,6 +300,95 @@ func test_height() -> bool:
 	tux.pos.y = 4.0
 	dogs_go(fight([tux], [Rules.new_dog("hound")]))
 	eq(tux.hearts, 2, "a 4 is over a hound's")
+	return true
+
+
+## How often a dog reaches a cat that ends every turn 2 tiles to the side, or stands still.
+func test_reach() -> bool:
+	for far: Array in [[1.0, 4.5, 100], [2.0, 7.0, 80]]:       # inside the ring the note leaves a terrier no miss; from further off it needs a side to come near
+		for step: float in [0.0, 2.0]:
+			var moves := 0
+			var bites := 0
+			for k in 60:
+				seed(k)
+				var tux := Rules.new_cat("tux", {"hearts": 99})
+				var t := Rules.new_dog("terrier", {"pos": Vector3(randf_range(far[0], far[1]), 0, 0).rotated(Vector3.UP, randf() * TAU)})
+				var f := Rules.Fight.new([tux], [t], "faceoff")
+				for i in 3:
+					f.begin_cats_side()
+					tux.pos += Rules._flat_dir(t.pos, tux.pos).cross(Vector3.UP) * step * (1.0 if k % 2 == 0 else -1.0)
+					bites += dogs_go(f)[0].bit.size()
+					moves += 1
+			check(bites * 100 >= moves * int(far[2]), "a terrier that starts %.0f to %.1f away bites a cat that %s on %d of %d sides" % [far[0], far[1], "steps 2 aside" if step > 0.0 else "stands still", bites, moves])
+	return true
+
+
+func test_close_in() -> bool:
+	var tux := Rules.new_cat("tux", at(9))
+	var t := Rules.new_dog("terrier")
+	var f := fight([tux], [t])
+	var ev := dogs_go(f)
+	eq([ev[0].word, t.pos.x, tux.hearts], ["chase", 5.0, 3], "a dog with no cat in its ring runs its 5 tiles nearer")
+	f.begin_cats_side()
+	dogs_go(f)
+	eq([tux.hearts, t.gone], [2, false], "and bites on the next side")
+	t = Rules.new_dog("terrier")
+	dogs_go(fight([Rules.new_cat("tux", at(9))], [t]), {"ground": func(_p: Vector3) -> float: return 0.0})
+	eq(t.pos, Vector3.ZERO, "in a town that gives no way it stays")
+	# round a corner: no clear line, but the way ends beside a cat inside the ring
+	var corner := {"ground": func(_p: Vector3) -> float: return 0.0,
+		"reach": func(d: Dictionary, c: Dictionary) -> bool: return Rules.flat_dist(d.pos, c.pos) < 1.5,
+		"way": func(_a: Vector3, to: Vector3, _far: float, near: float) -> Vector3: return to - Vector3(near, 0, 0)}
+	tux = Rules.new_cat("tux", at(4))
+	dogs_go(fight([tux], [Rules.new_dog("terrier")]), corner)
+	eq(tux.hearts, 2, "a corner does not hide a cat inside the ring")
+	tux = Rules.new_cat("tux", at(5.5))
+	dogs_go(fight([tux], [Rules.new_dog("terrier")]), corner)
+	eq(tux.hearts, 3, "outside the shown ring it is safe")
+	var b := Rules.new_dog("bulldog")
+	dogs_go(fight([Rules.new_cat("tux", at(9))], [b]))
+	eq(b.pos, Vector3.ZERO, "a bulldog does not chase")
+	return true
+
+
+func test_choice() -> bool:
+	var a := Rules.new_cat("tux")
+	var b := Rules.new_cat("tux", at(0, 0, 4))
+	dogs_go(fight([a, b], [Rules.new_dog("terrier", at(2)), Rules.new_dog("terrier", at(2, 0, 1))]))
+	eq([a.hearts, b.hearts], [2, 2], "two dogs spread over two cats")
+	a = Rules.new_cat("tux", at(3))
+	b = Rules.new_cat("tux", at(-6))
+	dogs_go(fight([a, b, Rules.new_cat("tux", at(4))], [Rules.new_dog("whippet")]))
+	eq([a.hearts, b.hearts], [3, 2], "a whippet takes the cat furthest from the others")
+	var h := Rules.new_dog("hound")
+	var f := Rules.Fight.new([Rules.new_cat("tux", at(4)), Rules.new_cat("tux", at(0, 0, 5))], [h, Rules.new_dog("terrier", at(2))], "faceoff")
+	eq(f.begin_cats_side()[0].dir, Vector3(0, 0, 1), "a hound picks a line with no dog on it")
+	a = Rules.new_cat("tux", at(4))
+	f = fight([a], [Rules.new_dog("terrier", at(0, 0, 3)), Rules.new_dog("hound")])
+	var ev := dogs_go(f)
+	eq([ev[0].word, a.hearts], ["charge", 2], "a hound with a cat on its line runs first")
+	f = fight([Rules.new_cat("tux", at(4))], [Rules.new_dog("hound"), Rules.new_dog("terrier", at(0, 0, 3))])
+	f.cats[0].pos = Vector3(-4, 0, 0)
+	eq(dogs_go(f)[1].word, "charge", "one whose line is empty waits for the others")
+	return true
+
+
+## A cat on a box 2 up: the box is the wall at the end of the hound's line, and there is no ground under the cat.
+func test_low_box() -> bool:
+	var box := {"ground": func(p: Vector3) -> float: return 2.0 if absf(p.x - 4.0) <= 0.5 and absf(p.z) <= 0.5 else 0.0,
+		"line": func(from: Vector3, to: Vector3) -> Dictionary: return {"at": 3.5 - from.x, "what": "wall"} if to.x > 3.5 and from.x < 3.5 and absf(to.z) < 0.5 else {}}
+	var tux := Rules.new_cat("tux", at(4, 2))
+	var h := Rules.new_dog("hound")
+	dogs_go(fight([tux], [h]), box)
+	eq([tux.hearts, h.state], [2, "back"], "a hound that runs into a low box bites the cat on it")
+	tux = Rules.new_cat("tux", at(4))
+	dogs_go(fight([tux], [Rules.new_dog("hound")]), box)
+	eq(tux.hearts, 3, "and not a cat behind a wall")
+	tux = Rules.new_cat("tux", at(4, 2))
+	dogs_go(fight([tux], [Rules.new_dog("terrier")]), box)
+	eq(tux.hearts, 3, "a terrier cannot reach it")
+	var ev := dogs_go(fight([tux], [Rules.new_dog("leader")]), box)
+	eq([ev[0].shaken.size(), tux.pos.y, tux.hearts], [1, 0.0, 3], "a leader's ram brings it down beside the box")
 	return true
 
 
@@ -323,6 +419,66 @@ func test_tom() -> bool:
 	f = fight([Rules.new_cat("tom")], [h])
 	f.spend(f.cats[0], "paw")
 	check(f.knock(f.cats[0], h) and h.state == "back" and f.can(f.cats[0], "paw"), "a slide into a wall is a knock-down and gives Again")
+	return true
+
+
+func test_grey() -> bool:
+	var grey := Rules.new_cat("grey", at(0, 4))
+	eq([grey.hearts, Rules.move_amount(grey, "claw"), Rules.move_amount(grey, "bat"), Rules.move_amount(grey, "yowl")], [1, 2, 2, 0], "the grey cat: one heart, Claw 2, Bat 2 along the ground, bell 0")
+	eq([Rules.move_amount(grey, "pounce", {"top": 7.94}), Rules.move_amount(grey, "pounce", {"top": 3.94, "street": true}), Rules.move_amount(grey, "bat", {"fall": 6.0})], [8, 1, 6], "her Pounce is her height, 8 from a 4 with her jump of 4, and 1 from the street; off a ledge her Bat is the fall")
+	var tux := Rules.new_cat("tux", at(0, 2))
+	var tom := Rules.new_cat("tom", at(0, 2))
+	var low := Rules.new_dog("terrier", at(1))
+	grey.pos.y = 2.05
+	eq([Rules.claw_reaches(grey, low), Rules.claw_reaches(tux, low), Rules.claw_reaches(tom, low)], [true, false, false], "only she claws a dog 2 under her perch")
+	grey.pos.y = 3.0
+	check(not Rules.claw_reaches(grey, low), "and not one 3 under it")
+	# the bell: the nearest standing dog follows her for two moves and bites nobody
+	tux = Rules.new_cat("tux", {"pos": Vector3(3, 0, 1), "hearts": 9})
+	grey = Rules.new_cat("grey", at(0, 6))
+	var down := Rules.new_dog("terrier", {"pos": Vector3(1, 0, 0), "state": "back", "down": 9})
+	var one := Rules.new_dog("hound", at(5))
+	var two := Rules.new_dog("terrier", at(5.5))
+	var far := Rules.new_dog("terrier", at(6.5))
+	var f := fight([tux, grey], [down, two, one, far])
+	f.spend(grey, "paw")
+	var rung := f.yowl(grey)
+	check(rung.size() == 1 and is_same(rung[0].dog, one), "the bell takes one dog within 6, the nearest that stands")
+	eq([one.n, one.state, one.plan.word, one.plan.shape, two.plan.word], [8, "up", "follows", "none", "chase"], "it deals nothing, and the dog now shows that it follows")
+	for i in 2:
+		for d: Dictionary in [two, far]:
+			d.skip = true
+		var ev := dogs_go(f)
+		eq([ev.filter(func(e: Dictionary) -> bool: return is_same(e.dog, one))[0].word, tux.hearts], ["follows", 9], "move %d: it follows and bites nobody" % (i + 1))
+		f.begin_cats_side()
+	check(Rules.flat_dist(one.pos, grey.pos) < 1.3, "it came to stand under her")
+	eq(one.plan.word, "charge", "then it is itself again")
+	# her one heart, and her dodge
+	var t := Rules.new_dog("terrier", at(2))
+	grey = Rules.new_cat("grey")
+	tux = Rules.new_cat("tux", at(20))
+	f = fight([tux, grey], [t])
+	dogs_go(f, {}, true)
+	eq([grey.hearts, grey.out], [1, false], "she jumps, so a jump kept is her dodge")
+	f.begin_cats_side()
+	f.spend(grey, "paw")
+	f.yowl(grey)
+	t.follow = 0
+	dogs_go(f)
+	check(grey.out and f.over() == "", "she leaves at her first bite, and the fight goes on")
+	t.follow = 2
+	f.begin_cats_side()
+	eq(t.plan.word, "chase", "a dog that followed a cat who left is itself again")
+	# the pile-on counts her height, and her knock-down is no slam: the dog gets up on the next side
+	grey = Rules.new_cat("grey", at(0, 4))
+	var pair := [Rules.new_dog("hound", {"n": 20, "state": "back"}), Rules.new_dog("hound", {"n": 20, "state": "back"})]
+	eq(fight([grey], pair).pile_on()[0].dealt, 7, "in a pile-on she counts her height plus 3")
+	var h := Rules.new_dog("hound", at(1))
+	f = fight([Rules.new_cat("grey")], [h])
+	f.spend(f.cats[0], "jump")
+	f.strike(f.cats[0], h, "pounce", 4)
+	dogs_go(f)
+	eq(h.state, "up", "a dog she puts down is up after one side")
 	return true
 
 

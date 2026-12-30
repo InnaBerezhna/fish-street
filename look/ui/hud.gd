@@ -293,7 +293,7 @@ class Town extends Control:
 		return box
 
 	func _flash(c: Control) -> void:
-		_left[c] = seconds
+		_left[c] = seconds if c != hint else seconds * maxf(1.0, hint.words.length() / 35.0)      # a sentence stays as long as it takes to read
 		_apply()
 
 	## Takes everything that shows for a while off the screen.

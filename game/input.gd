@@ -31,9 +31,11 @@ static func setup() -> void:
 		if BUTTONS.has(action):
 			var b := InputEventJoypadButton.new()
 			b.button_index = BUTTONS[action]
+			b.device = -1                                  # any controller, not only the first one plugged in
 			InputMap.action_add_event(action, b)
 		if AXES.has(action):
 			var m := InputEventJoypadMotion.new()
 			m.axis = AXES[action][0]
 			m.axis_value = AXES[action][1]
+			m.device = -1
 			InputMap.action_add_event(action, m)

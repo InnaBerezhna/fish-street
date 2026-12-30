@@ -7,6 +7,7 @@ extends Node
 const Look := preload("res://look/look.gd")
 const Dress := preload("res://look/town/dress.gd")
 const TownScript := preload("res://levels/town.gd")
+const Ghost := preload("res://look/town/ghost.gd")
 
 const FADE := 0.25                  # [ASSUMPTION] seconds from solid to see-through and back: the note gives none
 const POINTS := [0.15, 0.55]        # [ASSUMPTION] the heights on a cat that are looked for
@@ -15,9 +16,11 @@ const FORMAT := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 	| (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT)        # as look/town/structure.gd packs them
 
 var also: Array = []                # other bodies that must stay seen: the cats of a fight
+var pack: Node3D                    # its dogs show as a flat coral shape behind a house (camera rule 4)
 var items: Array[Dictionary] = []   # {box: AABB, nodes: Array, amount: float}
 var _cam: Camera3D
 var _cat: Node3D
+var _turn := 0
 
 
 func watch(cam: Camera3D, cat: Node3D, dressed: Dictionary) -> void:
@@ -65,6 +68,20 @@ func _process(dt: float) -> void:
 				break
 		if it.amount != want:
 			_show(it, move_toward(it.amount, want, dt / FADE))
+	_ghost_dog(from)
+
+
+# One dog a frame. shortcut: a dog keeps its ghost once a house has hidden it, take it off again if the draw calls show in a frame time
+func _ghost_dog(from: Vector3) -> void:
+	if not is_instance_valid(pack) or pack.dogs.is_empty():
+		return
+	_turn = (_turn + 1) % pack.dogs.size()
+	var dog: Node3D = pack.dogs[_turn]
+	var at := dog.global_position + Vector3(0, 0.5, 0)
+	if dog.look.has_node("Ghost") or not _cam.is_position_in_frustum(at):
+		return
+	if items.any(func(it: Dictionary) -> bool: return (it.box as AABB).intersects_segment(from, at) != null):
+		Ghost.on(dog.look, Look.CORAL)
 
 
 func _show(it: Dictionary, amount: float) -> void:

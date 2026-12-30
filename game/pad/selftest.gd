@@ -75,6 +75,8 @@ func _tables() -> void:
 		_ok(events.any(func(e: InputEvent) -> bool: return e is InputEventKey), "%s has a key" % action)
 		if action != "pile":                           # LB and RB together, read by the fight
 			_ok(events.any(func(e: InputEvent) -> bool: return e is InputEventJoypadButton or e is InputEventJoypadMotion), "%s has a controller button" % action)
+	for action: String in Keys.KEYS:                    # a second controller, or one plugged in again, has another number
+		_ok(InputMap.action_get_events(action).all(func(e: InputEvent) -> bool: return e is InputEventKey or e.device == -1), "%s hears any controller" % action)
 	for dir: String in STICK:
 		_ok(InputMap.action_get_events(dir).any(func(e: InputEvent) -> bool: return e is InputEventJoypadButton), "the d-pad moves Tux %s" % dir)
 	for named: String in Style.NAMES:                  # accept and back are the cards' own, look is the display's

@@ -160,6 +160,17 @@ func hunt() -> void:
 	cat.position += Vector3.UP * 2.0
 	await secs(1.0)
 	ok(g.mind == "chase" and bites == 0, "a cat that leaps up during the crouch is not bitten")
+	await fresh()
+	g = pack.dogs.filter(func(d: Node) -> bool: return d.kind == "hound")[0]
+	g.position = Vector3(107.5, 0.05, 27.5)            # the longest level lane in town
+	g._set_mind("chase", "chase")
+	cat.position = g.position + Vector3(1.5, 0, 0)
+	cat.velocity = Vector3(M.RUN * M.CARRY_RUN, 0, 0)
+	for i in 100:
+		await physics_frame
+		cat.position += cat.velocity * DT
+	cat.velocity = Vector3.ZERO
+	ok(bites == 1, "a hound catches a cat that runs straight with the big fish")
 
 
 func heights() -> void:

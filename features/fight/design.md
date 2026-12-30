@@ -50,7 +50,7 @@ The owner asked for this direction on 30 December 2026: the fight "must be Perso
 
 14. At the start of the cats' side every dog in the fight shows its next move as a coral red shape on the ground and one word over its head. On the dogs' side each dog does exactly that move. The moves are in [dogs](../dogs/design.md).
 15. A bite costs one heart. A cat can lose at most one heart on one dogs' side, however many dogs reach it.
-16. **Dodge.** A cat that ended its turn with its jump unspent springs away from the first bite that would land on it. It loses no heart and lands 3 tiles from that dog. A second dog that reaches it still bites.
+16. **Dodge.** A cat that ended its turn with its jump unspent springs away from the first bite that would land on it. It loses no heart and lands 3 tiles from that dog. A second dog that reaches it still bites. [ASSUMPTION] A cat that dodged cannot dodge on the dogs' next side: the round after a dodge, the bite lands.
 17. **Height is a cat's cover.** Each kind of dog can only bite up to its reach height. A cat standing higher is safe from that dog. The ring under the active cat turns coral red while ending the turn on that spot would cost a heart.
 18. **A roof is a dog's cover.** A dog under an awning or a roof cannot be pounced on or hit by a dropped thing from above that roof. Claw, Yowl or a slid thing still reach it, and a Claw pushes it out.
 19. A dog that can reach no cat on two dogs' sides in a row gives up and walks back to its round. Leaving a fight this way is allowed.
@@ -179,6 +179,7 @@ With these answers together, the careful player still won the second street on 1
 17. The test build doubled the dogs' numbers in its two later streets (8, 12, 16 and 20, with a leader of 30) to make the fights last, and gave the pile-on 6 for each cat. These are the test's numbers. The design's numbers stand until a person has played both.
 18. The test counted a hit from the street under the dog and rounded a height down from 0.7 of a tile. [Movement](../movement/design.md) counts whole tiles at the top of the fall. Decide once and use one rule everywhere.
 19. The freeze had no hit-stop, and at busy moments the pop-up words lay on top of each other until none could be read. "Feel and UI" above already asks for the hit-stop. For the words: one line over each dog, one banner at a time, and marks only for the dog the lit chip is about.
+20. A test that played with button presses alone beat a leader of 12 that shrugs Claw in 11 rounds for one heart, on Claw alone with the jump kept every turn; with the jump spent it died in 3. So the dodge now works at most every second round (rule 16). The timed dodge of point 14 is still to try.
 
 ## History
 

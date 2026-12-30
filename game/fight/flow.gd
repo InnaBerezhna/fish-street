@@ -706,10 +706,17 @@ func _geo() -> Dictionary:
 			return pos.y if is_nan(y) else y,
 		"line": func(from: Vector3, to: Vector3) -> Dictionary:
 			var hit: Dictionary = wall.call(from, to)
-			return {} if hit.is_empty() else {"at": Rules.flat_dist(from, hit.position), "what": "wall"},
+			var far: float = Rules.flat_dist(from, to if hit.is_empty() else hit.position)
+			for k in range(1, ceili(far / 0.5)):
+				var p := from.move_toward(to, k * 0.5)
+				var tile := Vector2i(floori(p.x), floori(p.z))
+				if game.town.inside(tile.x, tile.y) and game.town.cell[game.town.idx(tile.x, tile.y)] == game.town.SEA:
+					return {"at": k * 0.5, "what": "sea"}
+			return {} if hit.is_empty() else {"at": far, "what": "wall"},
 		"reach": func(d: Dictionary, c: Dictionary) -> bool: return wall.call(d.pos, c.pos).is_empty(),
 		"others": func(pos: Vector3, radius: float) -> Array:
 			return _near(pos, radius).filter(func(d: Dictionary) -> bool: return not fight.dogs.has(d)),
+		"way": game.pack.ground.along,
 		"kitten": func(_d: Dictionary) -> bool: return false,       # no kitten in the game yet
 	}
 

@@ -218,6 +218,11 @@ func tomcat() -> void:
 		await physics_frame
 		off += int(not town.is_ground(town.idx(floori(cats.tom.position.x), floori(cats.tom.position.z))))
 	ok(tux.position.y > 5.9 and tux.is_on_floor() and off == 0 and on_lane(cats.tom), "with Tux on the shop's roof he stays on the ground: %s" % cats.tom.position)
+	cats.tom.put(top(175.5, 21.5))                             # a step up beside a stair: he hopped there for good
+	tux.put(top(150.5, 21.5))
+	ok(await until(func() -> bool: return flat(cats.tom.position, tux.position) < 6.0, 8.0) >= 0.0, "he gets past the step beside a stair: %s" % cats.tom.position)
+	tux.put(top(130.5, 23.5))
+	await secs(5.0)
 
 
 func freeze() -> void:

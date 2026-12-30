@@ -9,7 +9,7 @@ Dogs and cats are Dictionaries, and `==`, `has()` and `find()` compare what they
 ```gdscript
 const Rules := preload("res://game/rules/rules.gd")
 var dog := Rules.new_dog("hound", {"pos": p})        # a leader also gets n, weak and shrug from the deal
-var tux := Rules.new_cat("tux", {"hit": 1})          # or "tom"
+var tux := Rules.new_cat("tux", {"hit": 1})          # or "tom", "grey"
 var n := Rules.move_amount(tux, "pounce", {"top": top_y, "ground": dog_ground_y})
 # a jump that began in the street: facts {"street": true}, and opts {"street": true} below
 # "bat" off a ledge: facts {"fall": height}. "claw" and "yowl" need no facts
@@ -42,8 +42,11 @@ fight.over()                            # "" | "won" | "lost" | "left"
 ```
 
 - A Yowl: `spend(cat, "paw")`, then `fight.yowl(cat)`. It strikes every dog in reach, and those further off join later.
+- The grey cat's Yowl is a bell: `fight.bell_dog(cat)` is the dog it would take, or `{}`. That dog's plan becomes word `follows`, shape `none` (draw nothing), for two moves. Without `geo.way` it follows on the spot.
+- `Rules.claw_reaches(cat, dog)`: 1.2 tiles, and the grey cat claws a dog up to 2 under her. `Rules.YOWL_FAR[kind]` is the Yowl's reach, `Rules.SPRING` how near a perch must be for her spring after a Pounce, which the caller does.
 - Bait: `fight.bait(cat, pos, geo)` returns the dog that will come, or `{}`.
 - An event is `{dog, word, from, to, bit, dodged, shaken, knocked, got_up, gave_up, joined}`. `bit`, `dodged` and `shaken` are arrays of cats, `knocked` and `joined` of dogs; an empty array is false in an `if`.
-- Words: `chase`, `yap`, `charge`, `ram`, `gets up`, `stays down`, `backs off`, `eats`, `falls in the sea`, `joins`.
+- Words: `chase`, `yap`, `charge`, `ram`, `gets up`, `stays down`, `backs off`, `eats`, `follows`, `falls in the sea`, `joins`.
 - When `fight.loud` turns true, spend the step of light. A fight that was left and begun again: set `round` to the old one before the first `begin_cats_side()`.
-- `geo` holds Callables, all optional (a flat open street without them): `ground(pos) -> float`, `line(from, to) -> {"at": tiles, "what": "wall" or "sea"}`, `reach(dog, cat) -> bool`, `others(pos, radius) -> Array` (dogs not in the fight, nearest first), `sees(dog, pos) -> bool` for bait, `kitten(dog) -> bool` for `end_cats_side(geo)`.
+- The hounds with a cat on their line act first, then leaders, then the rest from the shortest ring to the longest. A dog goes for a cat not yet bitten on this side, and one with no cat in its ring runs nearer.
+- `geo` holds Callables, all optional (a flat open street without them): `ground(pos) -> float`, `line(from, to) -> {"at": tiles, "what": "wall" or "sea"}`, `reach(dog, cat) -> bool`, `others(pos, radius) -> Array` (dogs not in the fight, nearest first), `way(from, to, far, near) -> Vector3` for the run nearer (in the town: `game.pack.ground.along`; with `ground` and no `way` the dog stays where it is), `sees(dog, pos) -> bool` for bait, `kitten(dog) -> bool` for `end_cats_side(geo)`.

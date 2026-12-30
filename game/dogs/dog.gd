@@ -201,6 +201,14 @@ func _physics_process(dt: float) -> void:
 					frozen = true
 					_pack.bit.emit(self)
 					return
+			elif _notices() and _flat(_seen).length() > _num.bite * 0.7:      # [ASSUMPTION] it closes in while it crouches: from a stand, no cat that runs was ever bitten
+				pace = _num.speed
+				_plan -= dt
+				if _plan <= 0.0:
+					_plan = REPLAN
+					_route = _pack.ground.way(global_position, _seen)
+			else:
+				_route = PackedVector3Array()
 	_walk(pace, dt)
 
 

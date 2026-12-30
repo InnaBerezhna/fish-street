@@ -6,10 +6,14 @@ extends RefCounted
 const M := preload("res://levels/metrics.gd")
 
 # the cats, from the move table in the cats note
-const HEARTS := {"tux": 3, "tom": 2}
-const CLAW := {"tux": 2, "tom": 3}
-const YOWL := {"tux": 1, "tom": 0}         # the growl deals nothing
-const BAT_ALONG := {"tux": 2, "tom": 4}
+const HEARTS := {"tux": 3, "tom": 2, "grey": 1}
+const CLAW := {"tux": 2, "tom": 3, "grey": 2}
+const YOWL := {"tux": 1, "tom": 0, "grey": 0}         # the growl and the bell deal nothing
+const YOWL_FAR := {"tux": M.YOWL_R, "tom": M.YOWL_R, "grey": 6.0}
+const BAT_ALONG := {"tux": 2, "tom": 4, "grey": 2}    # [ASSUMPTION] the note gives the grey cat no number along the ground: Tux's
+const CLAW_DOWN := {"tux": 1.0, "tom": 1.0, "grey": 2.0}   # how far under its paws a cat claws a dog
+const BELL := 2                            # moves a dog follows the grey cat's bell for
+const SPRING := 3.0                        # after her Pounce she springs to a perch this near
 const BAT_FALL_MIN := 2
 const SLAM := 2                            # the big tomcat's Pounce: the height he stands at plus this
 const GROWL_MAX := 4                       # dogs of this number or less back off from the growl
@@ -31,7 +35,7 @@ static func new_dog(kind: String, opts := {}) -> Dictionary:
 	var dog := {
 		"kind": kind, "n": data.n, "full": 0, "weak": data.weak, "shrug": data.shrug,
 		"state": "up", "pos": Vector3.ZERO, "noticed": false, "wary": false, "ate": false, "plan": {},
-		"eating": false, "bait": null, "skip": false, "down": 0, "misses": 0, "yapped": false, "gone": false,
+		"eating": false, "bait": null, "skip": false, "follow": 0, "after": {}, "down": 0, "misses": 0, "yapped": false, "gone": false,
 	}
 	dog.merge(opts, true)
 	if not opts.has("full"):
@@ -77,6 +81,13 @@ static func move_amount(cat: Dictionary, move: String, facts := {}) -> int:
 		"yowl":
 			return YOWL[cat.kind]
 	return 0
+
+
+## Is this dog near enough, and at the right height, for the cat's Claw? The grey cat claws down from her perch.
+static func claw_reaches(cat: Dictionary, dog: Dictionary) -> bool:
+	var down: float = cat.pos.y - dog.pos.y
+	return flat_dist(cat.pos, dog.pos) <= M.CLAW_REACH and down > -1.0 \
+		and (down <= CLAW_DOWN.grey + 0.1 if cat.kind == "grey" else down < CLAW_DOWN[cat.kind])     # paws stand a hair over a perch
 
 
 ## How a fight that starts now is named (rule 3).
@@ -209,10 +220,17 @@ class Fight:
 				shown.append(row)
 		return shown
 
+	## A dog that follows the bell. When she is out of the fight it is itself again.
+	func _follows(dog: Dictionary) -> bool:
+		return dog.follow > 0 and not dog.after.out
+
 	func _plan(dog: Dictionary) -> Dictionary:
-		var cat := _nearest(dog, _reach_up(dog), INF, {})
+		if _follows(dog):                                      # it bites nobody, so there is no shape to draw
+			return {"word": "follows", "shape": "none", "cat": dog.after, "dir": R._flat_dir(dog.pos, dog.after.pos),
+				"reach": float(M.DOG[dog.kind].move), "from": dog.pos, "to": dog.after.pos}
+		var cat := _line_pick(dog) if dog.kind == "hound" else {}
 		if cat.is_empty():
-			cat = _nearest(dog, INF, INF, {})
+			cat = _wanted(dog)
 		var dir := R._flat_dir(dog.pos, cat.pos) if not cat.is_empty() else Vector3.RIGHT
 		var far: float = M.DOG[dog.kind].move
 		var line: bool = dog.kind == "hound"
@@ -221,6 +239,30 @@ class Fight:
 			"shape": "line" if line else "ring", "cat": cat, "dir": dir, "reach": far,
 			"from": dog.pos, "to": dog.pos + dir * M.CHARGE_LEN if line else cat.get("pos", dog.pos),
 		}
+
+	## The cat it goes for when none is in reach: the nearest one low enough, else the nearest.
+	func _wanted(dog: Dictionary) -> Dictionary:
+		var cat := _nearest(dog, _reach_up(dog), INF, {})
+		return cat if not cat.is_empty() else _nearest(dog, INF, INF, {})
+
+	## The cat a hound charges through: a line clear of other dogs first, then the most cats on it, then the nearest.
+	func _line_pick(dog: Dictionary) -> Dictionary:
+		var best := {}
+		var most := -INF
+		var wide: float = M.DOG.hound.bite
+		for cat: Dictionary in standing_cats():
+			var far := R.flat_dist(dog.pos, cat.pos)
+			if far > M.CHARGE_LEN or cat.pos.y - dog.pos.y > _reach_up(dog):
+				continue
+			var dir := R._flat_dir(dog.pos, cat.pos)
+			var on := func(a: Dictionary) -> bool:
+				var at := _along(dog.pos, dir, a.pos, wide)
+				return not is_same(a, dog) and at >= 0.0 and at <= M.CHARGE_LEN
+			var score: float = standing_cats().filter(on).size() - 10.0 * int(active().any(on)) - far / 100.0
+			if score > most:
+				most = score
+				best = cat
+		return best
 
 	## what: "jump" (Pounce) or "paw" (Claw, Bat, Yowl). A cat whose handed go is used up moves on to its own turn here.
 	func can(cat: Dictionary, what: String) -> bool:
@@ -267,12 +309,31 @@ class Fight:
 		_give_again(cat)
 		return true
 
-	## Spend "paw" first. Hits every dog within 4 tiles and calls the ones further off (geo.others) at the end of the dogs' side.
+	## The dog the grey cat's bell would draw: the nearest standing one in reach that does not follow her yet, or {}.
+	func bell_dog(cat: Dictionary) -> Dictionary:
+		var best := {}
+		for dog: Dictionary in active():
+			var d := R.flat_dist(cat.pos, dog.pos)
+			if dog.state == "up" and not _follows(dog) and d <= YOWL_FAR.grey \
+					and (best.is_empty() or d < R.flat_dist(cat.pos, best.pos)):
+				best = dog
+		return best
+
+	## Spend "paw" first. The grey cat's bell takes one dog. Else it hits every dog within 4 tiles and calls the ones further off (geo.others) at the end of the dogs' side.
 	func yowl(cat: Dictionary) -> Array:
 		var out: Array = []
 		_heard.append(cat.pos)
+		if cat.kind == "grey":
+			var one := bell_dog(cat)
+			if not one.is_empty():
+				one.merge({"follow": BELL, "after": cat}, true)
+				one.plan = _plan(one)
+				var rung := strike(cat, one, "yowl", R.move_amount(cat, "yowl"))      # 0, as the growl: it knocks no dog down
+				rung.dog = one
+				out.append(rung)
+			return out
 		for dog: Dictionary in active():
-			if R.flat_dist(cat.pos, dog.pos) > M.YOWL_R:         # [ASSUMPTION] measured flat, as the range is
+			if R.flat_dist(cat.pos, dog.pos) > YOWL_FAR[cat.kind]:         # [ASSUMPTION] measured flat, as the range is
 				continue
 			# [ASSUMPTION] The growl deals nothing, so by "a hit of 0 never" it knocks no dog down, weak point or not.
 			if cat.kind == "tom" and dog.n <= GROWL_MAX:
@@ -379,6 +440,7 @@ class Fight:
 	##   line(from, to) -> Dictionary    {"at": tiles, "what": "wall" | "sea"} for what ends a charge, or {}
 	##   reach(dog, cat) -> bool         no wall keeps them apart
 	##   others(pos, radius) -> Array    dogs not in the fight, nearest first
+	##   way(from, to, far, near) -> Vector3    where a dog stands after `far` tiles of its way, or once it is `near`
 	func dogs_side(geo := {}) -> Array:
 		var events: Array = []
 		if side != "dogs":
@@ -386,7 +448,7 @@ class Fight:
 		for cat: Dictionary in cats:
 			cat.bitten = false
 			cat.guarded = false
-		for dog: Dictionary in active():                       # [ASSUMPTION] in the order they joined
+		for dog: Dictionary in _order():
 			var e := _event(dog, dog.plan.get("word", ""))
 			events.append(e)
 			_act(dog, e, geo)
@@ -403,6 +465,24 @@ class Fight:
 			_loud_called = true
 			_call(standing_cats()[0].pos, M.HEAR_YOWL, events, geo)
 		return events
+
+	## Who goes first. [ASSUMPTION] A charge cannot turn, so a hound with a cat on its line runs before a dodge moves
+	## that cat off it, and one with no cat there waits until last, in case a cat springs onto it. Between them a leader shakes a cat down for the rest; then the shortest reach to the longest, which finds a cat that sprang away.
+	func _order() -> Array:
+		var turn := func(d: Dictionary) -> float:
+			if d.kind == "hound":
+				var dir: Vector3 = d.plan.get("dir", Vector3.ZERO)
+				return 0.0 if standing_cats().any(func(c: Dictionary) -> bool:
+					var at := _along(d.pos, dir, c.pos, M.DOG.hound.bite)
+					return at >= 0.0 and at <= M.CHARGE_LEN) else INF
+			return (1.0 if d.kind == "leader" else 1.0 + M.DOG[d.kind].move)
+		var out: Array = []
+		for dog: Dictionary in active():                       # dogs of one kind keep the order they joined in
+			var k := out.size()
+			while k > 0 and turn.call(out[k - 1]) > turn.call(dog):
+				k -= 1
+			out.insert(k, dog)
+		return out
 
 	func over() -> String:
 		if cats.any(func(c: Dictionary) -> bool: return c.kind == "tux" and c.hearts <= 0):
@@ -441,6 +521,11 @@ class Fight:
 			dog.eating = true                                  # through the cats' next side
 			e.word = "eats"
 			return
+		if _follows(dog):                                      # [ASSUMPTION] getting up, backing off and eating are not one of its two moves
+			dog.follow -= 1
+			e.word = "follows"
+			_come(dog, dog.after, geo)
+			return
 		# [ASSUMPTION] A side counts as "without reach" when no cat is near and low enough, not when a bite is dodged.
 		var could := not _nearest(dog, _reach_up(dog), M.DOG[dog.kind].move, geo).is_empty()
 		match dog.kind:
@@ -456,20 +541,70 @@ class Fight:
 			e.gave_up = true
 
 	func _chase(dog: Dictionary, e: Dictionary, geo: Dictionary) -> void:
-		var cat := _nearest(dog, _reach_up(dog), M.DOG[dog.kind].move, geo)
+		var cat := _prey(dog, _reach_up(dog), geo)
 		if not cat.is_empty():
 			_run_to(dog, cat)
 			_bite(dog, cat, e, geo, R._flat_dir(dog.pos, cat.pos), dog.pos)
-		elif not dog.yapped:
+			return
+		if dog.kind == "terrier" and not dog.yapped:
 			dog.yapped = true
-			e.word = "yap"
 			for other: Dictionary in R._ask(geo, "others", [dog.pos, M.HEAR_YOWL], []):   # [ASSUMPTION] a yap carries as far as a Yowl
 				if _join(other):
+					e.word = "yap"
 					e.joined.append(other)
 					return
+		if dog.kind == "bulldog":                              # it does not chase
+			return
+		cat = _close_in(dog, geo)
+		if not cat.is_empty():
+			_bite(dog, cat, e, geo, R._flat_dir(dog.pos, cat.pos), dog.pos)
+
+	## The cat this dog goes for inside its ring, or {}: one that can still lose a heart on this side first. A whippet
+	## takes the one furthest from the other cats, the rest the nearest.
+	func _prey(dog: Dictionary, up: float, geo: Dictionary) -> Dictionary:
+		var best := {}
+		var most := -INF
+		for cat: Dictionary in standing_cats():
+			var d := R.flat_dist(dog.pos, cat.pos)
+			if d > M.DOG[dog.kind].move or cat.pos.y - dog.pos.y > up + 0.001 or not R._ask(geo, "reach", [dog, cat], true):
+				continue
+			var score := -d
+			if dog.kind == "whippet" and standing_cats().size() > 1:
+				score = INF
+				for other: Dictionary in standing_cats():
+					if not is_same(other, cat):
+						score = minf(score, R.flat_dist(cat.pos, other.pos))
+			if cat.bitten:
+				score -= 1000.0
+			if score > most:
+				most = score
+				best = cat
+		return best
+
+	## No cat in reach: use the run to come nearer. Returns a cat it can bite from there (round a corner, inside its ring), or {}.
+	func _close_in(dog: Dictionary, geo: Dictionary) -> Dictionary:
+		var cat := _wanted(dog)
+		if cat.is_empty():
+			return {}
+		var run: float = M.DOG[dog.kind].move
+		var near: float = M.DOG[dog.kind].bite
+		var ring: Vector3 = dog.pos
+		_come(dog, cat, geo)
+		cat = _nearest(dog, _reach_up(dog), near + 0.01, geo)
+		return cat if not cat.is_empty() and R.flat_dist(ring, cat.pos) <= run else {}      # outside the shown ring is safe
+
+	func _come(dog: Dictionary, cat: Dictionary, geo: Dictionary) -> void:
+		var run: float = M.DOG[dog.kind].move
+		var near: float = M.DOG[dog.kind].bite
+		if geo.has("way"):
+			dog.pos = geo.way.call(dog.pos, cat.pos, run, near)
+		elif not geo.has("ground"):                            # a real town that gives no way: stay, the straight line may end in the sea
+			dog.pos += R._flat_dir(dog.pos, cat.pos) * clampf(R.flat_dist(dog.pos, cat.pos) - near, 0.0, run)
 
 	func _ram(dog: Dictionary, e: Dictionary, geo: Dictionary) -> void:
-		var cat := _nearest(dog, RAM_UP, M.DOG[dog.kind].move, geo)
+		var cat := _prey(dog, RAM_UP, geo)
+		if cat.is_empty():
+			cat = _close_in(dog, geo)
 		if cat.is_empty():
 			return
 		_run_to(dog, cat)
@@ -478,6 +613,14 @@ class Fight:
 			_bite(dog, cat, e, geo, R._flat_dir(dog.pos, cat.pos), dog.pos)
 			return
 		cat.pos.y = R._ask(geo, "ground", [cat.pos], dog.pos.y)
+		if cat.pos.y - dog.pos.y > M.STEP:                     # it stands on a box and there is no ground under it: it lands beside the dog
+			var out := R._flat_dir(cat.pos, dog.pos)
+			for way: Vector3 in [out.cross(Vector3.UP), Vector3.UP.cross(out), out]:
+				var spot: Vector3 = dog.pos + way * float(M.DOG[dog.kind].bite)
+				var y: float = R._ask(geo, "ground", [spot], dog.pos.y)
+				if absf(y - dog.pos.y) <= M.STEP and R._ask(geo, "line", [dog.pos, spot], {}).is_empty():
+					cat.pos = Vector3(spot.x, y, spot.z)
+					break
 		cat.no_jump = true
 		e.shaken.append(cat)
 
@@ -497,7 +640,9 @@ class Fight:
 				hit = other
 		var on_line := standing_cats().filter(func(c: Dictionary) -> bool:
 			var at := _along(from, dir, c.pos, wide)
-			return at >= 0.0 and at <= far + 0.01 and c.pos.y - from.y <= _reach_up(dog))
+			var up: float = c.pos.y - from.y
+			# a cat on the low box that ends the line is still at its mouth: it bites up to 2.5
+			return at >= 0.0 and at <= far + (wide if ends == "wall" and up > M.STEP else 0.01) and up <= _reach_up(dog))
 		on_line.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 			return _along(from, dir, a.pos, wide) < _along(from, dir, b.pos, wide))
 		for cat: Dictionary in on_line:
@@ -529,7 +674,9 @@ class Fight:
 				break
 		if cat.bitten or cat.out:
 			return
-		if cat.jump and cat.kind != "tom":                     # [ASSUMPTION] he does not jump, so he does not dodge
+		# [ASSUMPTION] he does not jump, so he does not dodge. [ASSUMPTION] no dodge two rounds running: a bot beat a leader of 12 on Claw alone behind the dodge
+		if cat.jump and cat.kind != "tom" and int(cat.get("dodged", -9)) < round - 1:
+			cat.dodged = round
 			cat.jump = false
 			var to := mouth + away * M.DODGE
 			to.y = R._ask(geo, "ground", [to], dog.pos.y)
@@ -567,7 +714,7 @@ class Fight:
 	func _join(dog: Dictionary) -> bool:
 		if dog.state == "flat" or R._has(dogs, dog):
 			return false
-		dog.merge({"gone": false, "misses": 0, "yapped": false, "ate": false, "bait": null, "skip": false}, true)
+		dog.merge({"gone": false, "misses": 0, "yapped": false, "ate": false, "bait": null, "skip": false, "follow": 0, "after": {}}, true)
 		dogs.append(dog)
 		return true
 

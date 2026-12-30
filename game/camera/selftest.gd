@@ -63,6 +63,11 @@ func _run() -> void:
 		other.free()
 		await _wait(1.0)
 		_ok(house.amount == 0.0, "and it is solid once that cat is gone")
+		var dog: Node3D = main.pack.dogs[0]
+		dog.position = spot.at
+		main.eye = spot.at
+		await _wait(1.0)
+		_ok(dog.look.has_node("Ghost"), "a dog behind that house shows as a coral shape")
 
 	var passes := 200
 	started = Time.get_ticks_usec()

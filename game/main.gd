@@ -94,6 +94,7 @@ func _ready() -> void:
 	seed_value = next_seed
 	Keys.setup()
 	Look.setup(get_viewport())
+	Look.set_freeze(0.0)                           # quitting to the title from a fight leaves the kit frozen: it outlives the scene
 	Style.setup(get_viewport())
 	add_child(Device.new())
 	var first := TownScript.new()
@@ -209,6 +210,7 @@ func day(stage_index: int) -> void:
 	layer.add_child(street)
 	pack = Pack.new()
 	add_child(pack)
+	veil.pack = pack
 	hazards = Hazards.new()
 	add_child(hazards)
 	hazards.noise.connect(func(where: Vector3, radius: float) -> void: pack.noise(where, radius))
@@ -252,7 +254,7 @@ func day(stage_index: int) -> void:
 	today.fish_changed.connect(func(small: int, big: bool) -> void:
 		street.fish.set_fish(small, big)
 		if small > 0:                                  # the first playtest of the day: nothing said what a fish is for
-			street.set_hint("bait", "Lay a small fish down: a dog leaves its post to eat it, and a hungry cat owes you"))
+			street.set_hint("bait", "Lay a small fish close to a dog, or where it looks: it leaves its post to eat"))
 	today.fish_changed.connect(func(_small: int, _big: bool) -> void: _goal.call_deferred())
 	today.big_fish_taken.connect(func() -> void:
 		var had: int = pack.dogs.size()
@@ -287,6 +289,8 @@ func day(stage_index: int) -> void:
 		veil.also = []
 		cats.frozen = false
 		today.set_physics_process(not last())
+		if today._holder == today.GROUND:
+			today._big_off = true                      # the day stood still in the fight: a fish laid down in it can be picked up at once
 		if flow.was_loud and not last():
 			today.spend("loud")                        # the-day: a fight that got loud costs a step
 		for dog: Node3D in flow.facts:
@@ -316,6 +320,7 @@ func morning() -> void:
 	Look.set_grade("noon", sun)
 	today.set_physics_process(true)                # a death in the middle of a fight left it off
 	street.light.visible = true
+	street.light.modulate.a = 1.0
 	today.start(town, stage, cat, pack, dressed)
 	cats.start(town, stage, cat, [] if opening else bonds.walks(index))
 	lessons.start(cats.kitten, cat)
@@ -333,6 +338,7 @@ func morning() -> void:
 		today.visible = false
 		today.set_physics_process(false)
 		street.light.visible = false
+		street.light.modulate.a = 0.0               # the display shows its plates again by itself; the last day has no light to spend
 	cat.dogs = pack.dogs.duplicate()
 	Music.morning()
 	flow.morning()

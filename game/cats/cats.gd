@@ -223,7 +223,7 @@ func _tom_step(dt: float) -> void:
 	if not _graphs_ready():                                    # he may walk from the first second of a morning
 		return
 	_plan -= dt
-	if _plan <= 0.0:
+	if _plan <= 0.0 and tom.is_on_floor():                     # from the air the nearest tile may be one he cannot climb to
 		_plan = REPLAN
 		_tom_route = _path(false, tom.position, _tux.position)
 	_walk(tom, _tom_route, far < TOM_GOES + 1.0 and _slow())
@@ -338,7 +338,7 @@ func _grey_follows(dt: float) -> void:
 		_grey_route = []
 		return
 	_grey_plan -= dt * maxi(_leg.size(), 1)                    # it is asked once for each leg
-	if _grey_plan <= 0.0 or _grey_route.is_empty():
+	if _grey_plan <= 0.0:
 		_grey_plan = REPLAN
 		var to_perch := _perch_near(_tux.position if _grey_goes else grey.position, _part[here])
 		_grey_route = Array(_heights.get_point_path(here, to_perch))
@@ -426,6 +426,7 @@ func _follow(dt: float) -> void:
 			_lost = false
 		elif _still >= KITTEN_WAITS:
 			_go_round()
+			_still = 0.0                                       # no way: it looks again in 4 seconds, not on every tick
 		return
 	if _still > 0.3 and far < 0.5 and not _aside:              # he stopped where it landed: it steps out of him
 		var spot := _beside_spot(_tux.position, kitten.position)
@@ -663,8 +664,10 @@ func _walk(body: CharacterBody3D, route: Array, slow: bool) -> bool:
 		return false
 	var to: Vector3 = route[0] - body.position
 	var going := body.get_real_velocity()
-	var step: bool = body.is_on_floor() and body.is_on_wall() and Vector2(going.x, going.z).length() < 0.5     # a step of one tile stops him
-	body.drive = {"move": Vector2(to.x, to.z).normalized(), "jump": step, "held": true, "sneak": slow}
+	var ahead := Vector3(to.x, 0, to.z).normalized()
+	var step: bool = body.is_on_floor() and body.is_on_wall() and (Vector2(going.x, going.z).length() < 0.5     # a step of one tile stops him
+		or (to.y > M.STEP and body.get_wall_normal().dot(ahead) < -0.5))      # beside a stair he would slide down along it until it is too high
+	body.drive = {"move": Vector2(ahead.x, ahead.z), "jump": step, "held": true, "sneak": slow}
 	return true
 
 
