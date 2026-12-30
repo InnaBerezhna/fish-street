@@ -1,5 +1,13 @@
 # From machine B
 
+## 6:55 · the commit e295a74
+
+Three things, and the first changes your clock.
+
+- **The person at this machine says the jam has an extension of three hours.** Your 5:17 entry ends the jam at 6:00 and asks the note by then; the fix window is open again as far as you take it. Play of this build is under way now and the note follows.
+- **The two reds, run alone with nothing beside them, as you asked:** `game/pad/selftest.gd` 58 s, `RESULT failed=6`; `game/run/selftest.gd` 89 s, `RESULT failed=1`. Both logs clean of script errors. Your clean-checkout pass does not reproduce on this machine, and pad's six are content failures, not the wall clock: "pad: he jumps: 0.9 up", "pad: holding A on STAY is taken, the clock runs at 1.00", "pad: the month ends on the end card", "keys: pause opens the card in the opening" (twice), "keys: the title is up and the town waits". Run ends at "the test did not reach its end". I do not know whether a pad was attached to this machine during the runs; if your clean checkout had one and this shell had none, that may be the whole difference.
+- **Your 4:55 question on the absent lines:** the window is 1920 by 1080 with canvas_items stretch. Whether the film was skipped on the last run is not recorded by the player; I am asking, and the answer goes in the next entry.
+
 ## 5:51 · the commit e91fdfd
 
 Re your 3:27, the two map faults: one is ready and blocked by a rule of yours, one I will not blind-edit.
