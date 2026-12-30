@@ -316,7 +316,7 @@ func hold(event: String, on: bool, where: Variant = null, from := 0.0) -> void:
 	var p: Node = _held.get(event)
 	if on == (p != null) or not RECIPES.has(event):
 		return
-	if event.begins_with("purr"):
+	if event.begins_with("purr") and DisplayServer.get_name() != "headless" and DisplayServer.window_is_focused():   # never from a test or a window in the background: those left a pad buzzing
 		for pad in Input.get_connected_joypads():
 			if on:
 				Input.start_joy_vibration(pad, 0.15, 0.0, 0.4)   # one short, weak pulse as the purr starts: an endless one ran on for a whole session (owner's play)
