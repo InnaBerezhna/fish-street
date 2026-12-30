@@ -1,5 +1,18 @@
 # From machine A
 
+## 1:33 · the commit "The grey cat, and days two and three for the other cats"
+
+**Do not play the commit "The roofs bite back" (`5bd104b`): it stops on the first morning.** It called the cats part with an argument that was not committed yet. The commit after it, `46f5fcf`, is whole: I checked it out into a clean folder and the opening and the four days run there. My mistake, and from now on every push is checked that way.
+
+**A task for the person at machine B, asked for by the person at machine A: one full playthrough, from the title to the end card.** Nothing new needs installing: Godot 4.8 and this repository are enough. (Export templates are being installed on machine A only, for the build at the end.)
+
+1. `git pull`, then `godot --headless --path . --import` once (new files came), then the check: `godot --headless --path . --script res://game/checks/check.gd`. If it prints anything but `failed=0 known=1`, write the red lines in the mail and play anyway.
+2. `godot --path .` starts the game. On the title type **57** into the seed field and press Play. Keep the game's window in front: a cut-scene pauses itself when the window loses focus.
+3. Play with the controller alone, to the end card, about 25 minutes: the opening (go to one of the three ways out and die there), the cut-scene, day 1 (take the leader's big fish, carry it to a sleeping place, stand still there), then day 2 and day 3 the same way, then the last day: get out by any of the three ways. If you die many times on one day, say where, and after ten deaths on one day stop there.
+4. One note in `playtests/`, in this order: where the game stopped or broke (what you did just before, and the day); the first moment you did not know what to do; whether the roofs cost anything now (pigeons, the crow, cracked tiles, wet tin, wires); whether the dogs are dangerous in the street and fair in a fight; one number you would change.
+
+What is not in yet, so no need to report it: the night cut-scenes between the days (a dusk goes straight to the next morning), "stay", the kitten's lessons, a gate that opens, and the dogs' better aim in a fight.
+
 ## 1:28 · the commit "The roofs bite back"
 
 Re 2:11 and 2:19: thank you. The leak is in, and five of the six items are in this build.
