@@ -17,6 +17,7 @@ const PUSH := {"tux": 2, "tom": 6}               # the heaviest thing each can b
 const SLAM_REACH := 2.0          # the big tomcat's Pounce is a body slam at a dog this near
 const NAMES := {"tux": "Tux", "tom": "The big tomcat"}
 const TIMED_PRESS := 0.12        # fight rule 12
+const SWIPE := 0.55 * 0.32       # [ASSUMPTION] a Claw connects when the kit's paw is right out: 0.55 of its 0.32 seconds (look/animals/animal.gd)
 const BEAT := 0.12               # the pause after each dog's move on the dogs' side: 0.3 felt too slow in the first playtest
 const UP_AGAIN := 3.0            # a dog left on its back when a fight ends gets up after this long
 const LEADER_AMBUSH := false     # [ASSUMPTION] a leader is never ambushed: with it a 12 folds to a drop of 2 and an Again (fight note, history)
@@ -51,7 +52,10 @@ var _stats := {"turns": 0, "biggest": 0, "chain": 0, "run": 0, "lost": 0}
 var _chips := {}                 # what each chip last showed, so it is redrawn only on a change
 var _aimed: Node3D
 var _bat_spent := false          # the thing in the air was batted in a fight and has cost the paw move
-var _bat_press := -1000          # when Bat was last pressed with a thing in the air, for the timed press
+var _swing := ""                 # the move whose paw is on its way to the dog: "claw", or "pounce" for the slam
+var _clock := 0.0                # game time, so that a hit-stop or a pause does not eat the timed press
+var _press_at := 0.0             # when the move's button was pressed again, and
+var _presses := 0                # how often: more than once is mashing, and earns nothing
 var _flying := 0                 # batted things still on their way
 var _tag_down := false           # Tag was pressed in this fight: the same button is Sneak in the street, and its release must not hand the go over
 var _offered := ""               # the cat the Tag prompt names now
@@ -148,9 +152,36 @@ func landed(dog: Node3D, top: float, street: bool, timed: bool) -> void:
 	_after()
 
 
+## Rule 12: the move's button was pressed again, before the hit.
+func _again_pressed() -> void:
+	_presses += 1
+	_press_at = _clock
+
+
+func _timed() -> bool:
+	return _presses == 1 and _clock - _press_at <= TIMED_PRESS
+
+
+## The paw is on its way. False when the fight it began in is over before it connects.
+func _swipe(move: String) -> bool:
+	var was := fight
+	_swing = move
+	_presses = 0
+	await get_tree().create_timer(SWIPE, false).timeout
+	if fight == null or fight != was:
+		return false
+	_swing = ""
+	_sync()
+	return true
+
+
 ## Claw, Bat or Yowl, in the street or in a fight.
 func paw(move: String) -> void:
 	if busy or hand.carry or not hand.control:
+		return
+	if _swing != "":
+		if move == _swing:
+			_again_pressed()
 		return
 	_sync()
 	var cat := hand
@@ -167,8 +198,11 @@ func paw(move: String) -> void:
 		if not fight.spend(me, "paw"):
 			hud.chips.refuse("claw")
 			return
-		var out := fight.strike(me, d, "claw", Rules.move_amount(me, "claw"), {"timed": false})
-		_push(d, Rules._flat_dir(cat.position, d.pos), CLAW_PUSH[me.kind])
+		var dir := Rules._flat_dir(cat.position, d.pos)
+		if not await _swipe("claw") or d.state == "flat":
+			return
+		var out := fight.strike(me, d, "claw", Rules.move_amount(me, "claw"), {"timed": _timed()})
+		_push(d, dir, CLAW_PUSH[me.kind])
 		_show(d.body, out, "claw")
 		_after()
 	elif move == "yowl":
@@ -190,7 +224,7 @@ func paw(move: String) -> void:
 		_after()
 	elif move == "bat":
 		if _flying > 0:
-			_bat_press = Time.get_ticks_msec()   # rule 12: pressed again as the thing strikes
+			_again_pressed()                     # rule 12: pressed again as the thing strikes
 			return
 		var thing: Node3D = game.things.near(cat.position, PUSH[me.kind] + (push_more if me.kind == "tux" else 0))
 		if thing == null or (fight != null and not fight.spend(me, "paw")):
@@ -199,6 +233,7 @@ func paw(move: String) -> void:
 			return
 		_bat_spent = fight != null
 		_flying += 1
+		_presses = 0
 		cat.look.feel.act("bat")
 		Sound.play("bat", cat.position)
 		game.things.bat(thing, _bat_dir(thing), game.cat.dogs, me.kind == "tom")
@@ -216,7 +251,7 @@ func struck(_thing: Node3D, dog: Node3D, amount: int, _fell: bool) -> void:
 		return
 	_sync()
 	var d := know(dog)
-	var opts := {"timed": Time.get_ticks_msec() - _bat_press <= int(TIMED_PRESS * 1000.0)}
+	var opts := {"timed": _timed()}
 	if fight == null:
 		if Rules.preview(d, "bat", amount, opts).result == "flat":
 			_show(dog, Rules.apply(d, "bat", amount, opts), "bat")
@@ -480,8 +515,11 @@ func _on_jumped() -> void:
 		_air_spent = true
 
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
+	_clock += dt
 	_aim_label()
+	if _swing == "pounce" and Input.is_action_just_pressed("jump"):
+		_again_pressed()
 	for move: String in ["claw", "bat", "yowl"]:
 		if Input.is_action_just_pressed(move):
 			paw(move)
@@ -554,14 +592,16 @@ func _slam(d: Dictionary) -> void:
 	if not fight.spend(me, "jump"):
 		return
 	hand.look.feel.act("claw")
-	_show(d.body, fight.strike(me, d, "pounce", Rules.move_amount(me, "pounce", {"ground": d.body.home_y}), {}), "pounce")
+	if not await _swipe("pounce") or d.state == "flat":
+		return
+	_show(d.body, fight.strike(me, d, "pounce", Rules.move_amount(me, "pounce", {"ground": d.body.home_y}), {"timed": _timed()}), "pounce")
 	_after()
 
 
 ## Tag hands an Again to another cat. [ASSUMPTION] With no Again to hand on, the same button only changes which cat the player moves (rule 4 names no button for it).
 func _tag() -> void:
 	var other := _next()
-	if other.is_empty():
+	if other.is_empty() or _swing != "":
 		return
 	if fight.tag(me, other):
 		hud.banner.set_banner("Tag", "", "", 0.6)
@@ -605,7 +645,7 @@ func _aim_label() -> void:
 
 
 func _pile() -> void:
-	if busy or not fight.pile_offered():
+	if busy or _swing != "" or not fight.pile_offered():
 		return
 	_sync()
 	hud.banner.clear()
@@ -625,7 +665,7 @@ func _end_turn() -> void:
 		return
 	busy = true
 	hand.control = false
-	while not hand.is_on_floor():             # a cat in the air finishes its fall first
+	while not hand.is_on_floor() or _swing != "":             # a cat in the air finishes its fall first, and a paw its swipe
 		await get_tree().physics_frame
 	if fight == null:
 		return
@@ -759,6 +799,7 @@ func _close(how := "") -> void:
 		return
 	var old := fight
 	fight = null
+	_swing = ""
 	was_loud = old.loud
 	busy = false
 	_kept_round = old.round if how == "left" else 0

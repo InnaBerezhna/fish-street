@@ -91,6 +91,8 @@ func _run() -> void:
 		_ok(flow.facts[d].n == 3 and flow.facts[d].state == "back", "a Yowl takes 1 from a terrier and puts it on its back: %d %s" % [flow.facts[d].n, flow.facts[d].state])
 	_ok(flow.fight != null and flow.fight.pile_offered(), "with both dogs down the pile-on is offered")
 
+	await _timed(cat, flow)
+
 	# Bat: a loose thing slides along the ground into a hound, whose weak point it is
 	main.morning()
 	await _wait(0.3)
@@ -113,6 +115,8 @@ func _run() -> void:
 			await _wait(0.3)
 			_ok(main.things.near(cat.position) == thing, "the thing beside Tux is the one Bat takes")
 			flow.paw("bat")
+			await _wait(0.04)
+			flow.paw("bat")                               # rule 12: again, as it strikes
 			await _wait(1.5)
 			batted = true
 			break
@@ -121,7 +125,7 @@ func _run() -> void:
 	_ok(batted, "a loose thing of day 1 has a dog's place two tiles along the ground")
 	if batted:
 		_ok(flow.fight != null and flow.fight.start == "faceoff", "a batted thing opens a face-off")
-		_ok(flow.facts[big].n < 8 and flow.facts[big].state == "back", "Bat is the hound's weak point: %d %s" % [flow.facts[big].n, flow.facts[big].state])
+		_ok(flow.facts[big].n == 5 and flow.facts[big].state == "back", "Bat takes 2, and 1 for the timed press, and is the hound's weak point: %d %s" % [flow.facts[big].n, flow.facts[big].state])
 		_ok(flow.learned.get("hound", {}).get("bat", "") == "weak", "and the hound's tag has learned it")
 
 	# the big tomcat beside Tux is drawn in, and the player moves him after Tux
@@ -157,11 +161,15 @@ func _run() -> void:
 	await _wait(0.3)
 	_ok(flow.hand == tom and tom.control and not cat.control and not flow.busy, "after Tux's turn the player moves the big tomcat")
 	_ok(Rules.flat_dist(tom.position, small.position) <= 2.0, "the terrier is within his slam: %.1f" % Rules.flat_dist(tom.position, small.position))
-	await process_frame
-	Input.action_press("jump")
-	await process_frame
-	await process_frame
-	Input.action_release("jump")
+	flow.facts[small].n = 20
+	await _slam()
+	await _wait(0.03)
+	await _slam()
+	await _wait(0.3)
+	_ok(flow.facts[small].n == 14, "his slam of 2 with a timed press is 3, and double on a dog on its back: 20 to %d" % flow.facts[small].n)
+	flow.facts[small].n = 2
+	flow.me.jump = true
+	await _slam()
 	await _wait(0.3)
 	_ok(flow.facts[small].state == "flat", "his body slam is 2 on the ground and flattens it: %d %s" % [flow.facts[small].n, flow.facts[small].state])
 	_ok(tom.is_on_floor(), "and he does not bounce")
@@ -199,6 +207,67 @@ func _run() -> void:
 	OS.delay_msec(300)                                # real time: with a fixed frame rate a timer of the tree's would pass at once
 	await process_frame
 	quit(1 if failed > 0 else 0)
+
+
+## Presses jump for the big tomcat's slam.
+func _slam() -> void:
+	await process_frame
+	Input.action_press("jump")
+	await process_frame
+	await process_frame
+	Input.action_release("jump")
+
+
+## Rule 12: the move's button again, within 0.12 seconds before the hit, adds 1. Pressed too early or twice it adds nothing.
+func _timed(cat: CharacterBody3D, flow: Node) -> void:
+	var tops: Array = []
+	for presses: int in [0, 1, 2]:
+		main.morning()
+		await _wait(0.3)
+		var hound := _dog("hound")
+		hound.frozen = true
+		cat.put(hound.position + Vector3(0, 2, 0))
+		var top := 0.0
+		var late := false
+		for i in 240:
+			await physics_frame
+			var up := cat.position.y - hound.position.y
+			if (presses == 2 and i == 14) or (presses > 0 and not late and up < 1.3):
+				late = up < 1.3
+				cat.drive = {"jump": true}                  # a press lasts one tick
+			if flow.fight != null:
+				top = maxf(top, up)
+		cat.drive = {}
+		tops.append(top)
+		_ok(flow.facts[hound].n == 8 - 2 - int(presses == 1), "a drop of 2 with %d presses in the air leaves a hound of 8 with %d" % [presses, flow.facts[hound].n])
+	_ok(tops[1] > tops[0] + 1.5 and tops[2] < tops[0] + 0.5, "a timed press throws Tux about 2 higher: %s" % [tops])
+
+	for at: Array in [[[], 2, "alone"], [[0.1], 3, "with a press as the paw connects"], [[0.02], 2, "with a press too early"], [[0.08, 0.03], 2, "mashed"]]:
+		main.morning()
+		await _wait(0.3)
+		var dog := _dog("hound")
+		dog.frozen = true
+		cat.put(dog.position + Vector3(0.9, 0, 0))
+		await _wait(0.2)
+		flow.paw("claw")
+		_ok(flow.facts[dog].n == 8, "the Claw has not connected at the press")
+		for wait: float in at[0]:
+			await _wait(wait)
+			flow.paw("claw")
+		await _wait(0.3)
+		_ok(flow.facts[dog].n == 8 - at[1], "a Claw %s takes %d: %d left" % [at[2], at[1], flow.facts[dog].n])
+		if at[2] != "mashed":
+			continue
+		cat.put(dog.position + Vector3(0.9, 0, 0))
+		await _wait(0.2)
+	flow.tux.paw = true
+	flow.paw("claw")
+	flow._end_turn()
+	await _wait(0.1)
+	_ok(flow._swing == "claw" and flow.fight.side == "cats", "a turn that is ended waits for the paw")
+	flow._close()
+	await _wait(0.3)
+	_ok(flow._swing == "" and flow.fight == null, "a fight that closes under a swipe leaves nothing behind")
 
 
 func _dog(kind: String) -> Node3D:
