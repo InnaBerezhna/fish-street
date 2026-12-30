@@ -1,6 +1,6 @@
 # Fish Street: the design on one page
 
-**Version:** 0.2 · **Updated:** 2026-12-30 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log)
+**Version:** 0.3 · **Updated:** 2026-12-30 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log)
 
 "Fish Street" is a working title.
 
@@ -133,6 +133,9 @@ Build in this order. Each milestone is playable, and each later one makes the ea
 | D-015 | 2026-12-30 | Procedural character animation and sprite stacking are both part of the look's code. | | The owner's rule. | the look |
 | D-016 | 2026-12-30 | The game has music and sound effects and no voice acting. Music can be made with a local music tool on the owner's machine. | Voice acting | The owner's ruling. | sound |
 | D-017 | 2026-12-30 | The jam ends with a finished, playable game. | A demo of parts | The owner: "the game jam must result in a ready game". | everything |
+| D-018 | 2026-12-30 | Only the cat with two nights leaves town with Tux. A cat with one night walks and fights beside him by day and stays behind. [ASSUMPTION, for the owner to confirm] | One night is enough to follow him out, as the original design's rules read | The original story and the owner's rule that no month ends with every cat close. | dusk and bonds, the end |
+| D-019 | 2026-12-30 | Leap counts on cloth only, never on a bounce off a dog. | Leap on every bounce | With Leap on dogs, a row of Leap finds opened the road as well as the wall. | the build, movement |
+| D-020 | 2026-12-30 | No leader falls to one long drop: the original design's cap on perches over a leader is kept, scaled to these numbers. | Any roof may stand over a leader | Without it one drop and a jump beat most leaders, and weak points, Tag and the other cats stop mattering. | the dogs, the town, the day |
 
 How the original design was joined with the newer play is Claude's work and has not been ruled on. The joins are marked [ASSUMPTION] where they are made: a cat's three numbers became bonuses on top of "height is the hit" ([the build](features/build/design.md)), the day gained the big fish and its way home ([the day](features/the-day/design.md)), and the one street became a town ([the town](features/town/design.md)).
 
@@ -161,6 +164,8 @@ How the original design was joined with the newer play is Claude's work and has 
 - Does a look made only of code look finished? Judge the diorama scene in the look code at game size, at noon and at dusk.
 
 ## Change log
+
+**0.3 (2026-12-30):** a reader who knew nothing of the game read every note twice. Contradictions fixed, three rulings added (D-018 to D-020), and the holes left in the fight listed in its note with a first answer each.
 
 **0.2 (2026-12-30):** the foundations added, and the original month, cast, build and ending restored: four played days and three dusks, five cats, the scar and the finds, the three ways out, the kitten's lessons, staying.
 

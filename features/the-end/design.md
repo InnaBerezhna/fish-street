@@ -19,10 +19,10 @@ The three ways out, who each one leaves, staying and the last frame come from th
 | The shutter | 7: the weight of the fish shop's shutter | A Push of 7 or more. Only Tux's own Push counts here. | The grey cat. She never goes into a place with one door. |
 
 4. A tie passes, everywhere.
-5. The month's mark can make one of the three higher (see [the build](../build/design.md)).
-6. The kitten waits at the corner for Tux to go first, and it will not leave while he is there. It follows him through any way. A cat that walks with Tux follows too, unless the table says it cannot.
+5. The month's mark can make one of the three higher. "Marked" in these notes means that the way is the month's mark and that Tux holds two or more finds of its mark after the last dusk (see [the build](../build/design.md)).
+6. The kitten waits at the corner for Tux to go first, and it will not leave while he is there. It follows him through any way. The cat that had two nights follows too, unless the table says it cannot. A cat that had one night fights beside Tux on the last day and stays behind when he goes.
 7. On the last day the cats with Tux and the kitten are on the ground with him. A turn that Tux spends out of reach is a turn in which the dogs go for someone else.
-8. A death on the last day starts the last day again. It writes nothing, because nothing is left to learn, so each one is a blank (see [regression and the seed](../regression-and-seed/design.md)).
+8. A death on the last day starts the last day again. A mark on the last leader that Tux finds for the first time is written like any other. Nothing else is left to learn, so every other death there is a blank (see [regression and the seed](../regression-and-seed/design.md)).
 
 ### Staying
 
@@ -30,7 +30,7 @@ The three ways out, who each one leaves, staying and the last frame come from th
 10. The last day then plays once more without Tux, for sixty seconds, with no input.
 11. The dogs hunt grown cats and pay a kitten no attention unless it gets in their way. The kitten leaves by the way it saw Tux take most often during the month: over the roofs, along the ground, or through the dogs.
 12. On that way it meets the kinds of dog the seed put there. It gets past a kind it has finished. A kind it has not finished stops it, and it goes back to the corner and sits.
-13. If it saw every way about equally, it sits at the corner.
+13. If no way had more than 40 percent of Tux's time, it sits at the corner. [ASSUMPTION]
 14. Behind the kitten walks the cat that had two nights, or nobody.
 
 ### The last frame
@@ -40,7 +40,7 @@ The three ways out, who each one leaves, staying and the last frame come from th
 
 ### The opening
 
-17. Every month opens on this same last day, before anything has been built: four minutes the first time and one minute after that. The player sees the three ways out, chooses one, and dies there. The way they chose is their scar.
+17. Every month opens on this same last day, before anything has been built: four minutes the first time and one minute after that. The player sees the three ways out, chooses one, and dies there. The way they chose is their scar. The opening cannot be won: every way is too much for a cat with nothing, and the day ends only when Tux dies. If he dies away from all three, the nearest one is his scar.
 18. The opening shows this month's last leader, so the player has seen what the month ends against before they choose.
 
 ## Numbers
@@ -57,9 +57,9 @@ The three ways out, who each one leaves, staying and the last frame come from th
 
 ## Edge cases
 
-- Tux crosses the wall and the big tomcat walks with him: the tomcat stays on the quay and is in the last frame.
-- Tux lifts the shutter with the grey cat beside him: it comes down with her outside.
-- Tux flattens the leader with both cats beside him: everyone walks out. This is the hardest month to build.
+- Tux crosses the wall and the big tomcat had two nights: the tomcat stays on the quay and is in the last frame.
+- Tux lifts the shutter and the grey cat had two nights: it comes down with her outside.
+- Tux flattens the leader with both cats fighting beside him: the road stays open for everyone. The cat that had two nights walks out with Tux and the kitten. The other cat is not trapped, and it is not with him. This is the hardest month to build.
 - The player holds "stay" and the kitten has finished no dog: it sits at the corner. This is the worst ending, and the card says which lesson was missing.
 - The player quits on the last day: the month resumes at the start of the last day.
 
@@ -67,9 +67,11 @@ The three ways out, who each one leaves, staying and the last frame come from th
 
 - [ASSUMPTION] The wall is a height to bounce up. In the original it was a gap of 10 to leap.
 - [ASSUMPTION] "The way Tux took most often" is counted from the time he spent on the roofs, on the ground and in fights over the month.
+- [ASSUMPTION] Only the cat with two nights leaves with Tux. The original design says that a cat with one night "walks with you from then on" and that cats with Tux follow him out. The original story says that with one dusk each "nobody is close enough to follow you". These notes follow the story and the owner's rule that no month ends with every cat close. The owner should confirm it.
 - Should "stay" be offered before the last day?
 - Should the kitten's last walk be playable, with one button?
 
 ## History
 
 - 2026-12-30: designed, from the original design's ending.
+- 2026-12-30: after a cold read. Only the cat with two nights leaves with Tux. "Marked" is defined once. The opening cannot be won.

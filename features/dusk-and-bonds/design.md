@@ -24,14 +24,14 @@ The dusks, the nights and what each cat gives come from the original design. Car
 3. The choice is made by walking there. Nothing is offered as a list. Tux puts the fish down, lies down, and the day is fixed. It cannot be changed on a later day.
 4. Only the cat Tux lies against gets the night.
 5. A fight that gets loud at a sleeping place empties it. Its cat has gone for the night, even if it was lent and beside Tux. Tux lies there alone and the night counts for nobody. At the kitten's hole the kitten stays, and the night still does not count.
-6. The way to the old cat's hollow asks for no fight. Nothing chases a cat that does not run. If Tux breaks into a run, the pack comes. A fight that gets loud on that walk loses the old cat and his gift.
+6. The way to the old cat's hollow asks for no fight. At dusk the old cat waits on the wet sand by the quay, the last stop of his round, whether or not Tux walked it with him. [ASSUMPTION] When Tux comes within 3 tiles of him with the fish, he gets up and walks home, straight through the pack. Beside him and at his pace, no dog gives chase. If Tux breaks into a run or falls more than 3 tiles behind, the pack comes. A fight that gets loud on that walk loses the old cat and his gift.
 
 ### What a cat is to Tux
 
 7. There are three depths, and each one is earned:
-   - **Lent.** An act by day, which costs a step, makes a cat walk and fight beside Tux until dusk (see [the cats](../cats/design.md)).
-   - **One night.** The cat walks with Tux from then on.
-   - **Two nights.** The cat gives its gift, and it is the one who walks behind the kitten if Tux stays (see [the end](../the-end/design.md)).
+   - **Lent.** An act by day, which costs a step, makes a cat walk and fight beside Tux until he lies down that night (see [the cats](../cats/design.md)).
+   - **One night.** The cat walks and fights beside Tux on every day from then on, the last day included, and its act is not needed again. It does not leave town with him. A night needs no act first: Tux can lie down at any cat's place.
+   - **Two nights.** The cat gives its gift. It is the only cat that follows Tux out of town, and it is the one who walks behind the kitten if Tux stays (see [the end](../the-end/design.md)).
 8. What the nights give:
 
 | Cat | One night | Two nights |
@@ -77,3 +77,4 @@ The dusks, the nights and what each cat gives come from the original design. Car
 ## History
 
 - 2026-12-30: designed, from the original design's nights.
+- 2026-12-30: after a cold read. One night makes a cat walk beside Tux by day, and only two nights make it leave town with him. A lent cat stays until Tux lies down. The old cat waits by the quay at dusk.

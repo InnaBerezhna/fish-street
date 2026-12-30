@@ -2,7 +2,7 @@
 
 **Status:** designed · **Updated:** 2026-12-30 · [GDD](../../design.md)
 
-The town is seen from a raised camera that looks down into it like a diorama, and the sea is always behind the viewer. The player never steers the camera to play. It shows the cat, the next jump and the nearest dog, and it gets out of the way. This serves the pillar "Gameplay goes first".
+The town is seen from a raised camera that looks down into it like a diorama, and the sea is always behind the viewer. The player never steers the camera to play. It shows the cat, the next jump and the nearest dog, and it gets out of the way. This serves the main rule, "Gameplay goes first".
 
 A camera with these numbers ran in two grey-box builds. Nobody has judged it in motion over a whole day. The rule "the sea is always behind you" is Claude's proposal.
 
@@ -13,7 +13,7 @@ A camera with these numbers ran in two grey-box builds. Nobody has judged it in 
 3. It leads the cat a little in the direction of travel, and the right stick looks further ahead.
 4. Anything that stands between the camera and the cat is drawn as a pattern of dots, so the cat is never hidden.
 5. No roof in front of a lane is higher than the lane behind it wants to show. Levels are built so that rule 4 is rarely needed.
-6. When the street freezes into a fight, the camera moves about 15 percent closer and frames every animal in the fight.
+6. When the street freezes into a fight, the camera frames every animal in the fight, and it moves up to 15 percent closer if they all still fit. Framing everyone comes first.
 7. The cat is small on screen, about 40 pixels long at a width of 1280, and dogs are clearly bigger.
 8. Screen shake is written to the camera's own offset only, never to anything that collides (see [feel](../feel/design.md)).
 
@@ -42,3 +42,4 @@ A camera with these numbers ran in two grey-box builds. Nobody has judged it in 
 ## History
 
 - 2026-12-30: designed from two grey-box builds.
+- 2026-12-30: after a cold read. In a fight, framing every animal comes before moving closer.

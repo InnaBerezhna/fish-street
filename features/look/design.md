@@ -2,7 +2,7 @@
 
 **Status:** designed · **Updated:** 2026-12-30 · [GDD](../../design.md)
 
-The game looks like a bold comic. The town is flat colour in two tones with halftone dots in the shade. The animals are flat sticker art on top of it: three or four flat colours each, one thick ink line, big heads and huge eyes. Marigold and teal lead, and coral red is for danger and nothing else. Everything is drawn by code, so a new prop or a new pose is a few lines and never waits for a picture. This serves the pillar "Gameplay goes first": the look exists to make what can be stood on, what is dangerous and what can be used readable at a glance.
+The game looks like a bold comic. The town is flat colour in two tones with halftone dots in the shade. The animals are flat sticker art on top of it: three or four flat colours each, one thick ink line, big heads and huge eyes. Marigold and teal lead, and coral red is for danger and nothing else. Everything is drawn by code, so a new prop or a new pose is a few lines and never waits for a picture. This serves the main rule, "Gameplay goes first": the look exists to make what can be stood on, what is dangerous and what can be used readable at a glance.
 
 The owner chose this look ("look two, ink and marigold") on 30 December 2026 over a painted look, because it does not look like AI pictures and is quicker to build. **What exists today is a prototype of the look.** The pictures in [docs/look-two](../../docs/look-two/README.md) are targets drawn by an image tool, and the code in `res://look` is a first working version. The job is to turn it into a real, polished game that stands beside the four reference games, and the look may be improved wherever play or beauty asks for it.
 

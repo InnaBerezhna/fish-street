@@ -22,7 +22,7 @@ The owner asked for this direction on 30 December 2026: the fight "must be Perso
 ### A cat's turn
 
 4. The sides take turns: all the cats, then all the dogs. One cats' side and the dogs' side after it are a round. On the cats' side the player moves one cat at a time and can switch between cats that still have something left.
-5. On its turn a cat has three things, used in any order: its range (6 tiles from where it began the turn), one jump, and one paw move (Claw, Bat or Yowl). Movement is the same free running and jumping as in the street. Landing on a dog during the jump is a Pounce.
+5. On its turn a cat has three things, used in any order: its range (6 tiles from where it began the turn, measured flat on the ground whatever the height; the ring stops walking, and a bounce or a throw may carry the cat past it), one jump, and one paw move (Claw, Bat or Yowl). Movement is the same free running and jumping as in the street. Landing on a dog during the jump is a Pounce.
 6. The four moves. The numbers here are Tux's. Each cat has its own in [cats](../cats/design.md).
 
 | Move | Pad | Keys | What it does |
@@ -43,7 +43,7 @@ The owner asked for this direction on 30 December 2026: the fight "must be Perso
 9. **Again.** A cat that flattens a dog, or puts a standing dog on its back, goes again. It gets its jump and its paw move back, and its range is measured from where it now stands. Hitting a dog that is already on its back gives no Again unless the hit flattens it.
 10. **Tag.** A cat that has just earned Again can hand it to another cat (LB, or Q). That cat takes the go, and its next hit counts 2 more. If it earns Again and hands on, the bonus is 3, then 4. A cat cannot be handed to twice in one chain.
 11. **Pile-on.** When every dog left in the fight is on its back on the cats' side, the pile-on is offered (LB and RB together, or Enter). Every cat leaps. Each dog takes the sum of the cats' pile numbers. A cat's pile number is its number where it stands plus 3. The pile-on is not doubled, and it ends the cats' side.
-12. **Timed press.** Pressing the move's button again within 0.12 seconds of the moment it lands adds 1 to the hit. For a Pounce the button is jump, and a good press also makes the bounce higher.
+12. **Timed press.** Pressing the move's button again within 0.12 seconds of the moment the hit connects adds 1 to it: the landing of a Pounce, the swipe of a Claw, the moment a batted thing strikes. A Yowl has no timed press. For a Pounce the button is jump, and a good press also makes the bounce higher.
 13. **Weak points and shrugs.** Every kind of dog is weak to one of the four moves and may shrug one off. A shrugged hit counts half, rounded down, and never puts the dog on its back. Four small marks over each dog stand for the four moves. A mark shows "?" until that move has hit that kind of dog once. After that it shows a star for a weak point, a bar for a shrug, or nothing. Marks that have been found stay found through every death. A pack leader's weak point and shrug are dealt by the seed for each day and are found the same way.
 
 ### The dogs' side
@@ -58,7 +58,7 @@ The owner asked for this direction on 30 December 2026: the fight "must be Perso
 ### Things used in a fight
 
 20. **Bait.** Once on a cat's turn, RT (or F) drops a small fish the cat is carrying. The nearest standing dog that can see it walks to it on the dogs' side and eats, and that is its whole turn. A dog that is eating counts every hit as a hit on its weak point.
-21. **Catnip.** A cat that eats catnip adds 3 to its number for its next two turns, and its grey hearts come back (see [regression and the seed](../regression-and-seed/design.md)).
+21. **Catnip.** A cat that eats catnip adds 3 to its number for its next two turns, and its grey hearts come back. Catnip eaten in the street lasts 12 seconds, and if the street freezes while it lasts, what is left becomes two turns (see [regression and the seed](../regression-and-seed/design.md)).
 22. With the big fish in his mouth a cat has no moves. Y puts the fish down, which costs nothing.
 
 ### How a fight ends
@@ -113,7 +113,7 @@ The owner asked for this direction on 30 December 2026: the fight "must be Perso
 - An ambush on a leader that shrugs that move: the ambush wins, and the dog goes on its back.
 - The player presses a move with no target: the chip shakes and says why, and nothing is spent.
 - Tux is carrying the big fish when a fight starts: he keeps it and has no moves until he puts it down.
-- Pause, and quitting during a fight: the morning starts again from its beginning. Fights are never saved in the middle.
+- Quitting during a fight: the morning starts again from its beginning, as a chosen return. Fights are never saved in the middle. Pausing changes nothing.
 
 ## Open questions
 
@@ -124,6 +124,25 @@ The owner asked for this direction on 30 December 2026: the fight "must be Perso
 - [ASSUMPTION] The dogs' numbers of the first street (4, 8, 12 to 18) were set before weak points and doubling existed. They need to be set again by play. See [balance](../../docs/balance.md).
 - Should a perfect fight give more than a safer way home, for example a second small fish?
 
+### Found by a cold read and not settled
+
+Settle these by play at the fight gate, in the first hours of the jam. Each has a first answer to try.
+
+1. Can a bounce land Tux on the dog that threw him, which now takes double? First answer: no. The bounce carries him to the next dog or to the ground.
+2. Does a dog's number come back when it gives up and walks away? First answer: yes, and a fight that is left and started again keeps its count of rounds, so leaving does not dodge the loud third round.
+3. Does the hit that opens a fight earn Again on top of the first turn, and does a cat that was handed a Tag still take its own turn? First answer: the opening hit is that cat's first go, and a tagged cat keeps its own turn.
+4. In what order do the extras apply? First answer: add every bonus to the hit (Hit, Tag, a timed press, catnip), then halve it for a shrug or a collar, then double it for a dog on its back.
+5. LB is Tag, RB ends the turn, and both together are the pile-on. First answer: while the pile-on is offered, each of the two waits 0.15 seconds for the other.
+6. A leader on its back spends its whole turn getting up, so a cat with nothing can keep it down and beat a 20 in two rounds. First answer: a leader gets up and still acts.
+7. One small fish a turn stops a lone leader from ever acting. First answer: each dog takes bait once in a fight.
+8. Against one dog the pile-on is weaker than a tagged Pounce. First answer: offer it only when two or more dogs are down.
+9. Five dogs that reach a cat cost the same one heart as one dog, so more dogs add little danger.
+10. The big tomcat's Claw slides a dog 3 tiles in lanes that are 3 to 4 tiles wide, so nearly every Claw ends on a wall and gives Again.
+11. When a Yowl opens an ambush, does every dog in range go on its back? First answer: only the nearest.
+12. A cat at height 4 is out of every dog's reach, and the dogs give up after two sides. First answer: the leader's ram reaches 4.
+13. A fall into the sea flattens a dog, so a leader near the quay can be pushed in. First answer: a leader stops at the edge.
+
 ## History
 
 - 2026-12-30: designed, replacing the one-action fight of the first grey-box street. That fight gave one cat one action and no pressure, and the owner called it very weak. Added from the original design: leaving a dog for the kitten, and the loud fight.
+- 2026-12-30: after a cold read. The range, the timed press and catnip are pinned down, and thirteen holes are listed with a first answer each.

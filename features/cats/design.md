@@ -34,10 +34,10 @@ The five cats, their habits and their refusals come from the original story and 
 | In one line | light, chains from dog to dog | heavy, holds the ground, takes the bite | high and far, never where the dogs are |
 | Hearts | 3 | 2 | 1 |
 | Moving | as in [movement](../movement/design.md) | He never climbs. He steps up 1 tile and no higher. | Her jump rises 4 tiles and carries 8, and she runs along wires. |
-| Pounce | His height, plus his Hit. He bounces off a dog he flattens or puts on its back, and can land on another. | A body slam: his height plus 2. No bounce. A dog he puts on its back stays down one turn longer. | Her height, and she reaches the highest perches in town. After it she springs back up to a perch within 3 tiles. |
+| Pounce | His height, plus his Hit. He bounces off a dog he flattens or puts on its back, and can land on another. | A body slam at a dog within 2 tiles: the height he stands at (0 on the ground, 1 on a step) plus 2. He does not jump, so he gets no 3 for a jump. No bounce. In a pile-on he counts 3 on the ground and 4 on a step. A dog he puts on its back stays down one turn longer. | Her height, and she reaches the highest perches in town. After it she springs back up to a perch within 3 tiles. |
 | Claw | 2, plus his Hit, and he can keep moving after it. | A shoulder: 3, and the dog slides 3 tiles. A dog that slides into a wall or another dog goes on its back, and so does the dog it hits. | 2, from above: she claws a dog up to 2 tiles under her perch without coming down. |
 | Bat | Things up to his Push, which starts at 2: pots, cans, tiles. | Things up to 6. Crates and barrels roll along the ground and hit every dog in a line of 5 tiles for 4. | Small things, from wires and high ledges, where a thing falls furthest. |
-| Yowl | A meow. 1 to every dog within 4 tiles, and they turn to face him. | A low growl. Dogs with a number of 4 or less within 4 tiles back off and skip their next move. | Her bell. One standing dog within 6 tiles follows her for its next two moves and bites nobody. |
+| Yowl | A meow. 1 to every dog within 4 tiles, and they turn to face him. | A low growl. Dogs with a number of 4 or less within 4 tiles back off and skip their next move. It deals nothing, and it counts as a Yowl against a weak point or a shrug. | Her bell. One standing dog within 6 tiles follows her for its next two moves and bites nobody. It deals nothing, and it counts as a Yowl against a weak point or a shrug. |
 | Unasked | | He takes the first bite aimed at any cat within 3 tiles of him, once on each dogs' side. | |
 | It will not | | Start a fight. Climb. Go where he cannot walk back down. | End a turn on the ground if a perch is in reach. Go into a place with one door. |
 | It leaves the fight | never: at no hearts the morning starts again | at his second bite | at her first bite |
@@ -61,13 +61,13 @@ The five cats, their habits and their refusals come from the original story and 
 
 ### Acts
 
-16. An act is something Tux does not do easily. It takes about three seconds, its conditions have to be found out, and it spends a step of the day (see [the day](../the-day/design.md)). It lends that cat until dusk.
+16. An act is something Tux does not do easily. It takes about three seconds, its conditions have to be found out, and it spends a step of the day (see [the day](../the-day/design.md)). It lends that cat until Tux lies down that night.
 
 | Cat | The act |
 |---|---|
 | The old cat | Walk a stop of his round beside him, at his pace. |
 | The big tomcat | Carry a small fish past the kitten and put it down in front of him. |
-| The grey cat | Sit down near her with your back to her and press nothing. After three seconds she gets up and comes. |
+| The grey cat | Stand still within 3 tiles of her, facing away from her, and press nothing. Tux sits down by himself, and after three seconds she gets up and comes. |
 
 ### A meow among cats
 
@@ -77,7 +77,7 @@ The five cats, their habits and their refusals come from the original story and 
 
 18. No people, now or in memory, and no cause for the empty town. The food people left is running out: the tin at home is full on the first morning and empty on the last day, and hunger is what brings the dogs. The dogs were pets too. One wears a collar.
 19. No narrator, no flashback, no diary and no stated feeling.
-20. The cats say about 150 words in a month. No line is over ten words, and none comes before the first death. ("Keep up. I'll show you once." "Which way?" "This way.")
+20. The cats say about 150 words in a month, counted apart from the interface's hints. No line is over ten words, and none comes before the first death. ("Keep up. I'll show you once." "Which way?" "This way.")
 21. Nothing a cat would not do.
 
 ## Numbers
@@ -109,3 +109,4 @@ The table above owns the cats' numbers. Shared values:
 ## History
 
 - 2026-12-30: designed, with the five cats of the original story. The big tomcat has the heavy toy and the grey cat the high one.
+- 2026-12-30: after a cold read. The big tomcat's Pounce and pile number as figures, the grey cat's act without a sit button, and what the growl and the bell count as.

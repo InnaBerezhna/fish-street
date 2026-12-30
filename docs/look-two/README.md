@@ -27,11 +27,11 @@ Known faults in the targets:
 - `09` and `04` show the animals much bigger than they are in play. In play Tux is about one thirtieth of the screen's width, as in `01`.
 - `10` drew the stone with more lines than the flat look allows.
 - The whippet, the bulldog, the old cat and the big tomcat were designed after these pictures and are not on them.
-- Tux's right ear is torn on every sheet. Keep it: the story needs it.
+- Tux's right ear is torn on every sheet. In the game the torn ear is the scar of a death on the road. Tux has four states: no scar (the opening), a torn ear, a limp, and a split claw (see [the build](../../features/build/design.md)).
 
 ## What the targets measure
 
-The colours the code uses are in [the look's feature note](../../features/look/design.md). These are the colours measured on the target pictures, which are a little warmer.
+The colours the code uses are in [the look's feature note](../../features/look/design.md). These are the colours measured on the target pictures, which are a little warmer. Do not code from this table: on the pictures coral and brick measure the same, and in the game coral is for danger alone.
 
 | Use | Measured on the targets |
 |---|---|

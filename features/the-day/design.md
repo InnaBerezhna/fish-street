@@ -17,8 +17,8 @@ The trip for the fish was played in a grey-box street. The three steps of light 
 
 3. A day has three steps of light. The sun is the counter, and it moves only when a step is spent.
 4. What spends a step:
-   - **Taking a find.** It is loud: every dog that hears it comes to that spot (see [the build](../build/design.md)).
-   - **A cat's act.** It lends that cat until dusk (see [the cats](../cats/design.md)).
+   - **Taking a find.** It is loud, like a crash: every dog within 8 tiles comes to that spot (see [the build](../build/design.md)).
+   - **A cat's act.** It lends that cat until Tux lies down that night (see [the cats](../cats/design.md)).
    - **A stop of the old cat's round**, on the first day only.
    - **A fight that gets loud.** A fight that reaches its third round is loud, and every dog that hears it comes (see [the fight](../fight/design.md)).
 5. Everything else is free: moving, climbing, looking from a lookout, meowing, small fish, milk, catnip, landing on dogs, and any fight that ends within two rounds.
@@ -27,7 +27,7 @@ The trip for the fish was played in a grey-box street. The three steps of light 
 
 ### The big fish
 
-8. The leader stands where the day was dealt. No roof in the town is as high as its number, so the player has to find what adds up to it.
+8. The leader stands where the day was dealt. Nothing a cat can stand on near the leader is high enough to put it on its back with one drop (see [the dogs](../dogs/design.md)), so the player has to find what adds up to it.
 9. The leader drops the big fish when it is flattened. It also puts the fish down while it eats a small fish dropped as bait, and the big fish can be taken then. If nobody takes it, the leader picks it up again.
 10. Taking the big fish brings the pack out. Dogs that were not on the street take up rounds across the way home: 3 on the first day, 4 on the second, 5 on the third.
 11. Dogs that were flattened earlier in the day stay flat. Every fight won on the way in makes the way home safer.
@@ -52,7 +52,7 @@ The trip for the fish was played in a grey-box street. The three steps of light 
 |---|---|
 | The doors | He walks past every gate, shutter and gap in the lower town. From then on each one wears its weight or its width for the month. |
 | The pack | From a wall he looks down at the dogs. Today's pack and its leader are drawn true: their rounds, their weak points, the leader's trait. On the way a terrier goes for him. He puts it on its back and leaves it for the kitten. |
-| The print | At the edge of town, a paw print in the sand beside one of the three ways out. It is the month's mark (see [the build](../build/design.md)). |
+| The print | On the wet sand by the quay he stands over a paw print and taps beside it twice. One of the three faded numbers at the edge of town lights up: the month's mark (see [the build](../build/design.md)). By the next morning the sand is smooth. |
 
 19. Walking a stop means staying within 3 tiles of him at his pace. If Tux breaks into a run, the stop is lost and the step is still spent.
 
@@ -68,7 +68,7 @@ The trip for the fish was played in a grey-box street. The three steps of light 
 | A crow | Its ring shadow circles a roof. Every 3 to 5 seconds it dives at a cat in the open, 0.8 seconds after its caw. A hit throws the cat 3 tiles. | Move as it dives, or stand by a chimney. |
 | Loose tiles | A cracked strip 1.5 tiles wide gives way 0.35 seconds after the cat steps on it. | Run across, or jump it. |
 | A wet roof | The cat keeps its speed and can hardly turn or stop. | Stop early, or take another roof. |
-| A wire | It holds a walking cat and shakes off a running one. One stretch a day is live: sparks for 1.2 seconds, safe for 1.8. Touching it while it sparks costs a heart. | Walk, and step on as the sparks stop. |
+| A wire | It holds a walking cat and shakes off a running one. One stretch a day is live: sparks for 1.2 seconds, safe for 1.8. Touching it while it sparks costs a heart, and never the last one. | Walk, and step on as the sparks stop. |
 
 ## Numbers
 
@@ -105,3 +105,4 @@ The trip for the fish was played in a grey-box street. The three steps of light 
 ## History
 
 - 2026-12-30: designed from the grey-box street, then rewritten around the original design's three steps of light, the old cat's round and the way home to one cat's place.
+- 2026-12-30: after a cold read. The print is on the sand by the quay and lights one of the three numbers. A find is as loud as a crash. A live wire never takes the last heart.

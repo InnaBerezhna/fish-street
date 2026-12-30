@@ -42,13 +42,14 @@ The first grey-box street had three kinds of dog (terrier, hound, leader) and it
 | Collared | The first hit on it each turn counts half. |
 | Never alone | A hound sleeps beside it and wakes when the leader is hit. |
 | Under cover | It stands under the street lamp's hood or an awning, and has to be drawn out. |
-| Light sleeper | It turns to face any noise within 12 tiles at once. |
-| Hungry | It walks to a dropped fish from twice as far, and eats in half the time. |
+| Light sleeper | It turns to face any noise within 12 tiles at once, so it is rarely ambushed. It changes nothing once a fight has started. |
+| Hungry | It walks to a dropped fish from twice as far, and in the street it eats in half the time. In a fight eating is still its whole turn. |
 | Old | It gets up from its back only on every second turn, and its number is 2 higher. |
 
-13. The leader's number rises through the month because the food is running out and the pack is hungrier: 12, 15 and 18 on the three days, and 20 on the last day, or 24 if the road is the month's mark (see [the build](../build/design.md)).
+13. The leader's number rises through the month because the food is running out and the pack is hungrier: 12, 15 and 18 on the three days, and 20 on the last day, or 24 if the road is the month's mark and Tux holds two or more Hit finds (see [the build](../build/design.md)). The last leader has a weak point and a shrug like any leader, and no trait. [ASSUMPTION]
 14. On the last day no leader holds a fish. The whole pack stands on the road out with its leader (see [the end](../the-end/design.md)).
 15. Dogs hunt grown cats. They pay the kitten no attention unless it gets in their way.
+16. **No leader falls to one long drop.** Nothing a cat can stand on or bounce from near a leader is high enough for a full jump from it to put the leader on its back: at most 2 tiles over a 12, 4 over a 15 and 5 over an 18. On the last day nothing stands over the leader at all. This is the original design's cap on perches. The three figures are scaled to these numbers and have not been played. [ASSUMPTION]
 
 ## Numbers
 
@@ -70,7 +71,7 @@ The table of kinds owns the dogs' numbers, weak points, shrugs and reach. Shared
 ## Edge cases
 
 - Two dogs want the same dropped fish: both walk over and both eat.
-- A dog on its back when the fight ends: it stays down for 3 seconds in the street and then gets up.
+- A dog on its back when the dogs give up and the fight ends: it stays down for 3 seconds in the street and then gets up.
 - A hound's charge leaves the land: it falls into the sea and is flat.
 - A leader with "Under cover" is pushed out by a Claw: it can be pounced on until it walks back.
 
@@ -78,9 +79,11 @@ The table of kinds owns the dogs' numbers, weak points, shrugs and reach. Shared
 
 - [ASSUMPTION] Whippet and bulldog are new and unplayed. Their names are working names.
 - [ASSUMPTION] Six leader traits. The list should stay short enough to learn in a few runs.
+- The table of kinds has no run speed, no length or angle of sight and no bite distance for any dog, and no reach in a fight for the terrier, the whippet and the leader. These come with the level work's measures.
 - Do dogs need more than one move each in a fight? One shown move per kind keeps the fight readable, and the mix of kinds makes the puzzle.
 - One dog wears a collar, because the dogs were pets too. Which one, and does it matter in play?
 
 ## History
 
 - 2026-12-30: designed. Terrier, hound and leader carried over from the grey-box street; weak points, shrugs, shown moves, whippet, bulldog and traits added.
+- 2026-12-30: after a cold read. The original design's cap on perches over a leader is back, as rule 16. The last leader is 24 only when the road is the mark and Tux holds two Hit finds.

@@ -2,7 +2,7 @@
 
 **Status:** designed · **Updated:** 2026-12-30 · [GDD](../../design.md)
 
-The whole game happens in one small seaside town of lanes, steps, roofs and one harbour square. It is a tangle with an order to it, like an old European harbour town, and every corner of that tangle is there because it gives the cat a jump, a hide, a view or a fight. The player learns it the way a cat learns a neighbourhood, and each day the seed deals new dogs and new trouble into the same streets. This serves the pillars "Gameplay goes first" and "Dying is how you learn".
+The whole game happens in one small seaside town of lanes, steps, roofs and one harbour square. It is a tangle with an order to it, like an old European harbour town, and every corner of that tangle is there because it gives the cat a jump, a hide, a view or a fight. The player learns it the way a cat learns a neighbourhood, and each day the seed deals new dogs and new trouble into the same streets. This serves the main rule, "Gameplay goes first", and the pillar "Dying is how you learn".
 
 The maps, the routes, every thing in them and the checks that prove them are in [docs/levels](../../docs/levels/README.md). This note holds the rules every map follows.
 
@@ -47,10 +47,10 @@ The maps, the routes, every thing in them and the checks that prove them are in 
 These come from the original design. Where each one stands is in [docs/levels](../../docs/levels/README.md).
 
 15. **Home** is the laundromat: its roof, the fish tin, and the worn hollow where the old cat lies.
-16. **Three sleeping places**, each out of the dogs' reach and each reached by a different layer: the big tomcat's wall behind the fish shop, along the ground; the grey cat's high perch by the water, over the roofs; and the kitten's hole in a wall, through an opening (see [dusk and bonds](../dusk-and-bonds/design.md)).
+16. **Three sleeping places**, each out of the dogs' reach and each reached by a different layer: the big tomcat's wall behind the fish shop, along the ground; the grey cat's high perch by the water, over the roofs; and a third: on the first day the old cat's hollow at home, reached beside him through the pack, and from the second day on the kitten's hole in a wall, through an opening that stops a dog (see [dusk and bonds](../dusk-and-bonds/design.md)). That is four spots on the map, and three are open on any one day. Nothing higher than 1 tile leads down into the big tomcat's wall, so the way to him cannot be done over the roofs.
 17. **Three ways out** at the edge of town, seen faded from the first morning: the road, the sea wall above the last awning, and the shutter of the fish shop (see [the end](../the-end/design.md)).
 18. **The old cat's round** has three stops in the lower town: the gates, a low wall over the square, and the wet sand by the quay (see [the day](../the-day/design.md)).
-19. Every gate, door and shutter wears its weight. Gates that weigh 4 to 6 close short cuts that Tux can take only with the big tomcat beside him or with Push from finds (see [the build](../build/design.md)).
+19. A gate, door or shutter wears its weight once Tux knows it: after the old cat's first stop, after the tap, or after Tux has put a paw to it and failed. Until then it shows a "?". The three ways out are the exception: their numbers show, faded, from the first morning. Gates that weigh 4 to 6 close short cuts that Tux can take only with the big tomcat beside him or with Push from finds (see [the build](../build/design.md)).
 
 ### What is proposed and not yet approved
 
@@ -77,3 +77,4 @@ These come from the original design. Where each one stands is in [docs/levels](.
 ## History
 
 - 2026-12-30: designed. Replaces the single straight street of the first grey-box, which the owner turned down as too wide and too straight.
+- 2026-12-30: after a cold read. Four sleeping spots, three open on any one day. A weight shows once Tux knows it.

@@ -2,7 +2,7 @@
 
 **Status:** designed · **Updated:** 2026-12-30 · [GDD](../../design.md)
 
-The screen is the town. What the player needs to know is drawn on the town itself, on the ground and over the animals, and the few panels that exist are quick, slanted and gone the moment they are not needed. The game plays fully on a controller and fully on a keyboard, and starts like a classic platformer: the player is moving within seconds. This serves the pillar "Gameplay goes first".
+The screen is the town. What the player needs to know is drawn on the town itself, on the ground and over the animals, and the few panels that exist are quick, slanted and gone the moment they are not needed. The game plays fully on a controller and fully on a keyboard, and starts like a classic platformer: the player is moving within seconds. This serves the main rule, "Gameplay goes first".
 
 Nothing here has been played. The fight chips were built once as a first sketch.
 
@@ -12,7 +12,7 @@ Nothing here has been played. The fight chips were built once as a first sketch.
 
 1. Dogs wear their numbers over their heads. Everything a dog knows or intends is on the ground: yellow for what it sees, coral for what it will do.
 2. The always-on display is small: Tux's hearts, the three steps of light, the three find slots with the scar beside them, the small fish carried, and how many days are left.
-3. A hint is one short line near the bottom, shown when the player first meets a thing, and never again once they have done it. A whole run uses about 150 words of hints. [ASSUMPTION]
+3. A hint is one short line near the bottom, shown when the player first meets a thing and has not done it within 5 seconds, and never again once they have done it. No hint is shown in the first minute of the game. A whole run uses about 150 words of hints, counted apart from the cats' own words. [ASSUMPTION]
 4. Button names in hints follow the device that was last used.
 5. A round shadow under the cat and a ring on the dog it will land on are always shown (see [movement](../movement/design.md)).
 6. The day's leader and the three ways out are seen from the first morning, faded, each wearing its number (see [the end](../the-end/design.md)).
@@ -48,7 +48,7 @@ Nothing here has been played. The fight chips were built once as a first sketch.
 | Move | left stick or d-pad | arrows or WASD |
 | Jump, and Pounce by landing | A | Space |
 | Claw | X | J |
-| Bat, and put the big fish down | Y | K |
+| Bat, push a gate, and put the big fish down | Y | K |
 | Yowl | B | L |
 | Sneak | a light push of the stick, or LB | Shift |
 | Tag (in a fight) | LB | Q |
@@ -84,3 +84,4 @@ Nothing here has been played. The fight chips were built once as a first sketch.
 ## History
 
 - 2026-12-30: designed. Added for the original design: the steps of light, the find slots, the strip of receipts, the tap, the dusk frame.
+- 2026-12-30: after a cold read. No hint in the first minute. Bat pushes a gate.

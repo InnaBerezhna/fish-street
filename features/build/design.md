@@ -19,15 +19,15 @@ The scar, the finds, their marks and the mark of the month come from the origina
 | Number | Starts at | What it does |
 |---|---|---|
 | Hit | 0 | It is added to every Pounce and every Claw he lands. |
-| Leap | 0 | It is added, in tiles, to how high a bounce throws him: off cloth, and off the back of a dog. It does not change his jump. |
-| Push | 2 | It is the heaviest thing he can send flying with Bat or open with a paw. Pots, cans and tiles weigh 1 or 2. Crates and barrels weigh 4. Gates, doors and shutters wear their weight as a number. |
+| Leap | 0 | It is added, in tiles, to how high cloth throws him: an awning or a washing line. It does not change his jump, and it does not change how high a dog throws him. |
+| Push | 2 | It is the heaviest thing he can send flying with Bat or open with a paw. Pots, cans and tiles weigh 1 or 2. Crates and barrels weigh 4. Gates, doors and shutters wear their weight as a number once Tux knows it (see [the town](../town/design.md)). A gate is pushed with Bat, or by walking into it for half a second, which also works with the big fish in his mouth. [ASSUMPTION] |
 
-3. Each number changes how a month is played. Hit makes Tux a fighter. Leap makes cloth and dogs into ladders, so the roofs open up. Push lets him roll crates and barrels like the big tomcat and open gates that dogs cannot.
+3. Each number changes how a month is played. Hit makes Tux a fighter. Leap makes cloth into ladders, so the roofs open up. Push lets him roll crates and barrels like the big tomcat and open gates that dogs cannot.
 4. The other cats' numbers are fixed (see [the cats](../cats/design.md)). When a paw is on a gate, the highest Push among Tux and the cats beside him counts.
 
 ### The scar
 
-5. The way Tux dies on the opening last day leaves a scar for the whole month: 1 Hit if he died on the road, 1 Leap if he died at the wall, 1 Push if he died at the shutter (see [the end](../the-end/design.md)).
+5. The way Tux dies on the opening last day leaves a scar for the whole month: 1 Hit if he died on the road, 1 Leap if he died at the wall, 1 Push if he died at the shutter (see [the end](../the-end/design.md)). If he dies anywhere else on that day, the nearest of the three ways decides.
 6. The scar shows on his body: a torn ear from the road, a limp from the wall, a split claw from the shutter. It is the proof that the month ahead has already happened once. A scar counts as 1 and never joins a set.
 
 ### Finds
@@ -42,14 +42,14 @@ The scar, the finds, their marks and the mark of the month come from the origina
 
 ### What the kitten learns
 
-14. The kitten learns a kind of dog by finishing one that a grown cat has left for it (see [the fight](../fight/design.md)). Each kind it has finished is written on it for the month.
+14. The kitten learns a kind of dog by finishing one that a grown cat has left for it (see [the fight](../fight/design.md)). Each kind it has finished is written on it for the month, once that day has reached its dusk. If Tux dies first, the morning starts again and the kitten has not learned it. Only Tux remembers.
 15. Teaching has a price that grows with the build: a stronger cat has to hold back more to leave a dog alive, and gives up the pile-on to do it.
 16. What the kitten has learned decides what happens if Tux stays (see [the end](../the-end/design.md)).
 
 ### The mark of the month
 
 17. The end stands still. The three ways out wear their numbers from the first morning: the leader on the road 20, the sea wall 9, the shutter 7. Every find is a plain gain against a wall the player can see.
-18. The seed names one of the three ways as the month's mark. If Tux holds two or more finds of that way's mark after the last dusk, that way's number is higher on the last day: the wall 11, the shutter 9, the leader 24. So in that month the marked way wants the whole row.
+18. The seed names one of the three ways as the month's mark. If Tux holds two or more finds of that way's mark after the last dusk, that way's number is higher on the last day: the wall 11, the shutter 9, the leader 24. So in that month the marked way wants the whole row, and a whole row still opens it. The mark catches the player who did not read the print and built a scar and a pair for that way.
 19. Only the old cat's third stop on the first day shows the mark (see [the day](../the-day/design.md)). Deaths buy knowledge of today. The print in the sand is the only knowledge of the end.
 20. What opens each way on the last day:
 
@@ -88,7 +88,7 @@ The twelve finds, with their marks and conditions, are listed in [the balance](.
 - A conditional find's condition stops holding in the middle of a fight: it stops counting from the next hit.
 - Tux drops a find to take another of the same mark: the count does not change.
 - The mark is the road and Tux holds two Hit finds: the leader is 24, whether or not the player saw the print.
-- Tux has a Leap of 4 and bounces off a terrier: he is thrown 4 tiles higher than the note on [movement](../movement/design.md) says.
+- Tux has a Leap of 4 and bounces off a terrier: he is thrown the same height as without it. Leap counts on cloth only.
 
 ## Open questions
 
@@ -101,3 +101,4 @@ The twelve finds, with their marks and conditions, are listed in [the balance](.
 ## History
 
 - 2026-12-30: designed, from the original design's build. The three numbers were fitted onto the current movement and fight.
+- 2026-12-30: after a cold read. Leap counts on cloth only, so that a row of Leap finds cannot open the road as well as the wall. A lesson is kept once its day reaches dusk. A death away from the three ways takes the nearest one for its scar.
