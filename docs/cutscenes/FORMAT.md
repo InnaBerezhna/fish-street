@@ -141,8 +141,15 @@ The dial `back` is set by the director from the beat's `back`. The other dials s
 
 - A cat's line: `{"who": "kitten", "say": "Which way?"}`. It stands by the cat who says it. Only lines from the story.
 - The count of days: `{"count": "Twenty days left"}`. It stands low on the left.
+- A caption: `{"caption": "Time runs back one month."}`. Large, at the top in the middle. Only "A month back" has captions (the cut-scenes note, rule 6).
+- A title: `{"title": "ONE MONTH EARLIER"}`. The largest line, in the middle of the picture. A `caption` in the same beat then stands under it.
 
-A text shows for the whole beat, less a short fade at each end. Give it 3.5 seconds or more.
+One beat can hold several of these. Two more fields say when:
+
+- `from`: the second at which the title and the caption come in. Left out: 0.
+- `until`: the second by which a cat's line is gone. Left out: the end of the beat. The last beat of the film has `"until": 2.5` for the old cat's line and `"from": 2.6` for the title.
+
+Without them a text shows for the whole beat, less a short fade at each end. Give it 3.5 seconds or more.
 
 ### Marks
 
