@@ -7,6 +7,7 @@ const Look := preload("res://look/look.gd")
 const Dress := preload("res://look/town/dress.gd")
 const TownScript := preload("res://levels/town.gd")
 const Deal := preload("res://levels/deal.gd")
+const Bonds := preload("res://game/bonds/bonds.gd")
 
 var failed := 0
 var heard: Array = []
@@ -165,7 +166,74 @@ func _film(month: Node) -> void:
 	_key(false)
 	_ok(over[0] and frames > 55 and frames < 60 * 4, "holding pause skips it: over %.1f seconds after the press" % (frames / 60.0))
 	_left(month, cam, cat, light, sky, before, "after a skip")
+	await _nights(month, world)
 	game.free()
+
+
+# Each night in the real town, with the bonds that led to it and tomorrow as the seed deals it: played whole, then skipped.
+func _nights(month: Node, world: Dictionary) -> void:
+	var ways := {"road": 24, "wall": 11, "shutter": 9}
+	var plan := TownScript.new()                       # the deal reads every row: the world's town holds one day's only
+	plan.load_places()
+	for seed_value: int in [1234, 1]:                  # between them the leader stands on the mole, the quay and the terrace
+		var stages: Array = Deal.month(seed_value, plan).stages
+		var bonds := Bonds.new()
+		var tags: Array = ["old", "tomcat", "grey"] if seed_value == 1234 else ["grey", "kitten", "tomcat"]
+		for day: int in [1, 2, 3]:
+			var emptied := seed_value == 1 and day == 2
+			bonds.dusk(day, tags[day - 1], emptied)
+			var scene_name: String = ["first_ten_days", "second_ten_days", "last_ten_days"][day - 1]
+			var told := world.duplicate()
+			told.merge({"days_left": 30 - day * 10, "story": bonds.story(), "next": stages[day + 1], "ways": ways, "place": {"tag": tags[day - 1]}})
+			for skipped: bool in [false, true]:
+				var over := [false]
+				var play := func() -> void:
+					await month.play(scene_name, told)
+					over[0] = true
+				play.call()
+				var d: Node = month._director
+				var script: Dictionary = d.scene           # the copy, kept when the director is gone
+				var said: Array = Array(d.problems)
+				d.problem.connect(func(text: String) -> void: said.append(text))
+				var end := [{}]
+				d.finished.connect(func(state: Dictionary) -> void: end[0] = state.duplicate(true))
+				var hidden: Array = []
+				var start := 0.0
+				for beat: Dictionary in d.beats.duplicate():
+					if skipped:
+						break
+					d.advance(start + beat.get("still", beat.seconds * 0.62) - d.clock)
+					start += beat.seconds
+					if beat.id in ["tomorrows-leader", "tux-lies-down-alone"]:
+						for box: AABB in d.world.solids():
+							if box.grow(-0.02).intersects_segment(d._pose.at, d._now(beat.who) + Vector3(0, 0.5, 0)):
+								hidden.append("%s behind %s" % [beat.who, box])
+				if skipped:
+					d.advance(5.0)
+					d.skip()
+				d.advance(0.0 if skipped else 100.0)
+				var frames := 0
+				while not over[0] and frames < 300:
+					await process_frame
+					frames += 1
+				var facts: String = "%s, seed %d, %s%s" % [scene_name, seed_value, bonds.story().lay_against, ", skipped" if skipped else ""]
+				_ok(over[0] and said.is_empty() and hidden.is_empty() and month.get_child_count() == 0, "%s: it plays to its end %s%s" % [facts, said, hidden])
+				var last: String = "" if end[0].is_empty() else end[0].beats[-1]
+				_ok(last.begins_with("noon" if day == 3 else "home"), "%s: it ends on %s" % [facts, last])
+				if day < 3 and not end[0].is_empty():
+					var dog: Dictionary = stages[day + 1].leader
+					var at: Vector3 = end[0].actors.leader.at
+					_ok(at == Vector3(dog.x + 0.5, world.town.ground[world.town.idx(dog.x, dog.z)], dog.z + 0.5) and _value(script, "tomorrows-leader") == [dog.n], "%s: tomorrow's leader is the %d at the %s" % [facts, dog.n, dog.post])
+				elif day == 3:
+					_ok(_value(script, "the-last-leader") == [24, 11, 9], "%s: the three ways wear the month's own numbers" % facts)
+	_ok(load("res://cutscene/scenes/first_ten_days.gd").DATA.marks.next_leader == Vector3(210.5, 2, 27.5), "the script itself is not written over")
+
+
+func _value(script: Dictionary, id: String) -> Array:
+	for beat: Dictionary in script.beats:
+		if beat.id == id:
+			return beat.numbers.map(func(n: Dictionary) -> int: return n.value)
+	return []
 
 
 func _left(month: Node, cam: Camera3D, cat: Node3D, light: Dictionary, sky: Environment, before: int, when: String) -> void:

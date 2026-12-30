@@ -38,8 +38,12 @@ func _initialize() -> void:
 	await sleeper()
 	await frozen_and_down()
 	await noise()
+	await noise_brings()
 	await gives_up()
+	await cuts_off()
+	await way_in_a_fight()
 	await bait()
+	await traits()
 	await pack_comes()
 	await load_stage(4)
 	await standing("the last day")
@@ -244,8 +248,94 @@ func noise() -> void:
 	var others: Array = pack.dogs.filter(func(o: Node3D) -> bool: return o.position.distance_to(where) > M.HEAR_CRASH)
 	pack.noise(where, M.HEAR_CRASH)
 	ok(g.mind == "noise" and others.size() >= 5 and others.all(func(o: Node) -> bool: return o.mind in ["round", "sit"]), "a crash wakes the hound 6 away and no dog past 8")
-	ok(await until(func() -> bool: return gap(g.position, where) < 0.6, 5.0) >= 0.0, "it walks to the noise")
+	var t: float = await until(func() -> bool: return gap(g.position, where) < 0.6, 5.0)
+	ok(t >= 0.0 and t < 6.0 / g._num.speed + 0.5, "it runs to the noise (6 tiles in %.2f s)" % t)
+	var turned := {}
+	t = await until(func() -> bool:
+		turned[roundi(rad_to_deg(g.look.feel.heading) / 30.0)] = true
+		return g.mind == "return", 9.0)
+	ok(absf(t - M.GIVE_UP_T) < 0.3 and turned.size() >= 4, "looks round there for 7 s (%.2f, %d ways)" % [t, turned.size()])
 	ok(await until(func() -> bool: return g.mind == "sleep", 6.0) >= 0.0 and gap(g.position, post) < 0.3, "and goes back to its place")
+
+
+## Rule 6: every dog that hears a crash comes to within 2 tiles of it, wherever a dog can walk.
+func noise_brings() -> void:
+	await fresh()
+	var where := dog("yard-1").position
+	var near: Array = pack.dogs.filter(func(g: Node3D) -> bool: return g.position.distance_to(where) <= M.HEAR_CRASH)
+	var came := {}
+	pack.noise(where, M.HEAR_CRASH)
+	await until(func() -> bool:
+		for g: Node3D in near:
+			if gap(g.position, where) <= 2.0:
+				came[g] = true
+		return came.size() == near.size(), 5.0)
+	ok(near.size() >= 2 and came.size() == near.size(), "a crash brings the dogs within 8 to within 2 tiles of it (%d of %d)" % [came.size(), near.size()])
+	await fresh()                                      # the opening: the lead calls every dog in town every 2 seconds
+	came = {}
+	var worst := 0
+	for i in 15:
+		var from := Time.get_ticks_usec()
+		pack.noise(where, 80.0)
+		worst = maxi(worst, Time.get_ticks_usec() - from)
+		await secs(2.0)
+	# a shut gate stops a dog, so one from another valley waits at the end of its way
+	var short: Array = pack.dogs.filter(func(g: Node3D) -> bool:
+		return g.mind == "noise" and gap(g.position, where) > 2.0 and gap(g.position, pack.ground.way_tiles(g.position, where)[-1]) > 1.0)
+	var calm: Array = pack.dogs.filter(func(g: Node3D) -> bool: return g.mind != "noise" and g.position.distance_to(where) <= 80.0)
+	print("      a call to the whole town takes %.1f ms" % (worst / 1000.0))
+	ok(short.is_empty() and calm.is_empty(), "a noise that goes on for 30 s brings every dog that hears it as near as the gates let it %s" % [(short + calm).map(func(g: Node) -> String: return "%s at %s" % [g.name, g.position])])
+
+
+## A cat that runs across is met ahead of where it is, and followed the way it went when it is lost.
+func cuts_off() -> void:
+	await fresh()
+	var g := dog("yard-1")
+	cat.position = ahead(g, 4.0)
+	await until(func() -> bool: return g.mind == "chase", 2.0)
+	cat.velocity = Vector3(3, 0, 0)
+	g._notices()
+	g._plan = 0.0
+	await physics_frame
+	await physics_frame
+	var seen := cat.position
+	ok(g._route[-1].x > seen.x + 0.8, "a chase aims ahead of a running cat (%.1f)" % (g._route[-1].x - seen.x))
+	cat.position = FAR
+	await secs(0.2)
+	ok(g._route[-1].x > seen.x + 2.0, "and goes on the way it ran when it is lost (%.1f)" % (g._route[-1].x - seen.x))
+	cat.velocity = Vector3.ZERO
+
+
+## ground.along, which the fight uses for a dog with no cat in reach.
+func way_in_a_fight() -> void:
+	await fresh()
+	var g := dog("yard-1")
+	var to := dog("yard-2").position                   # another terrace: a way with corners and stairs, or up to its edge
+	var full: PackedVector3Array = pack.ground.way_tiles(g.position, to)
+	var at: Vector3 = pack.ground.along(g.position, to, 5.0, 1.0)
+	ok(full.has(at) and gap(at, g.position) > 1.0 and gap(at, g.position) <= 5.0, "a dog comes up to 5 tiles nearer over a dog's ground (%.1f)" % gap(at, g.position))
+	var close := full[mini(3, full.size() - 1)]
+	ok(gap(pack.ground.along(g.position, close, 20.0, 1.0), close) <= 1.0, "and stops beside the cat")
+
+
+func traits() -> void:
+	for light: bool in [true, false]:
+		await fresh()
+		var boss: Node3D = pack.dogs.filter(func(g: Node) -> bool: return g.kind == "leader")[0]
+		await secs(1.0)
+		boss._trait = "light sleeper" if light else "hungry"
+		var behind := ahead(boss, -10.0)
+		pack.noise(behind, M.HEAR_CRASH)
+		await secs(1.0)
+		var off := absf(angle_difference(boss.look.feel.heading, boss._angle(behind - boss.position)))
+		ok(boss.mind == "sit" and (off < 0.3) == light, "a leader that is %sa light sleeper %s a noise 10 behind" % ["" if light else "not ", "turns to" if light else "stays with its back to"])
+	await fresh()
+	var g := dog("yard-1")
+	g._trait = "hungry"
+	pack.bait(ahead(g, 4.0))
+	await until(func() -> bool: return g.look.feel.state == "eat", 5.0)
+	var t: float = await until(func() -> bool: return pack.baits.is_empty(), 6.0)
+	ok(absf(t - M.EAT_T / 2.0) < 0.1, "a hungry leader eats in half the time (%.2f)" % t)
 
 
 func gives_up() -> void:

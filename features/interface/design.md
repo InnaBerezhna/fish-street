@@ -94,6 +94,13 @@ The owner asked: "make sure that UI is not cluttered at all ... it must be usefu
 - [ASSUMPTION] The controls table names the buttons by their Xbox letters. The screen draws brand-neutral pad glyphs.
 - Does the game need words at all beyond hints and the cards?
 
+### Found while building, in the jam
+
+- Built: the title, pause, morning-again and end cards (`game/screens/`), hearts, light, fish, days left and the build slots, four hints (the goal, a small fish, the big fish, a gate's number) and the feel switches.
+- Mismatch with rule 3: the goal hint shows as day 1 starts, and no hint waits 5 s. A hint shows once until the game is closed.
+- Not wired: the pause card gets no receipts and its volumes change nothing; "stay" does nothing; holding look does not show the pack's way.
+- Controls not bound yet: the d-pad, morning again (Back, or R), look ahead (right stick), the tap. Lying down is standing still, not RB. The bait button also lays the big fish down, not Y.
+
 ## History
 
 - 2026-12-30: after the first playtest (`playtests/30-1653-first-fight.md`): the four moves always show, each with its line, and each side's turn is announced.
@@ -102,3 +109,4 @@ The owner asked: "make sure that UI is not cluttered at all ... it must be usefu
 - 2026-12-30: designed. Added for the original design: the steps of light, the find slots, the strip of receipts, the tap, the dusk frame.
 - 2026-12-30: after a cold read. No hint in the first minute. Bat pushes a gate.
 - 2026-12-30: the cut-scenes added to the flow, with their one input.
+- 2026-12-30: found while building: the cards, the hints and what is not wired.

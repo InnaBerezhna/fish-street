@@ -39,6 +39,7 @@ func _run() -> void:
 	_ok(top > 4.0, "the flattened terrier throws Tux up: %.1f" % top)
 
 	# a drop of 2 on a sleeping hound is an ambush: on its back, and the street freezes
+	cat.put(home)                                     # away from the dogs meanwhile: they now come to a noise and search
 	await _wait(1.5)
 	var hound := _dog("hound")
 	cat.put(hound.position + Vector3(0, 2, 0))

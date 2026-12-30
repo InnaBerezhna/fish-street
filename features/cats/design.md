@@ -114,9 +114,14 @@ The table above owns the cats' numbers. Shared values:
 - [ASSUMPTION] A small fish put down within 2 tiles of the big tomcat feeds him. The game does not check that it lies in front of him.
 - [ASSUMPTION] The old cat's three stops are the last points of the town's three `old` rows.
 - [ASSUMPTION] The kitten that cannot follow goes round along the ground once Tux has stood still for 4 seconds on the far side.
+- Since built: the grey cat on her high places and her act, the kitten on days 2 and 3 at its new ages, and the old cat's stop can be joined anywhere on the way. A cat that had a night is beside Tux from the morning.
+- Not built: the grey cat's turn in a fight. She is in the list of cats beside Tux, `game/fight/flow.gd` draws that list into a fight, and `game/rules/rules.gd` has hearts for Tux and the big tomcat only, so a fight with her beside him is a script error.
+- Also not built: the kitten's lessons, the cats' answers to a meow.
+- [ASSUMPTION] The big tomcat sets off when Tux is 6 away and stops at 5. A run is over a sneak's pace by 0.5 tiles a second for 0.2 s. A high place is a top 2 over its ground. Tux sits down by himself after 0.5 s of standing still.
 
 ## History
 
 - 2026-12-30: designed, with the five cats of the original story. The big tomcat has the heavy toy and the grey cat the high one.
 - 2026-12-30: every cat has its own coat colour, after the first cut-scene was watched.
 - 2026-12-30: after a cold read. The big tomcat's Pounce and pile number as figures, the grey cat's act without a sit button, and what the growl and the bell count as.
+- 2026-12-30: found while building: the grey cat, days 2 and 3, and the old cat's stop.

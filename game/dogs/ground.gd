@@ -68,6 +68,17 @@ func way_tiles(from: Vector3, to: Vector3) -> PackedVector3Array:
 	return out
 
 
+## Where a dog stands after `far` tiles of its way to a place, or as soon as it is `near` it. For the fight's geo.way.
+func along(from: Vector3, to: Vector3, far: float, near: float) -> Vector3:
+	var at := from
+	for p: Vector3 in way_tiles(from, to):
+		far -= at.distance_to(p)
+		if far < 0.0 or Vector2(at.x - to.x, at.z - to.z).length() <= near:
+			break
+		at = p
+	return at
+
+
 ## Level lane all the way, half a dog wide on both sides and past the end?
 func _open(from: Vector3, to: Vector3) -> bool:
 	var a := _dog_node(floori(from.x), floori(from.z))

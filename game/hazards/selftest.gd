@@ -1,14 +1,19 @@
 extends SceneTree
 ## The troubles of the roofs, in the real main scene with no window.
 ##   godot --headless --fixed-fps 60 --path . --script res://game/hazards/selftest.gd
-## Day 1 of seed 1234 deals four flocks and nothing else, so the crow, the strips, the live wire and the wet tin
-## are tested on days that the same deal gives to other seeds.
+## It names no seed and no tile: for each kind of trouble it takes the first day the deal gives one that can be
+## tested, and it fails if the first SEEDS seeds deal none.
 
 const Deal := preload("res://levels/deal.gd")
 const Kit := preload("res://look/town/kit.gd")
 const TownScript := preload("res://levels/town.gd")
 
+const SEEDS := 100
+
 var failed := 0
+var whole: TownScript              # the map before any deal
+var months := {}                   # seed -> its month
+var picked: Dictionary             # the row of stage.troubles under test
 var main: Node3D
 var hz: Node3D
 var cat: CharacterBody3D
@@ -28,31 +33,30 @@ func _run() -> void:
 	root.add_child(main)
 	await _wait(0.3)
 
-	_day(1234, 1)
-	_dealt("day 1 of seed 1234")
-	await _pigeons()
-
-	_day(7, 2)
-	_dealt("day 2 of seed 7")
-	await _crow()
-
-	_day(1, 2)
-	_dealt("day 2 of seed 1")
-	await _strips()
-	await _wires()
-	await _again()
-
-	_day(1234, 3)
-	_dealt("day 3 of seed 1234")
-	await _wet()
-
-	var all: Dictionary = _month(1).stages[2].duplicate(true)      # every strip of the map at once: none may be a trap
-	all.troubles = []
-	var whole := TownScript.new()
+	whole = TownScript.new()
 	whole.load_places()
+
+	if _find("a flock with room for a run", "pigeons", func(e: Dictionary) -> bool: return _runway(Vector3(e.x + 0.5, e.y, e.z + 0.5)) != Vector3.ZERO):
+		await _pigeons()
+		_again()
+	if _find("a crow over a roof with a chimney and open tiles", "crow", func(e: Dictionary) -> bool: return _crow_spots(e).size() == 2):
+		await _crow()
+		_again()
+	if _find("a cracked strip beside a lane", "tiles", func(e: Dictionary) -> bool: return _brink(e) != Vector2i(-1, -1)):
+		await _strips()
+		_again()
+	if _find("a live wire", "wire", func(_e: Dictionary) -> bool: return true):
+		await _wires()
+		_again()
+	if _find("a wet day", "", func(_e: Dictionary) -> bool: return true):
+		await _wet()
+
+	var all: Dictionary = _month(1).stages[1].duplicate(true)      # every strip of the map at once: none may be a trap
+	all.troubles = []
 	for th: Dictionary in whole.things_of(["tiles"]):
 		all.troubles.append({"row": th.id, "type": "tiles", "x": th.x, "z": th.z, "w": th.w, "d": th.d, "y": th.y, "place": th.place})
-	_stage(all)
+	main.month = {"stages": [all, all]}
+	_day(1)
 	await _no_trap()
 
 	print("RESULT failed=%d" % failed)
@@ -85,9 +89,9 @@ func _dealt(what: String) -> void:
 
 
 func _pigeons() -> void:
-	var f: Dictionary = hz.flocks.filter(func(a: Dictionary) -> bool: return a.box.position == Vector2i(190, 11))[0]
+	var f: Dictionary = _mine(hz.flocks)
+	var flocks: int = hz.flocks.size()
 	var way := _runway(f.at)
-	_ok(way != Vector3.ZERO, "the roof with the flock has room for a run")
 	cat.put(f.at - way * 3.9)
 	await _wait(0.2)
 	_clear()
@@ -120,23 +124,15 @@ func _pigeons() -> void:
 	await _wait(1.2)
 	_ok(f.birds.all(func(b: Node3D) -> bool: return not b.visible), "the flock has flown")
 	hz.start(main.town, main.stage, cat, main.dressed)
-	_ok(hz.flocks.size() == 4 and hz.flocks.all(func(a: Dictionary) -> bool: return not a.gone), "a new morning brings it back")
+	_ok(hz.flocks.size() == flocks and hz.flocks.all(func(a: Dictionary) -> bool: return not a.gone), "a new morning brings it back")
 
 
 func _crow() -> void:
-	var c: Dictionary = hz.crows.filter(func(a: Dictionary) -> bool: return a.box.position == Vector2i(208, 2))[0]
-	var town = main.town
-	var open := Vector3.INF
-	var by := Vector3.INF
-	for z in range(c.box.position.y, c.box.end.y):
-		for x in range(c.box.position.x, c.box.end.x):
-			if town.top[town.idx(x, z)] != int(c.y) or hz.strips.any(func(s: Dictionary) -> bool: return s.box.has_point(Vector2i(x, z))):
-				continue
-			var at := Vector3(x + 0.5, c.y, z + 0.5)
-			cat.position = at
-			if hz._covered(c.y): by = at
-			else: open = at
-	_ok(open != Vector3.INF and by != Vector3.INF, "the crow's roof has open tiles and tiles beside a chimney")
+	var c: Dictionary = _mine(hz.crows)
+	c.wait = 1000.0
+	var spots := _crow_spots(picked)
+	var open: Vector3 = spots[0]
+	var by: Vector3 = spots[1]
 	var shade: Vector3 = c.ring.position
 	await _wait(0.4)
 	_ok(c.ring.position.distance_to(shade) > 0.1 and absf(c.ring.position.y - c.y) < 0.1, "its ring shadow circles on the roof")
@@ -144,6 +140,8 @@ func _crow() -> void:
 	c.wait = 0.2
 	_clear()
 	await _until(func() -> bool: return c.caw > 0.0, 1.0)
+	var beside: float = acos(clampf((open.x - c.home.x) / c.bird.circle_radius, -1.0, 1.0))
+	c.bird._clock = beside / 0.8 - 0.45 - c.bird._seed                      # it comes from the north, where the roof is clear behind him
 	_ok(c.mark.visible and throws.is_empty(), "it caws, and the mark shows where it will strike")
 	var t := 0.0
 	var from := cat.position
@@ -178,11 +176,10 @@ func _crow() -> void:
 
 
 func _strips() -> void:
-	var s: Dictionary = hz.strips.filter(func(a: Dictionary) -> bool: return a.box.position == Vector2i(153, 23))[0]
-	for c: Dictionary in hz.crows:
-		c.wait = 1000.0
+	var s: Dictionary = _mine(hz.strips)
 	_ok(s.piece != null and s.piece.is_visible_in_tree(), "the cracked strip is drawn")
-	var at := Vector3(153.5, s.y, 25.5)
+	var tile := _brink(picked)
+	var at := Vector3(tile.x + 0.5, s.y, tile.y + 0.5)
 	cat.put(at)
 	await _until(func() -> bool: return s.t > 0.0, 0.5)
 	_clear()
@@ -205,26 +202,26 @@ func _strips() -> void:
 
 
 func _wires() -> void:
-	for c: Dictionary in hz.crows:
-		c.wait = 1000.0
-	var live: Dictionary = hz.wires.filter(func(a: Dictionary) -> bool: return a.live)[0]
-	var plain: Dictionary = hz.wires.filter(func(a: Dictionary) -> bool: return a.type == "wire" and a.box.position == Vector2i(30, 10))[0]
+	var live: Dictionary = _mine(hz.wires)
+	var plain: Dictionary = hz.wires.filter(func(a: Dictionary) -> bool: return a.type == "wire" and not a.live)[0]
+	_ok(live.live, "the wire the deal names is the live one")
 	_ok(live.bolts.size() == 2 and plain.bolts.is_empty(), "the live wire wears its two bolts and no other does")
-	var on := Vector3(plain.box.position.x + 1.5, plain.y, plain.box.position.y + 0.5)
+	var along := Vector3.RIGHT if plain.along_x else Vector3.BACK
+	var on := Vector3(plain.box.position.x + 0.5, plain.y, plain.box.position.y + 0.5) + along
 	cat.put(on)
 	await _wait(0.3)
 	_ok(absf(cat.position.y - plain.y) < 0.1, "he stands on the wire")
 	_clear()
-	await _go(Vector3.RIGHT, 0.7, true)
+	await _go(along, 0.7, true)
 	_ok(throws.is_empty() and absf(cat.position.y - plain.y) < 0.1, "a walk along it holds")
 	cat.put(on)
 	await _wait(0.2)
 	_clear()
-	await _go(Vector3.RIGHT, 0.5)
+	await _go(along, 0.5)
 	await _wait(0.6)
 	_ok(throws == ["wire"] and cat.position.y < plain.y - 1.0, "a run is shaken off: %s, %.1f lower" % [throws, plain.y - cat.position.y])
 
-	cat.put(Vector3(live.box.position.x + 3.5, live.y, live.box.position.y + 0.5))
+	cat.put(Vector3(live.box.position.x + live.box.size.x * 0.5, live.y, live.box.position.y + live.box.size.y * 0.5))
 	live.clock = 0.0
 	Kit.set_live(live.piece, false)
 	_clear()
@@ -244,23 +241,26 @@ func _wires() -> void:
 	hz.frozen = false
 
 
+## Every trouble back as dealt, after a part has used them.
 func _again() -> void:
 	hz.start(main.town, main.stage, cat, main.dressed)
 	_dealt("started again")
-	_ok(hz.crows.all(func(c: Dictionary) -> bool: return c.caw == 0.0 and c.bird.state == "circle"), "every crow circles again")
+	_ok(hz.crows.all(func(c: Dictionary) -> bool: return c.caw == 0.0 and c.bird.state == "circle") \
+		and hz.strips.all(func(s: Dictionary) -> bool: return not s.broken and s.t < 0.0) \
+		and hz.flocks.all(func(f: Dictionary) -> bool: return not f.gone), "and none is spent")
 
 
 func _wet() -> void:
-	var r: Array = hz.wet.filter(func(a: Rect2i) -> bool: return a.position == Vector2i(107, 21))
-	_ok(r.size() == 1, "the tin roof by the laundry is wet and shows its water")
-	var top: float = main.town.top[main.town.idx(107, 21)]
-	var tin := Vector3(108.0, top, 21.5)
+	var tin := _long(["tin"])
+	var roof := _long(["house"])
+	_ok(tin != Vector3.INF and roof != Vector3.INF, "the map has a tin roof and a house long enough to turn on")
+	_ok(hz.wet.any(func(r: Rect2i) -> bool: return r.has_point(Vector2i(int(tin.x), int(tin.z)))), "the tin roof is wet")
 	var slow := await _turn(tin)
 	_ok(cat.grip < 0.4, "the paws do not hold on it")
 	hz.frozen = true
 	_ok(cat.grip == 1.0, "frozen, they do")
 	hz.frozen = false
-	var dry := await _turn(Vector3(113.0, main.town.top[main.town.idx(113, 9)], 9.5))
+	var dry := await _turn(roof)
 	_ok(cat.grip == 1.0, "off the tin the paws hold again")
 	_ok(dry > 0.0 and slow >= dry * 3.0, "a full turn on wet tin takes three times as long: %.2f s against %.2f s" % [slow, dry])
 
@@ -302,18 +302,37 @@ func _no_trap() -> void:
 # ---------- the tools ----------
 
 func _month(seed_value: int) -> Dictionary:
-	var fresh := TownScript.new()
-	fresh.load_places()
-	return Deal.month(seed_value, fresh)
+	if not months.has(seed_value):
+		months[seed_value] = Deal.month(seed_value, whole)
+	return months[seed_value]
 
 
-func _day(seed_value: int, index: int) -> void:
-	_stage(_month(seed_value).stages[index])
+## Builds the first dealt day with a trouble of this type that `fits`, and keeps its row in `picked`. "" asks for a wet day.
+func _find(what: String, type: String, fits: Callable) -> bool:
+	for n in range(1, SEEDS + 1):
+		for i in 5:
+			var stage: Dictionary = _month(n).stages[i]
+			var rows: Array = stage.troubles.filter(func(e: Dictionary) -> bool: return e.type == type and fits.call(e))
+			if rows.is_empty() if type != "" else not stage.wet:
+				continue
+			picked = rows[0] if type != "" else {}
+			main.month = _month(n)
+			_day(i)
+			for c: Dictionary in hz.crows:             # only the crow under test dives
+				c.wait = 1000.0
+			_dealt("%s, seed %d, day %d" % [what, n, i])
+			return true
+	_ok(false, "FINDING FOR THE LEAD: the first %d seeds never deal %s, so it is NOT TESTED" % [SEEDS, what])
+	return false
 
 
-func _stage(stage: Dictionary) -> void:
-	main.month.stages[1] = stage
-	main.day(1)
+## The game's own entry for the picked row.
+func _mine(list: Array) -> Dictionary:
+	return list.filter(func(a: Dictionary) -> bool: return a.box.position == Vector2i(picked.x, picked.z))[0]
+
+
+func _day(index: int) -> void:
+	main.day(index)
 	cat = main.cat
 	hz = main.hazards
 	hz.noise.connect(func(at: Vector3, r: float) -> void: noises.append([at, r]))
@@ -325,16 +344,67 @@ func _stage(stage: Dictionary) -> void:
 	cat.drive = _still()
 
 
-## A way to run 4 tiles up to a place and 2 past it, all on one level.
+## The top of a tile of the map, or -99 where a strip could open under the cat.
+func _top(x: int, z: int) -> int:
+	if not whole.inside(x, z) or whole.things_of(["tiles"]).any(func(th: Dictionary) -> bool: return Rect2i(th.x, th.z, th.w, th.d).has_point(Vector2i(x, z))):
+		return -99
+	return whole.top[whole.idx(x, z)]
+
+
+## A way to run 4 tiles up to a place and 1 past it, all on one level.
 func _runway(at: Vector3) -> Vector3:
 	for dir: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
-		var level := true
-		for k in range(-4, 2):
-			var p := at + dir * k
-			level = level and main.town.top[main.town.idx(int(p.x), int(p.z))] == int(at.y)
-		if level:
+		if range(-4, 2).all(func(k: int) -> bool: return _top(int(at.x + dir.x * k), int(at.z + dir.z * k)) == int(at.y)):
 			return dir
 	return Vector3.ZERO
+
+
+## On a crow's roof: a tile with no chimney near and 3 clear tiles south of it, and a tile right beside a chimney. Empty if it lacks either.
+func _crow_spots(e: Dictionary) -> Array:
+	var chimneys: Array[Vector2i] = []
+	for z in range(e.z - 2, e.z + e.d + 2):
+		for x in range(e.x - 2, e.x + e.w + 2):
+			if whole.inside(x, z) and whole.block_name(whole.idx(x, z)) == "chimney":
+				chimneys.append(Vector2i(x, z))
+	if chimneys.is_empty():
+		return []
+	var roof: int = whole.top[whole.idx(chimneys[0].x, chimneys[0].y)] - 2
+	var open := Vector3.INF
+	var by := Vector3.INF
+	for z in range(e.z, e.z + e.d):
+		for x in range(e.x, e.x + e.w):
+			if _top(x, z) != roof:
+				continue
+			var near: float = chimneys.map(func(c: Vector2i) -> float: return Vector2(c - Vector2i(x, z)).length()).min()
+			if near == 1.0:
+				by = Vector3(x + 0.5, roof, z + 0.5)
+			elif near >= 2.0 and range(1, 4).all(func(k: int) -> bool: return _top(x, z + k) == roof):
+				open = Vector3(x + 0.5, roof, z + 0.5)
+	return [open, by] if open != Vector3.INF and by != Vector3.INF else []
+
+
+## A tile of a strip with a lane or a low top 3 or more below it on one side, or (-1, -1).
+func _brink(e: Dictionary) -> Vector2i:
+	var box := Rect2i(e.x, e.z, e.w, e.d)
+	for z in range(e.z, e.z + e.d):
+		for x in range(e.x, e.x + e.w):
+			if whole.top[whole.idx(x, z)] != int(e.y):
+				continue                               # the strip hangs over a lower ledge here: nobody stands on it
+			for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.UP]:
+				var n := Vector2i(x, z) + d
+				if not box.has_point(n) and whole.inside(n.x, n.y) and whole.standable(whole.idx(n.x, n.y)) and whole.top[whole.idx(n.x, n.y)] <= int(e.y) - 3:
+					return Vector2i(x, z)
+	return Vector2i(-1, -1)
+
+
+## The middle of a tile of this block with 3 more of the same height south of it, to run and turn on.
+func _long(types: Array) -> Vector3:
+	for i in whole.w * whole.d:
+		var x := i % whole.w
+		var z := i / whole.w
+		if range(0, 4).all(func(k: int) -> bool: return whole.inside(x, z + k) and whole.block_name(whole.idx(x, z + k)) in types and _top(x, z + k) == whole.top[i]):
+			return Vector3(x + 0.5, whole.top[i], z + 0.5)
+	return Vector3.INF
 
 
 func _still() -> Dictionary:

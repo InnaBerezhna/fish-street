@@ -44,8 +44,7 @@ func watch(cat_body: CharacterBody3D, is_quiet: Callable) -> void:
 ## [ASSUMPTION] the radius is a straight line in all three directions, so a terrace up or down counts.
 func noise(where: Vector3, radius: float) -> void:
 	for dog: Dog in dogs:
-		if dog.global_position.distance_to(where) <= radius:
-			dog.hear(where)
+		dog.hear(where, radius)
 
 
 ## Rule 9. [ASSUMPTION] they appear at the start of their rounds.

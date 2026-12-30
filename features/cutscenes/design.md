@@ -117,7 +117,15 @@ The beats in this table that are not in [the story](../../story.md) are [ASSUMPT
 - Does the count of days left read better as words on the picture or as the three faded numbers getting closer?
 - Should "A month back" show the month's losses backwards, as proposed above?
 
+### Found while building, in the jam
+
+- Built: "A month back" plays in the game's town after the opening death, and holding pause for a second skips it. The three nights are written in `cutscene/scenes/` and pass their own test at 30 to 60 s each.
+- Not built: the game does not play the three nights. `cutscene/director.gd` needs the change that `cutscene/scenes/README.md` names, so that a scene can bring its own spots. "The way out" is not written. "The day without you" is in `game/stay/` and not joined.
+- [ASSUMPTION] The kitten's hole has no inside, so its beats play in its mouth. No gate swings: the two cats lean on it and the beat ends. A dog on its back or flat is shown by giving up and standing still. The cap is a tap of the paw and a tin click. The grey cat's wire is not in the town, so she sits on the next roof.
+- [ASSUMPTION] In the second night Tux lies outside the kitten's hole whatever place he reached. The kit's cats cannot lie on one another, so he hops up beside the old cat. The old cat's round is the lane it starts from. In the last night the grey cat sits on the high house over the bend.
+
 ## History
 
 - 2026-12-30: a cut-scene ends at home, the narrator is off by default, and "who goes back" was written after the first cut-scene was watched.
 - 2026-12-30: written after the owner approved cut-scenes between the played days. The longer version of the ten days moved here from the note on dusk and bonds.
+- 2026-12-30: found while building: the three nights written as scenes.

@@ -93,6 +93,12 @@ These come from the original design. Where each one stands is in [docs/levels](.
 - The owner has not yet ruled on the terraced hill (rule 20).
 - What a first grey-box of the hill town taught: it was too small, it was still three straight streets joined by steps, steps and lanes looked alike, and the open sea along the whole front drowned careless cats. The maps in docs/levels answer each of these.
 
+### Found while building, in the jam
+
+- Built: the five roof troubles (`game/hazards/`), the three ways' painted numbers, a shut gate's painted number with a hint within 5 tiles, and the quay door shut from day 2.
+- Not built at the time of writing: opening a gate (`game/gates/` is being written and `game/main.gd` does not use it), the "?" of rule 19 until Tux knows a weight, and hides.
+- [ASSUMPTION] Wet tin's grip is 0.2. Faster than half a run is a run. A throw goes 1 tile high. The crow strikes within 1 tile of its mark, and within 1 tile of a chimney is cover. A run of 0.2 s on a wire shakes the cat off, 1.2 tiles to the side. A hole in the middle of a roof is 2 deep. A flushed flock stays away until morning. A ready crow waits for a cat in the open.
+
 ## The shape and the state of the maps
 
 The town ships as the strip, four places in a row. A fold into two rows was tried twice and lost. A zigzag coast ties the strip on the measures, but it hides more ground and is longer, so it ships as an optional layout. The shape is the first map task of the jam, and it comes after ship 1: play the strip first, and try the coast only if the straight town is felt in play. It is in no ship's list because the strip is checked and ships. [the shape page](../../docs/levels/shape.md) has the numbers.
@@ -108,3 +114,4 @@ On the maps as they stand the level checks pass 19 of 20 and the acceptance tabl
 - 2026-12-30: the layout rulings written in. A roof is no longer level with the lane behind it, and the ways are made to wind.
 - 2026-12-30: designed. Replaces the single straight street of the first grey-box, which the owner turned down as too wide and too straight.
 - 2026-12-30: after a cold read. Four sleeping spots, three open on any one day. A weight shows once Tux knows it.
+- 2026-12-30: found while building: the roof troubles and painted numbers built.

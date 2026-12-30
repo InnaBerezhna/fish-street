@@ -358,6 +358,11 @@ class Title extends Card:
 		Style.anchor(col, Control.PRESET_BOTTOM_LEFT, Vector2(150, 120))
 		seed_field.placeholder_text = "a seed"
 		seed_field.max_length = 12
+		seed_field.gui_input.connect(func(e: InputEvent) -> void:       # a field reached with the arrows takes letters at once
+			if e is InputEventKey and e.pressed and e.unicode >= 32 and not seed_field.is_editing():
+				seed_field.edit()
+				seed_field.insert_text_at_caret(char(e.unicode))
+				seed_field.accept_event())
 		seed_field.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		seed_field.add_theme_font_override("font", Style.font())
 		seed_field.add_theme_font_size_override("font_size", 30)

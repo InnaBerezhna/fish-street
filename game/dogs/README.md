@@ -14,7 +14,7 @@ pack.bit.connect(_on_bit)              # (dog): the bite landed; that dog is alr
 
 | Call | What it does |
 |---|---|
-| `pack.noise(where, radius)` | calm dogs within `radius` walk there, look and go back; sleepers wake. A crash is `M.HEAR_CRASH`, a Yowl `M.HEAR_YOWL` |
+| `pack.noise(where, radius)` | calm dogs within `radius` run there, look round for 7 s and go back; sleepers wake. A shut gate stops them, and they wait at it. A crash is `M.HEAR_CRASH`, a Yowl `M.HEAR_YOWL` |
 | `pack.fish_taken()` | adds the stage's pack to `pack.dogs`, on its rounds. Safe to call twice |
 | `pack.bait(where)` | a small fish lies here; `bait_eaten(where)` says when to remove yours. To take it back: `pack.baits.erase(where)` |
 | `pack.dogs` | every dog: the stage's dogs, the leader (it sits at its post) and, on the last day, those before the ways out |
@@ -33,12 +33,14 @@ pack.bit.connect(_on_bit)              # (dog): the bite landed; that dog is alr
 
 A dog is on layer 3 (`collision_layer = 4`) and collides with the town only.
 
+A chase aims a little ahead of a running cat, runs on the way it went when it is lost, and looks round there until the 7 seconds are over.
+
 ## Not here
 
-Hides, the leader's fish and traits, the kitten, and the bulldog's 2 tiles round its post: it chases like the others. The fan is not cut at walls, so it can show past a corner where the dog does not see. Lines marked `[ASSUMPTION]` in the code are guesses to play.
+Hides, the leader's fish, its traits but two (`light sleeper` and `hungry` are here), the kitten, and the bulldog's 2 tiles round its post: it chases like the others. The fan is not cut at walls, so it can show past a corner where the dog does not see. Lines marked `[ASSUMPTION]` in the code are guesses to play.
 
 ## Check
 
     godot --headless --fixed-fps 60 --path . --script res://game/dogs/selftest.gd
 
-About 20 seconds. It ends with `RESULT failed=0`; scan the output for `SCRIPT ERROR` too.
+About 30 seconds. It ends with `RESULT failed=0`; scan the output for `SCRIPT ERROR` too.

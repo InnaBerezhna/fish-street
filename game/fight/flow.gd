@@ -52,6 +52,7 @@ var _aimed: Node3D
 var _bat_spent := false          # the thing in the air was batted in a fight and has cost the paw move
 var _bat_press := -1000          # when Bat was last pressed with a thing in the air, for the timed press
 var _flying := 0                 # batted things still on their way
+var _tag_down := false           # Tag was pressed in this fight: the same button is Sneak in the street, and its release must not hand the go over
 var _offered := ""               # the cat the Tag prompt names now
 
 
@@ -72,6 +73,8 @@ func _ready() -> void:
 ## A new morning: every dog stands again and Tux has his hearts.
 func morning() -> void:
 	_close()
+	_flying = 0                                        # a death frees a thing in the air, and Bat must not wait for it
+	_bat_spent = false
 	tux = Rules.new_cat("tux", {"body": game.cat})
 	me = tux
 	mates.clear()
@@ -235,7 +238,7 @@ func crashed(where: Vector3) -> void:
 
 ## A dog bit Tux in the street (the pack's signal). It starts a fight as Caught.
 func bitten(dog: Node3D) -> void:
-	if fight != null or tux.is_empty():
+	if fight != null or tux.is_empty() or tux.hearts <= 0:   # two bites in one tick are one death
 		return
 	tux.hearts -= 1
 	killer = dog.kind
@@ -345,11 +348,14 @@ func _push(d: Dictionary, dir: Vector3, far: float) -> void:
 # ---------------------------------------------------------------- the fight
 
 func _open(dog: Node3D, start: String) -> void:
+	_tag_down = false
 	var dogs := _near(dog.position, M.JOIN_R)
 	if not dogs.has(facts[dog]):
 		dogs.push_front(facts[dog])
 	var side: Array = [tux]
 	for body: CharacterBody3D in game.beside:         # cats note, rule 3: the cats beside him are drawn in
+		if not PUSH.has(body.kind):                    # shortcut: a cat the fight has no moves for (the grey cat) stays out, until her entries are merged
+			continue
 		if not mates.has(body):
 			mates[body] = Rules.new_cat(body.kind, {"body": body})
 		if not mates[body].out:
@@ -512,12 +518,17 @@ func _process(_dt: float) -> void:
 		_aimed = aim_body
 		if aim_body != null:
 			tags[aim_body].set_aimed(true)
+	if Input.is_action_just_pressed("tag"):
+		_tag_down = true
+	var tagged: bool = _tag_down and Input.is_action_just_released("tag")
+	if not Input.is_action_pressed("tag"):
+		_tag_down = false
 	if Input.is_action_just_pressed("pile") or (Input.is_action_pressed("tag") and Input.is_action_pressed("end_turn")):
 		_pile()
 	elif fight.pile_offered():                         # the pile-on's two buttons rarely land in one frame: while it is offered, one button alone acts when it is let go
 		if Input.is_action_just_released("end_turn") and not Input.is_action_pressed("tag"):
 			_end_turn()
-		elif Input.is_action_just_released("tag") and not Input.is_action_pressed("end_turn"):
+		elif tagged and not Input.is_action_pressed("end_turn"):
 			_tag()
 	elif Input.is_action_just_pressed("end_turn"):
 		_end_turn()
@@ -681,7 +692,7 @@ func _play(e: Dictionary) -> void:
 		_pose(k)
 	if e.get("gave_up", false):
 		_let_go(d)
-	await get_tree().create_timer(BEAT).timeout
+	await get_tree().create_timer(BEAT, false).timeout   # false: the pause card stops the dogs' side too
 
 
 ## What the rules ask the town.
@@ -709,7 +720,7 @@ func _let_go(d: Dictionary) -> void:
 	dog.look.set_kept(false)
 	dog.frozen = false
 	if d.state == "back":
-		get_tree().create_timer(UP_AGAIN).timeout.connect(func() -> void:       # it holds d and not the body: a new morning frees the dogs
+		get_tree().create_timer(UP_AGAIN, false).timeout.connect(func() -> void:       # it holds d and not the body: a new morning frees the dogs
 			if is_instance_valid(d.body) and d.state == "back" and fight == null:
 				d.state = "up"
 				d.body.set_down(""))

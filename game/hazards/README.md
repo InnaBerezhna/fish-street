@@ -34,4 +34,4 @@ A chimney within one tile is cover. A broken strip really is open: the solid box
 
     godot --headless --fixed-fps 60 --path . --script res://game/hazards/selftest.gd
 
-About 20 seconds. Day 1 of seed 1234 deals only pigeons, so the rest is tested on days the deal gives other seeds.
+It names no seed: it searches the first 100 for a day that deals each kind of trouble, and fails with `FINDING FOR THE LEAD` if none does.

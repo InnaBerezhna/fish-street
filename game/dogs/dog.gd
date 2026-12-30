@@ -10,6 +10,10 @@ const M := preload("res://levels/metrics.gd")
 const EYE := 0.6            # where its look starts, and the middle of a cat [ASSUMPTION]
 const CAT_MID := 0.35
 const REPLAN := 0.15        # seconds between two looks at the way during a chase
+const LEAD := 0.5           # [ASSUMPTION] a chase aims at where the cat will be, at most this many seconds ahead
+const FOLLOW := 1.0         # [ASSUMPTION] and runs on this many seconds the way a cat went that it lost
+const HEAR_LIGHT := 12.0    # dogs note, the leader's traits: a light sleeper turns to a noise this near
+const LOOK_T := M.GIVE_UP_T # [ASSUMPTION] no note says how long it looks where a noise was: as long as for a lost cat
 const CALM: Array[String] = ["round", "sleep", "sit", "noise", "return"]
 
 var kind := ""
@@ -35,6 +39,9 @@ var _at := 0
 var _step := 1
 var _route: PackedVector3Array  # the points it is walking to now
 var _seen := Vector3.ZERO   # where it last noticed the cat
+var _went := Vector3.ZERO   # and how fast it was going, flat
+var _along := 0.0           # the heading of its last step: it looks round from there
+var _trait := ""            # a leader's, from the deal
 var _bait := Vector3.ZERO
 var _refused: Array = []    # small fish it could not reach
 var _t := 0.0               # seconds in this mind, or since it got where it was going
@@ -49,6 +56,7 @@ func setup(dealt: Dictionary, pack: Node3D) -> void:
 	n = dealt.n
 	id = dealt.row
 	_how = dealt.how
+	_trait = dealt.get("trait", "")
 	_num = M.DOG[kind]
 	name = "Dog_%d" % id
 	collision_layer = 4
@@ -91,9 +99,14 @@ func set_down(state: String) -> void:
 	look.feel.state = state if state != "" else {"sleep": "asleep", "sit": "sit", "alert": "alert", "chase": "chase", "crouch": "chase"}.get(mind, "")
 
 
-## A sound at `where`: walk over and look. A dog that is after a cat or eating does not care.
-func hear(where: Vector3) -> void:
+## A sound at `where`: run over and look round. A dog that is after a cat or eating does not care.
+func hear(where: Vector3, radius: float) -> void:
 	if frozen or down != "" or not mind in CALM:
+		return
+	var far := global_position.distance_to(where)
+	if far > radius:
+		if _trait == "light sleeper" and far <= HEAR_LIGHT and mind != "sleep":
+			_face(where)
 		return
 	_set_mind("noise", "")
 	_route = _pack.ground.way(global_position, where)
@@ -140,11 +153,13 @@ func _physics_process(dt: float) -> void:
 			if _route.is_empty():
 				_settle()
 		"noise":
+			pace = _num.speed                          # TROT is the round's pace; a dog comes to a noise at its run
 			if not _route.is_empty():
 				_t = 0.0
-			else:                                      # [ASSUMPTION] no note says how long it looks: as long as an alert
+			else:
 				look.feel.state = "alert"
-				if _t >= M.ALERT_T:
+				_look_round()
+				if _t >= LOOK_T:
 					go_home()
 		"eat":
 			if not _route.is_empty():
@@ -154,7 +169,7 @@ func _physics_process(dt: float) -> void:
 				go_home()
 			else:
 				look.feel.state = "eat"
-				if _t >= M.EAT_T:
+				if _t >= M.EAT_T * (0.5 if _trait == "hungry" else 1.0):
 					_pack.eaten(_bait)
 					go_home()
 		"alert":
@@ -175,7 +190,7 @@ func _physics_process(dt: float) -> void:
 				_face(_pack.cat.global_position)
 			elif _plan <= 0.0:
 				_plan = REPLAN
-				_route = _pack.ground.way(global_position, _seen)
+				_route = _pack.ground.way(global_position, _seen + _went * (FOLLOW if _lost > 0.0 else minf(_flat(_seen).length() / pace, LEAD)))
 		"crouch":
 			if _t >= M.CROUCH_T:
 				var hit := _can_bite()                 # the cat may have jumped away in time
@@ -199,9 +214,13 @@ func _walk(pace: float, dt: float) -> void:
 		go = Vector3.ZERO
 	if go != Vector3.ZERO:
 		look.feel.clear_facing()
+		_along = _angle(go)
 		go = go.normalized() * pace
 	elif mind == "chase":
-		_face(_seen)
+		if _lost > 0.0:
+			_look_round()
+		else:
+			_face(_seen)
 	velocity = Vector3(go.x, -1.0 if is_on_floor() else velocity.y - M.G * M.FALL * dt, go.z)
 	move_and_slide()
 	if is_on_floor():
@@ -229,6 +248,8 @@ func _settle() -> void:
 
 ## A dog that sits looks along the most open side of its post (docs/levels/README.md, "For the builder").
 func _open_side() -> void:
+	if not is_inside_tree():                           # a new morning took this dog away before the deferred call came
+		return
 	await get_tree().physics_frame                     # the town's bodies must be in the physics world
 	var best := 0.0
 	var most := -1
@@ -258,6 +279,7 @@ func _notices() -> bool:
 	if _flat(at).length() > (M.SMELL_QUIET if quiet else M.SMELL) and (mind == "sleep" or not _sees(at)):
 		return false
 	_seen = at
+	_went = Vector3(_pack.cat.velocity.x, 0, _pack.cat.velocity.z)
 	return true
 
 
@@ -286,7 +308,7 @@ func _can_bite() -> bool:
 
 func _smells_bait() -> bool:
 	for at: Vector3 in _pack.baits:
-		if _low(at) and not at in _refused and (_flat(at).length() <= M.SMELL_FISH or _sees(at)):
+		if _low(at) and not at in _refused and (_flat(at).length() <= M.SMELL_FISH * (2.0 if _trait == "hungry" else 1.0) or _sees(at)):
 			_bait = at
 			return true
 	return false
@@ -298,6 +320,11 @@ func _flat(to: Vector3) -> Vector3:
 
 func _face(at: Vector3) -> void:
 	look.feel.face_toward(_flat(at))
+
+
+## Its head and its fan swing a quarter turn to each side of the way it came.
+func _look_round() -> void:
+	look.feel.face_toward(Vector3.RIGHT.rotated(Vector3.UP, _along + sin(_t * 2.2) * PI / 2.0))
 
 
 static func _angle(to: Vector3) -> float:              # the heading that looks along `to`: 0 is +x

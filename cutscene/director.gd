@@ -36,6 +36,7 @@ const BAR := 0.115                       # each black bar's share of the picture
 const BAR_SECONDS := 0.7
 const HOLD_TO_SKIP := 1.0
 const TAP := 0.3
+const SKIP_HINT := 3.0                   # [ASSUMPTION] the first seconds of a film say that it can be skipped
 const PAN_LEAD := 0.5      # a pan waits this long on its subject before it goes
 const PAN_REST := 0.9      # and rests this long on what it went to
 const TOUR_REST := 1.0     # a tour rests this long on each of its stops
@@ -157,7 +158,7 @@ static func set_stage(scene_: Dictionary, w: World) -> void:
 		if a == null:
 			continue
 		var entry: Array = cast[who] if cast[who] is Array else [cast[who]]
-		var where = w.mark(entry[0])
+		var where = mark_of(scene_, w, entry[0])
 		if where == null:
 			continue
 		a.global_position = where
@@ -165,7 +166,7 @@ static func set_stage(scene_: Dictionary, w: World) -> void:
 		var feel: Node = a.get("feel")
 		if feel != null:
 			feel.set("state", Actor.POSES.get(entry[1], "") if entry.size() > 1 else "")
-			var toward = w.mark(entry[2]) if entry.size() > 2 else null
+			var toward = mark_of(scene_, w, entry[2]) if entry.size() > 2 else null
 			if toward != null:
 				feel.call("snap_heading", atan2(-(toward.z - where.z), toward.x - where.x))
 			feel.call("settle")
@@ -409,14 +410,19 @@ func _enter(i: int) -> void:
 func _spot(n: String) -> Variant:
 	if _spots.has(n):
 		return _spots[n]
-	return world.mark(n)
+	return mark_of(scene, world, n)
+
+
+## Where a mark is: a scene's own `marks` come before the town's.
+static func mark_of(scene_: Dictionary, w: World, n: String) -> Variant:
+	return scene_.get("marks", {}).get(n, w.mark(n))
 
 
 # Where a thing is right now (an animal that has moved in this beat is where it has got to).
 func _now(n: String) -> Variant:
 	if _actors.has(n):
 		return (_actors[n] as Node).get("at")
-	return world.mark(n)
+	return mark_of(scene, world, n)
 
 
 func _resolve(b: Dictionary, t: float, dt: float, silent := false) -> void:
@@ -938,7 +944,11 @@ func _paint() -> void:
 		_narrator.modulate.a = fade
 		_narrator.reset_size()
 		_narrator.position = Vector2((view.x - _narrator.size.x) * 0.5, view.y - bar * 0.5 - _narrator.size.y * 0.5)
-	_note.text = "paused" if paused else ("skip" if _held > 0.0 or _skip == 1 else "")
+	_note.text = ""                                  # named every frame: the player may change from the keys to a pad
+	if paused:
+		_note.text = Style.button("pause") + ": go on"
+	elif _held > 0.0 or _skip == 1 or (_skip == 0 and clock < SKIP_HINT):
+		_note.text = "hold " + Style.button("pause") + " to skip"
 	_note.visible = _note.text != ""
 	_note.reset_size()
 	_note.position = Vector2(view.x - 130.0 - _note.size.x, view.y - bar * 0.5 - _note.size.y * 0.5)

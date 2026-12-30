@@ -71,7 +71,17 @@ The three ways out, who each one leaves, staying and the last frame come from th
 - Should "stay" be offered before the last day?
 - Should the kitten's last walk be playable, with one button?
 
+### Found while building, in the jam
+
+- Built: the three ways out and their numbers (`game/end/ways.gd`), the opening's scar from the nearest way, the last day with nothing to gain, the leader's fall opening the road, and the end card with who walked out. "The day without you" is built in `game/stay/` and not joined: the morning card's "stay" does nothing yet.
+- Not built: the last frame of rule 15 (the card comes at once), the kitten waiting at the corner (rule 6), the card's receipts of how the month was played, and the marked numbers of rule 5.
+- Mismatch with rule 17 and the Numbers: the opening has no four minute first time. A player who has not died after 90 s dies where he stands, and from 20 s a noise brings the pack to him. [ASSUMPTION] Both times.
+- [ASSUMPTION] A way is "nearest" within 20 tiles; the opening always names one. A way's number floats 2 over its ground, and the wall's hangs over the last awning.
+- [ASSUMPTION] In the day without you, 8 s of the way to the corner show at each end, the way's dogs stand 1, 4 and 8 tiles out of the corner, and the kitten turns round 2 tiles beside the last leader. Ledges count in the whole of Tux's time and are no way of their own.
+- [ASSUMPTION] All three of the kitten's ways lead over the corner and out by the road.
+
 ## History
 
 - 2026-12-30: designed, from the original design's ending.
 - 2026-12-30: after a cold read. Only the cat with two nights leaves with Tux. "Marked" is defined once. The opening cannot be won.
+- 2026-12-30: found while building: the ways out, the end card and stay built.

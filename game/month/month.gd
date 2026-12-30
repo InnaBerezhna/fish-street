@@ -23,6 +23,12 @@ const FIGHTS := {
 	"leader": "the leader rams what a cat stands on",
 }
 
+## Where Tux, the bare place beside him and the kitten are when the night was nobody's, by the tag of the place.
+const ALONE := {
+	"old": ["hollow_side", "hollow", "tux_in"], "tomcat": ["tom_wall_tux", "tom_wall", "tom_wall_kitten"],
+	"grey": ["perch", "perch_road", "perch_step_tux"], "kitten": ["alone_tux", "alone_bare", "alone_kitten"],
+}
+
 signal receipt(line: String)
 
 var receipts: Array = []          # every line so far, a blank as ""
@@ -150,13 +156,14 @@ func story(days_left: int) -> Dictionary:
 
 
 ## Plays cutscene/scenes/<scene_name>.gd in the game's town, and returns when it is over or was skipped.
-## world: town, dressed, cam, hide (nodes to still and hide meanwhile), days_left (30 when left out).
+## world: town, dressed, cam, hide (nodes to still and hide meanwhile), days_left (30 when left out), and for a night
+## story (bonds.story()), next (tomorrow's stage from the deal), place (the row from day.won), ways (ways.needs).
 func play(scene_name: String, world: Dictionary) -> void:
 	var path := "res://cutscene/scenes/%s.gd" % scene_name
 	if _director != null or not ResourceLoader.exists(path):
 		push_error("month: cannot play the cut-scene %s" % scene_name)
 		return
-	var scene: Dictionary = load(path).DATA
+	var scene: Dictionary = load(path).DATA.duplicate(true)
 	var was: Array = []                           # [node, property, value], put back at the end
 	var change := func(node: Node, what: String, value: Variant) -> void:
 		was.append([node, what, node.get(what)])
@@ -185,6 +192,7 @@ func play(scene_name: String, world: Dictionary) -> void:
 	live.stage = stage
 	var home: Dictionary = world.town.things_of(["home"])[0]
 	live.day_target = Vector3(home.x + 0.5, home.y, home.z + 0.5)
+	_deal_into(scene, world, live)
 	Director.set_stage(scene, live)
 	Engine.time_scale = 1.0
 	_director = Director.new()
@@ -192,7 +200,9 @@ func play(scene_name: String, world: Dictionary) -> void:
 	var link := Link.new()
 	_director.add_child(link)
 	link.connect_to(_director)
-	_director.play(scene, story(world.get("days_left", 30)), live)
+	var facts := story(world.get("days_left", 30))
+	facts.merge(world.get("story", {}), true)
+	_director.play(scene, facts, live)
 	if _director.playing:
 		await _director.finished
 		await get_tree().process_frame            # the director lets go of its animals after the signal
@@ -205,6 +215,31 @@ func play(scene_name: String, world: Dictionary) -> void:
 	Look.set_grade(grade)
 	world.cam.make_current()
 	Engine.time_scale = 1.0
+
+
+# What the script cannot know: where Tux lay down, tomorrow's leader and the numbers of the three ways.
+func _deal_into(scene: Dictionary, world: Dictionary, live: FilmTown.Live) -> void:
+	var alone: Array = ALONE.get(world.get("place", {}).get("tag", ""), [])
+	for i in alone.size():
+		scene.marks[["alone_tux", "alone_bare", "alone_kitten"][i]] = Director.mark_of(scene, live, alone[i])
+	var next: Dictionary = world.get("next", {})
+	for beat: Dictionary in scene.beats:
+		if beat.id == "tomorrows-leader" and not next.is_empty():
+			var post := _floor(world.town, next.leader.x, next.leader.z)
+			beat.numbers[0].value = next.leader.n
+			scene.marks.next_leader = post
+			scene.marks.next_leader_look = post + Vector3(-6, 0, 1)
+			scene.marks.next_dog_a = _floor(world.town, next.leader.x + 2, next.leader.z - 1)
+			scene.marks.next_dog_b = _floor(world.town, next.leader.x + 3, next.leader.z + 1)
+			if world.town.top[world.town.idx(next.leader.x, next.leader.z + 2)] > post.y + 1:
+				beat.shot.stand = [19, 50]                 # the terrace has a wall in front: the camera looks over it
+		elif beat.id == "the-last-leader" and world.has("ways"):
+			for i in 3:
+				beat.numbers[i].value = int(world.ways[["road", "wall", "shutter"][i]])
+
+
+func _floor(town: Object, x: int, z: int) -> Vector3:
+	return Vector3(x + 0.5, town.ground[town.idx(x, z)], z + 0.5)
 
 
 # Holding pause for the kit's second skips the film, a tap pauses it.

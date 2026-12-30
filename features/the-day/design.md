@@ -104,12 +104,17 @@ The trip for the fish was played in a grey-box street. The three steps of light 
 
 ### Found while building, in the jam
 
-- Built in `game/day/day.gd` and joined in `game/main.gd`: rules 3 to 13 for day 1. Not built yet: the dusk frame after the fish is home (the end card comes at once), the roof hazards, catnip.
+- Built in `game/day/day.gd` and joined in `game/main.gd`: rules 3 to 13 for day 1. Catnip is not built.
 - [ASSUMPTION] A find and a sleeping place each want one second of standing still, so that running past never spends a step.
 - [ASSUMPTION] The bait button also lays the big fish down. No note names a button for it.
 - [ASSUMPTION] A find is lost with the death that follows it: the morning starts again and the find lies where it lay.
+- Since built: the five roof hazards (`game/hazards/`), the dusk frame and the month, so each dusk starts the next morning. Still not built: catnip, lookouts showing the rounds. Small fish are not kept from one day to the next ([ASSUMPTION]).
+- The old cat's stop can be joined anywhere on the way (see [the cats](../cats/design.md)). A stop lost by running still spends its step, as rule 19 says.
+- [ASSUMPTION] Tux stands on a thing within 0.6 of its tile's middle. The big fish lies 0.9 from the leader's feet.
+- Mismatch with rule 12: the big fish is put down with the bait button, not Y. The hazards' guesses are in [the town](../town/design.md).
 
 ## History
 
 - 2026-12-30: designed from the grey-box street, then rewritten around the original design's three steps of light, the old cat's round and the way home to one cat's place.
 - 2026-12-30: after a cold read. The print is on the sand by the quay and lights one of the three numbers. A find is as loud as a crash. A live wire never takes the last heart.
+- 2026-12-30: found while building: the hazards, the dusk frame and the month.

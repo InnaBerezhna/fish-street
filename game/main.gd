@@ -24,9 +24,11 @@ const Cat := preload("res://game/cat/cat.gd")
 const Pack := preload("res://game/dogs/pack.gd")
 const Flow := preload("res://game/fight/flow.gd")
 const Things := preload("res://game/things/things.gd")
+const Gates := preload("res://game/gates/gates.gd")
 const Screens := preload("res://game/screens/screens.gd")
 const Month := preload("res://game/month/month.gd")
 const Cats := preload("res://game/cats/cats.gd")
+const Lessons := preload("res://game/lessons/lessons.gd")
 const Day := preload("res://game/day/day.gd")
 const Ways := preload("res://game/end/ways.gd")
 const Dusk := preload("res://game/end/dusk.gd")
@@ -48,6 +50,7 @@ var seed_value := 1234
 var opening := false              # the last day, played once before the month: it ends with the first death
 var clock := 0.0                  # seconds of the opening
 var ways: Node3D                  # the three ways out and their numbers
+var films := false                # a test that wants the night films without the title sets this
 var with_title := true            # a test sets it false before the scene enters the tree
 var feel: Node
 var track: Node                   # how the month was played: roofs, ground or dogs
@@ -71,8 +74,11 @@ var cat: CharacterBody3D
 var pack: Node3D                  # the dogs in the street
 var flow: Node                    # hits and fights
 var things: Node3D                # the loose things a cat can bat
+var gates: Node3D                 # the shut gates a paw can open
+var solid_gates: Array = []       # their solid leaves
 var beside: Array = []            # the bodies of the grown cats that walk and fight beside Tux now
 var cats: Node3D                  # the kitten, the big tomcat and the old cat in the street
+var lessons: Node                 # what the kitten has learned this month
 var today: Node3D                 # the day: its light, its fish and finds, and winning it
 var sun: DirectionalLight3D
 var _built: Array = []            # the nodes of the stage that stands now
@@ -96,6 +102,12 @@ func _ready() -> void:
 	memory = Month.new()
 	add_child(memory)
 	memory.start(seed_value)
+	lessons = Lessons.new()
+	add_child(lessons)
+	lessons.finished.connect(func(kind: String) -> void: track.finished(kind))
+	lessons.done.connect(func(dog: Node3D) -> void:    # the kitten pounced: the dog is flat, and drops its fish
+		flow.facts[dog].merge({"state": "flat", "n": 0}, true)
+		flow._pose(flow.facts[dog]))
 	feel = Feel.new()
 	add_child(feel)
 	veil = Veil.new()
@@ -145,6 +157,7 @@ func _deal(seed_new: int) -> void:
 
 ## Builds the town as one stage of the month holds it, and starts its morning.
 func day(stage_index: int) -> void:
+	set_process_unhandled_input(true)
 	index = stage_index
 	if index > 0:
 		days_left = 40 - 10 * index
@@ -165,7 +178,9 @@ func day(stage_index: int) -> void:
 		piece.queue_free()
 	things = Things.new()
 	add_child(things)
-	Collide.build(town, self)
+	solid_gates = Collide.build(town, self).gates
+	gates = Gates.new()
+	add_child(gates)
 	sun = Look.light(self, "noon").sun
 	Look.set_grade("noon", sun)
 	cam = Look.camera(self, Vector3.ZERO)
@@ -254,6 +269,7 @@ func day(stage_index: int) -> void:
 	flow.dog_flat.connect(func(dog: Node3D) -> void:
 		if index == 4 and dog.kind == "leader":
 			ways.leader_flat())                        # the road is open
+	flow.dog_flat.connect(func(dog: Node3D) -> void: lessons.saw("flat", dog.kind, dog.position))
 	ways.out.connect(func(way: String) -> void:
 		if index == 4 and not opening:                 # the-end: until the last day a way out ends nothing
 			_out(way))
@@ -273,6 +289,12 @@ func day(stage_index: int) -> void:
 		today.set_physics_process(not last())
 		if flow.was_loud and not last():
 			today.spend("loud")                        # the-day: a fight that got loud costs a step
+		for dog: Node3D in flow.facts:
+			var d: Dictionary = flow.facts[dog]
+			if how != "lost" and d.state == "back":
+				lessons.saw("back", dog.kind, dog.position)
+				if lessons.left(dog, dog.kind, d.n):
+					d.state = "flat"                   # it stays down until the kitten is done with it
 		if how == "lost":
 			_died.call_deferred("dog"))
 	_built = get_children().filter(func(n: Node) -> bool: return not before.has(n))
@@ -287,6 +309,7 @@ func morning() -> void:
 	feel.calm()
 	Look.aim(cam, eye, zoom)                       # the title holds the tree, so the first frame must already look at him
 	Engine.time_scale = 1.0
+	gates.start(town, stage, dressed, solid_gates)     # before the dogs and the cats: they read from the town which gates are shut
 	pack.start(town, stage)
 	things.start(town, stage)
 	hazards.start(town, stage, cat, dressed)
@@ -295,6 +318,7 @@ func morning() -> void:
 	street.light.visible = true
 	today.start(town, stage, cat, pack, dressed)
 	cats.start(town, stage, cat, [] if opening else bonds.walks(index))
+	lessons.start(cats.kitten, cat)
 	beside = cats.with_tux.duplicate()             # a cat that had a night walks beside Tux from the morning
 	ways.start(town, cat, pack)
 	clock = 0.0
@@ -376,8 +400,9 @@ func _month_back() -> void:
 	memory.opening_death(ways.nearest(cat.position, INF))
 	Music.death()
 	feel.calm()
+	set_process_unhandled_input(false)                 # interface rule 17: a film takes no input but its own skip
 	await memory.play("a_month_back", {"town": town, "dressed": dressed, "cam": cam, "days_left": days_left,
-		"hide": [cat, pack, things, flow, labels, street, today, cats, ways, hazards]})
+		"hide": [cat, pack, things, flow, labels, street, today, cats, ways, hazards, gates]})
 	day(1)
 
 
@@ -390,9 +415,19 @@ func _won(place: Dictionary) -> void:
 	hazards.frozen = true
 	var night: Dictionary = bonds.dusk(index, whose)   # shortcut: a place emptied by a loud fight still counts, pass `emptied` when the day knows it
 	build.day_won()
-	await Dusk.frame(self, place, night.cat)
+	lessons.night(night.gives if night.cat == "kitten" else [])      # every dusk: it writes down what the kitten finished today
 	fish += today.small_fish
-	day(index + 1)                                     # shortcut: the night's cut-scene goes here, when the night scenes are merged
+	set_process_unhandled_input(false)
+	if with_title or films:                            # the night between the days: it holds its own dusk frame
+		feel.calm()
+		var story: Dictionary = bonds.story()
+		story.kitten_finished = track.kinds.duplicate()
+		await memory.play(["first_ten_days", "second_ten_days", "last_ten_days"][index - 1], {"town": town, "dressed": dressed, "cam": cam,
+			"days_left": days_left - 10, "story": story, "next": month.stages[index + 1], "place": place, "ways": ways.needs,
+			"hide": [cat, pack, things, flow, labels, street, today, cats, ways, hazards, gates]})
+	else:
+		await Dusk.frame(self, place, night.cat)       # a test has no time for a film
+	day(index + 1)
 
 
 ## The opening and the last day: the same town with nothing left to gain.
@@ -406,9 +441,14 @@ func _out(way: String) -> void:
 	feel.calm()
 	cat.control = false
 	cats.frozen = true
-	get_tree().paused = true                           # shortcut: no last frame of the street yet (the-end rule 15), the card comes at once
+	hazards.frozen = true
+	flow.morning()                                     # it closes a fight that is open
 	var who: Array = ["Tux"] + bonds.follows_out(way).map(func(c: String) -> String: return NAMES[c])
 	var stayed: Array = bonds.stays_behind(way).map(func(c: String) -> String: return STAYS.get(c, NAMES[c].capitalize() + " stays in town."))
+	set_process_unhandled_input(false)
+	if with_title or films:
+		await Dusk.last(self, ["tux"] + bonds.follows_out(way), bonds.stays_behind(way), way)       # the-end rule 15: who is on the road out and who is not
+	get_tree().paused = true
 	screens.end(", ".join(PackedStringArray(who)) + ": out by the " + way, memory.receipts, memory.mornings, fish, track.played(), str(seed_value), false, stayed)
 
 
@@ -440,6 +480,7 @@ func _died(by: String) -> void:
 		_month_back()
 		return
 	build.died()
+	lessons.died()
 	var line: String = memory.died({"by": by, "dog": flow.killer if by == "dog" else "", "place": "", "day": index, "knows": knows()})
 	Music.death()
 	if line != "":
@@ -448,8 +489,8 @@ func _died(by: String) -> void:
 		morning()
 		return
 	feel.calm()                                        # a bite's hit-stop would leave the card running at a twentieth of its speed
-	get_tree().paused = true
 	screens.morning(line, memory.receipts, memory.chance(), days_left, memory.mornings + 1, index == 4)
+	get_tree().paused = true                           # after the card: a pause card it closes would unpause the tree
 
 
 func _process(dt: float) -> void:
@@ -486,6 +527,14 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("bat") and today.has_big and cat.control and not flow.busy:
 		today.put_down()                               # the interface note's table: Bat also puts the fish down
 		return
+	if e.is_action_pressed("bat") and flow.fight == null and cat.control and not ways.at_shutter(cat.position):
+		var push: int = 2 + flow.push_more
+		for other: Node3D in beside:                   # build rule 4: the highest Push among Tux and the cats beside him
+			push = maxi(push, {"tom": 6, "grey": 1}.get(other.kind, 0))
+		var tried: Dictionary = gates.try(cat.position, push)
+		if not tried.get("opened", true):
+			hinted.erase("bat")                        # it shows once by itself, and again on every refusal
+			street.set_hint("bat", "This gate needs a Push of %d, and yours is %d. The roofs go round" % [tried.needed, push])
 	if e.is_action_pressed("bat") and flow.fight == null and cat.control and ways.at_shutter(cat.position):
 		ways.try_shutter(2 + flow.push_more)           # build: Push is 2 plus the finds and the scar
 	if e.is_action_pressed("pause") and not screens.up():

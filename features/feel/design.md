@@ -46,6 +46,14 @@ Nothing here has been played. The tiers follow common practice for game feel and
 - [ASSUMPTION] Controller rumble follows the same three tiers.
 - Does landing on a dog need a brief slow-down in the air before the hit, so the player can enjoy it?
 
+### Found while building, in the jam
+
+- Built in `game/feel/feel.gd`: the small and medium tiers (shake, hit-stop, number pop) and the shake, flashing and camera motion switches, set from the pause card. Not built: the large tier (its zoom, big number and death effect), controller rumble and the limit of three flashes in any second.
+- Mismatch with rule 2: AGAIN and a dog flat are Large in the table and get the top of Medium in the code (shake 0.5, stop 0.06 s).
+- [ASSUMPTION] Shake 1.0 moves the camera 0.4 m. A fall of 0.5 or lower is a step and has no landing effect.
+- [ASSUMPTION] Shake and stop, inside each tier: small 0.1 and no stop; a hit, a landing and a bite 0.3 and 0.04 s; a dog on its back 0.4 and 0.05 s; a dog flat and AGAIN 0.5 and 0.06 s.
+
 ## History
 
 - 2026-12-30: designed.
+- 2026-12-30: found while building: the small and medium tiers built.

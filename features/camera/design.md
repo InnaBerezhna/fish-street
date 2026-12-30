@@ -39,8 +39,15 @@ A camera with these numbers ran in two grey-box builds. Nobody has judged it in 
 - Is a swing of 30 degrees enough for lanes that run straight up the hill?
 - Does the player need a map or a pulled-back view of the whole town?
 
+### Found while building, in the jam
+
+- Built in `game/camera/veil.gd`: a house or awning between the camera and a cat turns pale, so the see-through house of rule 4 now works on the dressed town. In a fight it keeps the other cats seen too. Rule 6 is in the fight's flow: the view moves at most 15 percent closer and pulls back up to 1.4 times. The view leads the cat by 0.25 s of its speed.
+- Not built: the swing in a lane of rule 2 and the right stick's look ahead of rule 3 (not bound).
+- [ASSUMPTION] 0.25 s from solid to see-through and back. A cat is looked for at heights 0.15 and 0.55. A piece standing alone, such as an awning, can hide a cat from 1.5 tall.
+
 ## History
 
 - 2026-12-30: designed from two grey-box builds.
 - 2026-12-30: after a cold read. In a fight, framing every animal comes before moving closer.
 - 2026-12-30: a house that hides the cat is a flat see-through tint. The owner ruled fine dots out of shade and shadows, and the same pattern here would read as the same noise.
+- 2026-12-30: found while building: the pale house built.

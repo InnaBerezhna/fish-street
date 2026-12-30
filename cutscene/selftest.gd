@@ -6,6 +6,7 @@ const Director := preload("res://cutscene/director.gd")
 const Stage := preload("res://cutscene/demo/stage.gd")
 const DemoWorld := preload("res://cutscene/demo/demo_world.gd")
 const Months := preload("res://cutscene/months.gd")
+const SCENES := ["a_month_back", "first_ten_days", "second_ten_days", "last_ten_days"]      # the place in the list is the dusk it follows
 
 var fails := 0
 var vp: SubViewport
@@ -31,11 +32,36 @@ func _run() -> void:
 	stage.build()
 	world = DemoWorld.new()
 	world.stage = stage
-	for file: String in DirAccess.get_files_at("res://cutscene/scenes"):
-		if file.ends_with(".gd"):
-			await _scene(load("res://cutscene/scenes/" + file).DATA, int(file.begins_with("first")))
+	for dusk in SCENES.size():
+		await _scene(load("res://cutscene/scenes/%s.gd" % SCENES[dusk]).DATA, dusk)
+	_button_named()
 	print("selftest: %d failures" % fails)
 	quit(1 if fails > 0 else 0)
+
+
+# The film names the button that skips it and the one that goes on, on the device in hand.
+func _button_named() -> void:
+	var d: Node = Director.new()
+	vp.add_child(d)
+	d.set_process(false)
+	var had: bool = Director.Style.pad
+	for pad: bool in [false, true]:
+		Director.Style.pad = pad
+		var button: String = Director.Style.NAMES["pause"][0 if pad else 1]
+		var hold := "hold %s to skip" % button
+		d.play(load("res://cutscene/scenes/a_month_back.gd").DATA, Months.at(1, 0), world)
+		d.advance(1.0)
+		check(d._note.visible and d._note.text == hold, "the first seconds say \"%s\", not \"%s\"" % [hold, d._note.text])
+		d.advance(2.5)
+		check(not d._note.visible, "after 3 seconds the hint is gone, not \"%s\"" % d._note.text)
+		d.press(true)
+		d.advance(0.1)
+		check(d._note.text == hold, "a held button says \"%s\", not \"%s\"" % [hold, d._note.text])
+		d.press(false)
+		d.advance(0.1)
+		check(d.paused and d._note.visible and d._note.text == button + ": go on", "a paused film says \"%s: go on\", not \"%s\"" % [button, d._note.text])
+	Director.Style.pad = had
+	d.free()
 
 
 func _scene(scene: Dictionary, dusk: int) -> void:
@@ -50,7 +76,9 @@ func _scene(scene: Dictionary, dusk: int) -> void:
 			check(s >= 3.0 and s <= 6.0, "%s %s: %.1f seconds" % [id, b["id"], s])
 			total += s
 			core += s if int(b["rank"]) == 1 else 0.0
-		check(total >= 30.0 and total <= 60.0 and core >= 30.0, "%s month %d: %.0f s, rank 1 %.0f s" % [id, n, total, core])
+		# the cut-scenes note, rule 4: one month may have less of rank 1
+		var least := 25.0 if dusk == 2 and month["lay_against"] == "nobody" and (month["kitten_finished"] as Array).is_empty() else 30.0
+		check(total >= 30.0 and total <= 60.0 and core >= least, "%s month %d: %.0f s, rank 1 %.0f s" % [id, n, total, core])
 	# the framing rule, at the moment each beat's picture is taken, for each scar
 	for n: int in [1, 2, 3]:
 		Director.set_stage(scene, world)

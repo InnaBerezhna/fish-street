@@ -116,6 +116,8 @@ func _run() -> void:
 	await dusk.frame(main, town.things_of(["sleep"])[0], "")
 	_ok(root.get_node("Sound")._held.keys().filter(func(held: String) -> bool: return held.begins_with("purr")).is_empty(), "a night for nobody runs too")
 
+	await _last_frames(home)
+
 	print("RESULT failed=%d" % failed)
 	main.free()
 	preload("res://look/fx/fx.gd").clear()
@@ -125,6 +127,63 @@ func _run() -> void:
 	OS.delay_msec(300)
 	await process_frame
 	quit(1 if failed > 0 else 0)
+
+
+## The month's last frame, for each way out and for "stay".
+func _last_frames(home: Vector3) -> void:
+	root.size = Vector2i(1920, 1080)                  # with no window it is square, and the view would go back twice as far
+	main.day(4)
+	await create_timer(0.3).timeout
+	var dusk = load("res://game/end/dusk.gd")
+	for one: Array in [
+			[["tux", "kitten", "grey"], ["tom"], "wall"],
+			[["tux", "kitten", "tom"], ["grey"], "shutter"],
+			[["tux", "kitten"], ["tom", "grey", "old"], "road"],
+			[["kitten", "tom"], ["tux", "grey"], "roofs"],
+			[[], ["tux", "kitten", "tom", "grey"], ""]]:
+		var name := "%s out, %s" % [one[0], one[2] if one[2] != "" else "no way"]
+		var town = main.town
+		var bodies := {"tux": main.cat, "kitten": main.cats.kitten, "tom": main.cats.tom, "grey": main.cats.grey, "old": main.cats.old}
+		var seen := {"frames": 0, "over": false}
+		_count(seen)
+		await dusk.last(main, one[0], one[1], one[2])
+		seen.over = true
+		var took: float = seen.frames / 60.0
+		_ok(took > 5.0 and took < 8.0, "%s: about six seconds: %.1f" % [name, took])
+		var gate: Vector3 = main.ways.where.get(one[2], main.ways.where.road)
+		for who: String in one[0]:
+			var body: CharacterBody3D = bodies[who]
+			_ok(body.visible and body.position.distance_to(home) > gate.distance_to(home), "%s is out past the way: %s" % [who, body.position])
+			_ok(main.cam.is_position_in_frustum(body.position), "and in the frame")
+		for who: String in one[1]:
+			var body: CharacterBody3D = bodies[who]
+			var at := body.position
+			match who:
+				"tux":
+					_ok(body.visible and at.distance_to(home) < 0.5, "Tux is on his roof: %s" % at)
+				"kitten":
+					var corner: Dictionary = town.things_of(["corner"])[0]
+					_ok(body.visible and at.distance_to(Vector3(corner.x + 0.5, corner.y, corner.z + 0.5)) < 0.1, "the kitten sits at the corner")
+				"tom":
+					var i: int = town.idx(int(at.x), int(at.z))
+					_ok(body.visible and town.is_dog_ground(i) and town.cell[i + town.w] == town.SEA and absf(at.y - town.top[i]) < 0.1 and absf(at.x - gate.x) < 20.0, "the big tomcat is on the quay near the way: %s" % at)
+				"grey":
+					var bell := main.get_node_or_null("Bell")
+					_ok(not body.visible and bell != null and main.ways.at_shutter(bell.position), "the grey cat's bell is outside the shutter")
+					at = bell.position if bell != null else at
+				"old":
+					var bed: Dictionary = town.things_of(["sleep"]).filter(func(b: Dictionary) -> bool: return b.tag == "old")[0]
+					at = Vector3(bed.x + 0.5, bed.y, bed.z + 0.5)
+					_ok(not body.visible, "the old cat's hollow is empty")
+			_ok(main.cam.is_position_in_frustum(at), "%s's sign is in the frame" % who)
+		for who: String in bodies:
+			_ok(who in one[0] or who in one[1] or not bodies[who].visible, "nobody else is seen: %s" % who)
+		_ok(not main.street.visible and not main.labels.visible and not main.ways.visible, "no label")
+		_ok(load("res://look/look.gd").grade() == "dusk", "in the dusk light")
+		_ok(main.zoom < 6.0, "a cat is still more than a dot: %.1f times as far back as in play" % main.zoom)
+		for made: String in ["Bell", "RoadOut"]:
+			if main.has_node(made):
+				main.get_node(made).free()
 
 
 func _count(seen: Dictionary) -> void:

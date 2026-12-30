@@ -89,9 +89,15 @@ The run, the jump and the forgiving timings below were played in a grey-box stre
 - [ASSUMPTION] A dog's back is 0.9 tiles over its feet for every kind (`BACK` in `game/cat/cat.gd`). No note gave a height, and nobody has judged it by eye. The landing counts within 0.9 tiles on the ground plane, as the numbers say.
 - [ASSUMPTION] The timed press on a landing is read before the landing only: jump pressed once, within 0.12 seconds before the feet reach the dog. A press just after the landing does not count yet.
 
+### Found while building, in the jam
+
+- New since the block in History: the roof troubles of [the day](../the-day/design.md) throw the cat and hold its run during the throw, and wet tin lowers its grip to 0.2. Dogs run faster now ([the dogs](../dogs/design.md)): a terrier 6.8 and a hound 8.2 against Tux's 7.5.
+- The controls in [the interface](../interface/design.md) put the big fish down on Y; the game lays it down on the bait button (RT, or F). Mismatch for [the day](../the-day/design.md), rule 12.
+
 ## History
 
 - 2026-12-30: built in `game/cat/cat.gd` with the numbers of `levels/metrics.gd`. Not built yet: the step up of rule 5 beyond the stairs' ramps, the catnip of rule 12, and refusing a rock top as floor.
 
 - 2026-12-30: designed from the grey-box street. Landing on a dog now counts by itself, the dive button is gone, and heights move to a grid of 2, 4, 6 and 8.
 - 2026-12-30: after a cold read. A cat's number is the fall to the ground under the landing spot, rounded to the nearest tile. Leap counts on cloth only.
+- 2026-12-30: found while building: what the roof troubles and faster dogs changed.

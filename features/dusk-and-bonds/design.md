@@ -74,9 +74,18 @@ The dusks, the nights and what each cat gives come from the original design. Car
 - Does the grey cat need a gift of her own at two nights, as the tomcat has the fourth heart?
 - Should the player see what a night gives before lying down, or find out in the morning?
 
+### Found while building, in the jam
+
+- Built: the count of nights and what they give (`game/bonds/`), the walk beside Tux from the morning after a night, the fourth heart, and the five second dusk frame (`game/end/dusk.gd`). Each dusk starts the next morning.
+- Not built: the old cat's walk home at dusk (rule 6), the tap, the kitten's cap and its finishing a dog at once, and the ten days after a dusk (the three night scenes are written and `game/main.gd` does not play them). A place emptied by a loud fight still counts for its cat (against rule 5).
+- Tux lies down by standing still for a second at a sleeping place, not with RB.
+- [ASSUMPTION] A grey cat whose night on the third dusk was emptied by a loud fight leaves all the same. After "stay" or a way out, every cat still in town who does not follow is listed as staying, one with no night too.
+- [ASSUMPTION] Of the dusk frame's five seconds the view takes two to pull back. The other cat's middle is 0.6 from Tux's. The frame is as wide as the place, with Tux in the middle.
+
 ## History
 
 - 2026-12-30: designed, from the original design's nights.
 - 2026-12-30: after a cold read. One night makes a cat walk beside Tux by day, and only two nights make it leave town with him. A lent cat stays until Tux lies down. The old cat waits by the quay at dusk.
 - 2026-12-30: a longer version of the ten days proposed, after the owner asked for scenes between the played days.
 - 2026-12-30: the ten days are a cut-scene of 30 to 60 seconds, approved by the owner. Its rules moved to the note on the cut-scenes.
+- 2026-12-30: found while building: the nights and the dusk frame built.

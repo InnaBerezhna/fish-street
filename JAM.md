@@ -133,6 +133,17 @@ Inside `game/`, one folder for each part, and each sub-agent works in one folder
 | `game/dogs/` | The dogs' minds: sight, smell, hearing, rounds, the pack | A sub-agent on Opus |
 | `game/checks/` | The one check command | A sub-agent on Sonnet |
 | `game/day/`, `game/month/`, `game/screens/` | The steps of light and the fish; receipts and the deal; the title and the cards. Made in the second and third blocks | Named when the block starts |
+| `game/bonds/` | Whose nights the dusks were and what they give, as plain code | A sub-agent |
+| `game/build/` | The three finds, the three numbers and catnip, as plain code | A sub-agent |
+| `game/camera/` | A house that hides a cat turns pale | A sub-agent |
+| `game/cats/` | The kitten, the big tomcat, the old cat and the grey cat in the street | A sub-agent |
+| `game/end/` | The three ways out and the dusk frame | A sub-agent |
+| `game/feel/` | Shake, hit-stop and number pops | A sub-agent |
+| `game/gates/` | The day's shut gates and what a paw does to them | A sub-agent |
+| `game/hazards/` | The troubles of the roofs | A sub-agent |
+| `game/run/` | A test that plays the month in the main scene by each way out | A sub-agent |
+| `game/stay/` | How the month was played, and the day without you | A sub-agent |
+| `game/things/` | The loose things and Bat | A sub-agent |
 
 A test of the game is a file named `selftest.gd` in its part's folder. The check command finds every one.
 

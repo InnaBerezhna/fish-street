@@ -98,7 +98,16 @@ The twelve finds, with their marks and conditions, are listed in [the balance](.
 - Do finds need to do more than add to a number? A find that changed a rule would make the tenth month more different from the first.
 - Should the player see a find's mark from far away, before paying the step?
 
+### Found while building, in the jam
+
+- Built in `game/build/build.gd` and joined in `game/main.gd`: the three numbers, the scar, three finds worth 1, 4 and 7, their conditions, the noise and the step a find costs, and the slots on screen. The mark of the month shows nowhere in play.
+- Mismatch with rules 18 and 20: a marked way never gets higher. `build.marked` is not called, so the road wears 20, the wall 9 and the shutter 7 in every month.
+- Mismatch with rule 11: with three finds kept the oldest goes, and the player is not asked. [ASSUMPTION] It is the oldest.
+- Catnip's sums are written and no catnip is in the town. Bat at the shutter tries it with Push 2 plus finds and scar; the shutter does not move.
+- [ASSUMPTION] "Tux's number" for catnip is Hit only. Turns of catnip left over end with the fight. A find he holds counts for the mark whether or not its condition holds.
+
 ## History
 
 - 2026-12-30: designed, from the original design's build. The three numbers were fitted onto the current movement and fight.
 - 2026-12-30: after a cold read. Leap counts on cloth only, so that a row of Leap finds cannot open the road as well as the wall. A lesson is kept once its day reaches dusk. A death away from the three ways takes the nearest one for its scar.
+- 2026-12-30: found while building: the finds and the scar joined.
