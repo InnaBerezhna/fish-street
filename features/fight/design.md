@@ -155,6 +155,7 @@ Settle these by play at the fight gate, in the first hours of the jam. Each has 
 - [ASSUMPTION] Rule 12 is built for the Pounce, the Claw, the Bat and the big tomcat's slam, and it is read before the hit only. A Claw and the slam connect when the paw is right out, 0.18 seconds after the press. A second press more than 0.12 seconds before the hit, or more than one, earns nothing with any move.
 - [ASSUMPTION] Rule 20 is built with hole 7's first answer: a dog takes one small fish in a fight. Only Tux carries small fish, so only he lays one, where he stands. "Can see it" is the dog's sight in the street: its length, its angle and no wall between, and a way to walk there. With no such dog nothing is spent. The dogs outside the fight are not called to it. A fight that ends before it is eaten leaves it in the street. A leader that eats in a fight keeps the big fish in its mouth.
 - [ASSUMPTION] A dog that eats a small fish in the street counts a hit as one on its weak point too, as the leader's line above promises.
+- [ASSUMPTION] Rule 13's marks are words. A chip begins with "?" until that move has hit that kind of dog, and says "weak point" only once it is known; a halved hit shows whole until then. The aimed dog's line keeps the moves ruled out and a known shrug: "not CLAW, shrugs Bat, weak to ?".
 - [ASSUMPTION] Rule 4 names no button for changing which cat the player moves. Tag (LB, or Q) does it: with an Again it hands the go on, and without one it only changes the cat.
 
 ### Found by a test build and its challenger

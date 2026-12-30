@@ -94,6 +94,7 @@ func _run() -> void:
 	await _timed(cat, flow)
 	await _cut_short(cat, flow, home)
 	await _bait(cat, flow)
+	await _unknown(cat, flow)
 
 	# Bat: a loose thing slides along the ground into a hound, whose weak point it is
 	main.morning()
@@ -440,6 +441,49 @@ func _bait(cat: CharacterBody3D, flow: Node) -> void:
 
 func _baits() -> int:
 	return main.today._things.filter(func(t: Dictionary) -> bool: return t.bait).size()
+
+
+## Rule 13: a move that has not hit that kind of dog yet shows "?", and the tag keeps what is known.
+func _unknown(cat: CharacterBody3D, flow: Node) -> void:
+	var leader: Dictionary = main.stage.leader
+	var dealt := {"weak": leader.weak, "shrug": leader.shrug, "trait": leader["trait"]}
+	leader.merge({"weak": "claw", "shrug": "yowl", "trait": "never alone"}, true)
+	main.morning()
+	await _wait(0.3)
+	flow.learned.erase("leader")
+	var boss: Node3D = main.pack.dogs.filter(func(d: Node3D) -> bool: return d.kind == "leader")[0]
+	boss.frozen = true
+	cat.put(boss.position + Vector3(0.9, 0, 0))
+	await _wait(0.2)
+	flow._open(boss, "faceoff")
+	var d: Dictionary = flow.facts[boss]
+	flow.fight.dogs = [d]
+	await _wait(0.1)
+	_ok(flow._chips.claw[0] == "? · 2 on %d" % d.n, "a Claw never tried on the leader shows what it takes and a ?: \"%s\"" % flow._chips.claw[0])
+	_ok(flow._chips.yowl[0] == "? · 1 on %d" % d.n, "so does a Yowl it would shrug: \"%s\"" % flow._chips.yowl[0])
+	flow.tux.tag = 2
+	await _wait(0.1)
+	_ok(flow._chips.yowl[0] == "? · 3 on %d" % d.n, "a Yowl's chip counts the Tag bonus: \"%s\"" % flow._chips.yowl[0])
+	flow.tux.tag = 0
+	flow.learned.leader = {"claw": "weak"}
+	await _wait(0.1)
+	_ok(flow._chips.claw[0] == "weak point", "once it has hit, the chip says so: \"%s\"" % flow._chips.claw[0])
+	flow.learned.erase("leader")
+	flow.killer = "leader"
+	main._died("dog")
+	await _wait(0.1)
+	_ok(flow.learned.get("leader", {}).get("claw", "") == "weak" and Rules.preview(flow._seen(d, "claw"), "claw", 2).words == "weak point", "a death by the leader teaches it too")
+	var Style := preload("res://look/ui/style.gd")
+	var long := Style.width("never alone, not POUNCE, BAT, shrugs Claw, weak to ?", Style.SMALL, Style.text_font())
+	_ok(long < 960.0, "the longest line of a tag stays under half the screen: %.0f pixels" % long)
+	# the tag's line, with everything a leader can have on it
+	for at: Array in [[{}, "never alone, weak to ?"], [{"pounce": "none", "bat": "none"}, "never alone, not POUNCE, BAT, weak to ?"],
+			[{"pounce": "none", "yowl": "shrug"}, "never alone, not POUNCE, shrugs Yowl, weak to ?"], [{"claw": "weak", "yowl": "shrug", "bat": "none"}, "weak to CLAW, shrugs Yowl, never alone"]]:
+		flow.learned.leader = at[0]
+		_ok(flow._line_words(d) == at[1], "known %s: \"%s\"" % [at[0], flow._line_words(d)])
+	flow.learned.erase("leader")
+	leader.merge(dealt, true)
+	main.morning()
 
 
 func _dog(kind: String) -> Node3D:

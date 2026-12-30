@@ -404,13 +404,30 @@ func _marks_words(d: Dictionary) -> String:
 	if d.eating:
 		return "weak to all: it eats"
 	var known: Dictionary = learned.get(d.kind, {})
-	for move: String in known:
-		if known[move] == "weak":
-			return "weak to " + move.to_upper()
-	for move: String in known:
-		if known[move] == "shrug":
-			return "shrugs " + move.capitalize()
-	return "weak to ?"
+	var weak: Variant = known.find_key("weak")
+	var shrug: Variant = known.find_key("shrug")
+	var none := known.keys().filter(func(move: String) -> bool: return known[move] == "none").map(func(move: String) -> String: return move.to_upper())
+	var words: Array = [] if shrug == null else ["shrugs " + shrug.capitalize()]
+	if weak != null:                              # the tag draws its star or its bar by how the line begins and ends
+		words.push_front("weak to " + weak.to_upper())
+	else:
+		if not none.is_empty():
+			words.push_front("not " + ", ".join(none))
+		words.append("weak to ?")
+	return ", ".join(words)
+
+
+## Rule 13: the dog as the player knows it. A weak point or a shrug he has not found is left out.
+func _seen(d: Dictionary, move: String) -> Dictionary:
+	if learned.get(d.kind, {}).has(move):
+		return d
+	return d.merged({"weak": "" if d.weak == move else d.weak, "shrug": "" if d.shrug == move else d.shrug}, true)
+
+
+## What a chip says a move would do: a "?" stands first, where a long line is not cut, until that move has hit that kind of dog once.
+func _would(d: Dictionary, move: String, amount: int, opts := {}) -> String:
+	var out := Rules.preview(_seen(d, move), move, amount, opts)
+	return ("? · " if out.dealt > 0 and not learned.get(d.kind, {}).has(move) else "") + out.words
 
 
 ## A Claw pushes a dog. A fall of 2 tiles or more puts it on its back, the sea flattens it, a leader stops at the edge.
@@ -602,14 +619,14 @@ func _process(dt: float) -> void:
 		_slam(aim)
 		return
 	var claw_ok: bool = paw_ok and not claw.is_empty()
-	_chip("claw", Rules.preview(claw, "claw", Rules.move_amount(me, "claw"), {"tag": me.tag}).words if claw_ok else (spent if not paw_ok else "stand beside a dog"), claw_ok, claw_ok and not up)
+	_chip("claw", _would(claw, "claw", Rules.move_amount(me, "claw"), {"tag": me.tag}) if claw_ok else (spent if not paw_ok else "stand beside a dog"), claw_ok, claw_ok and not up)
 	var in_yowl: bool = not aim.is_empty() and Rules.flat_dist(cat.position, aim.pos) <= M.YOWL_R
-	_chip("yowl", Rules.preview(aim, "yowl", Rules.move_amount(me, "yowl")).words if paw_ok and in_yowl else (spent if not paw_ok else "no dog within 4 tiles"), paw_ok and in_yowl, false)
+	_chip("yowl", _would(aim, "yowl", Rules.move_amount(me, "yowl"), {"tag": me.tag}) if paw_ok and in_yowl else (spent if not paw_ok else "no dog within 4 tiles"), paw_ok and in_yowl, false)
 	var thing: Node3D = game.things.near(cat.position, PUSH[me.kind] + (push_more if me.kind == "tux" else 0)) if _flying == 0 else null
 	var words := spent if not paw_ok else "stand beside a pot or a can"
 	if thing != null and paw_ok:
 		var pre: Dictionary = game.things.preview(thing, _bat_dir(thing), game.cat.dogs, slam)
-		words = Rules.preview(facts[pre.dog], "bat", pre.amount).words if pre.dog != null and facts.has(pre.dog) else "no dog that way"
+		words = _would(facts[pre.dog], "bat", pre.amount, {"tag": me.tag}) if pre.dog != null and facts.has(pre.dog) else "no dog that way"
 	_chip("bat", words, paw_ok and thing != null, false)
 	var aim_body: Node3D = aim.get("body")
 	if aim_body != _aimed:
@@ -669,14 +686,14 @@ func _pounce_words(d: Dictionary) -> String:
 	if d.is_empty():
 		return ""
 	if me.kind == "tom":
-		return Rules.preview(d, "pounce", Rules.move_amount(me, "pounce", {"ground": d.body.home_y}), {"tag": me.get("tag", 0)}).words
+		return _would(d, "pounce", Rules.move_amount(me, "pounce", {"ground": d.body.home_y}), {"tag": me.get("tag", 0)})
 	var cat := hand
 	var floored := cat.is_on_floor()
 	var street: bool = floored and cat.position.y - d.body.home_y < M.STOMP_MIN
 	var top: float = cat.position.y + M.JUMP_H if floored else cat.top
 	if cat.roofed(d.body, top):
 		return "under a roof"
-	return Rules.preview(d, "pounce", Rules.move_amount(me, "pounce", {"ground": d.body.home_y, "top": top, "street": street}), {"street": street, "tag": me.get("tag", 0)}).words
+	return _would(d, "pounce", Rules.move_amount(me, "pounce", {"ground": d.body.home_y, "top": top, "street": street}), {"street": street, "tag": me.get("tag", 0)})
 
 
 func _chip(move: String, words: String, usable: bool, hot: bool) -> void:
@@ -695,8 +712,13 @@ func _aim_label() -> void:
 		return
 	var d: Dictionary = facts[dog]
 	var street: bool = cat._launch - dog.home_y < M.STOMP_MIN
-	var out := Rules.preview(d, "pounce", Rules.move_amount(me, "pounce", {"ground": dog.home_y, "top": cat.top, "street": street}), {"street": street})
-	_pounce.set_pounce(out.dealt, d.n, {"flat": "flat", "back": "on its back"}.get(out.result, "not enough"))
+	var opts := {"street": street, "tag": me.get("tag", 0)}
+	if fight == null:
+		_sync()
+		opts["ambush"] = Rules.start_of(d, _near(dog.position, M.JOIN_R), "pounce") == "ambush"
+	var out := Rules.preview(_seen(d, "pounce"), "pounce", Rules.move_amount(me, "pounce", {"ground": dog.home_y, "top": cat.top, "street": street}), opts)
+	var untried: bool = not learned.get(d.kind, {}).has("pounce")
+	_pounce.set_pounce(out.dealt, d.n, {"flat": "flat", "back": "on its back"}.get(out.result, "?" if untried else "not enough"))
 	_pounce.pin(game.cam, dog, Vector3(0, 0.4, 0))
 	_pounce.visible = true
 
