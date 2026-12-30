@@ -142,6 +142,7 @@ The dial `back` is set by the director from the beat's `back`. The other dials s
 - A cat's line: `{"who": "kitten", "say": "Which way?"}`. It stands by the cat who says it. Only lines from the story.
 - The count of days: `{"count": "Twenty days left"}`. It stands low on the left.
 - A caption: `{"caption": "Time runs back one month."}`. Large, at the top in the middle. Only "A month back" has captions (the cut-scenes note, rule 6).
+- The month may carry `marks`, a Dictionary of name to place. They come before the scene's own marks and the town's, and the cast is put on them again. The game uses it to say where Tux died.
 - A title: `{"title": "ONE MONTH EARLIER"}`. The largest line, in the middle of the picture. A `caption` in the same beat then stands under it.
 
 One beat can hold several of these. Two more fields say when:

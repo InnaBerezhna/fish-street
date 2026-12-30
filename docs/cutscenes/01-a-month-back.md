@@ -4,7 +4,7 @@
 
 **The one picture:** the kitten sniffs the torn ear, backs off, and sniffs it again.
 
-It plays after the opening death. The picture does not cut away from the corner. How to read the columns is in `00-how-to-read`.
+It plays after the opening death. The picture does not cut away from the place where Tux died. [ASSUMPTION] The game passes that place and the place of the kitten, and its own first caption where the dogs did not kill him. Beats 1 to 3 are seen from high up on the side the game looks from, 50 degrees down, so that no house stands in front. Beat 1 says "Last day of the month. The dogs caught Tux."; the pack stands at the film's own corner, which is in the picture only if he died there. Beat 2 carries the caption "The kitten cannot get out of town alone." and beat 3 "Time runs back one month." Where the table below says "the corner" and "camera low" for these beats, this paragraph wins. How to read the columns is in `00-how-to-read`.
 
 ## Beats
 

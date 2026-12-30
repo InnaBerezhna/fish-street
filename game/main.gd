@@ -586,8 +586,16 @@ func _month_back(by := "dog") -> void:
 	goal.set_goal("")
 	watch = cats.kitten
 	await get_tree().create_timer(WAITS, false).timeout
+	var at := cat.position                             # the film opens where he died, with the kitten where it is
+	if by != "sea":                                    # a bite can throw him: he lies on what is under him, not in the air
+		var under := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.5, at + Vector3.DOWN * 40.0, 1))
+		if not under.is_empty():
+			at = under.position
+	var marks := {"fall": at, "fall_face": at + Vector3(1, 0, 0), "kitten_corner": cats.kitten.position}      # shortcut: the film's dogs stay at its own corner, move them when their floor is known
 	await memory.play("a_month_back", {"town": town, "dressed": dressed, "cam": cam, "days_left": days_left, "caption": DIED_OF.get(by, ""),
+		"story": {"marks": marks},
 		"hide": [cat, pack, things, flow, labels, street, today, cats, ways, hazards, gates, written]})
+	flow.morning()                                     # a dog that bit in the wait before the film opened a fight: its grey and rings stayed on day 1 (owner's play)
 	day(1)
 
 

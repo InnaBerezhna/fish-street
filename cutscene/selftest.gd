@@ -65,7 +65,7 @@ func _button_named() -> void:
 	d.free()
 
 
-# "A month back" tells a first-time player what happened: three captions and a title that stays 2.5 seconds.
+# "A month back" tells a first-time player what happened: four captions and a title that stays 2.5 seconds.
 func _told() -> void:
 	var d: Node = Director.new()
 	vp.add_child(d)
@@ -80,7 +80,7 @@ func _told() -> void:
 				check(view.encloses(l.get_rect()), "\"%s\" runs out of the picture" % l.text)
 				check(not l.get_rect().intersects(d._line.get_rect()) or not d._line.visible, "\"%s\" lies over what a cat says" % l.text)
 		d.advance(0.05)
-	check(seen.size() == 4, "a month back tells %s" % str(seen))
+	check(seen.size() == 5, "a month back tells %s" % str(seen))
 	for line: String in seen:
 		check(line.split(" ").size() <= 9 and seen[line] >= 2.45, "\"%s\" stays %.1f seconds" % [line, seen[line]])
 	d.free()

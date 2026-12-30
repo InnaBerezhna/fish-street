@@ -201,6 +201,10 @@ func play(scene_: Dictionary, month_: Dictionary, world_: World) -> void:
 	scene = scene_
 	month = month_
 	world = world_
+	if month.has("marks"):                           # the game says where it happened: its marks come before the scene's and the town's
+		scene = scene.duplicate()
+		scene["marks"] = scene.get("marks", {}).merged(month["marks"], true)
+		set_stage(scene, world)
 	problems = PackedStringArray()
 	playing = false
 	beats = pick(scene, month, max_rank)

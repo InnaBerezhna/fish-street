@@ -7,7 +7,9 @@ extends RefCounted
 ## The head and its torn ear fill the picture in beats 4 and 5: the same camera at the corner and on the roof,
 ## so Tux can be moved from one to the other while nothing else can be seen.
 const HEAD := {"on": "tux", "size": 1.6, "stand": [78, 3], "head": 0.27, "lift": 0.3}
-const AT_CORNER := {"on": "fall", "size": 5.2, "stand": [80, 8], "lift": 0.95, "room": "left"}
+## The place where Tux died, from high up and from the side the game looks from: no house stands in between.
+const AT_CORNER := {"on": "fall", "with": ["kitten"], "size": 9.0, "stand": [0, 50], "room": "left"}
+const DIES_CUES := [{"at": 0.0, "music": "sea_only"}, {"at": 1.7, "cue": "kitten_meow"}]
 const ON_ROOF := {"on": "tux", "size": 4.2, "stand": [78, 3], "lift": 0.3, "room": "left"}
 const SNIFF := [
 	{"who": "tux", "do": "crouch"},
@@ -50,7 +52,7 @@ const DATA := {
 		"dog1": ["half_a", "stand", "fall"], "dog2": ["half_b", "stand", "fall"],
 	},
 	"beats": [
-		{
+		{   # the game puts its own words in this caption when the dogs did not kill him, and its own place under `fall`
 			"id": "tux-dies-at-the-corner", "who": "tux", "tux": "in", "rank": 1, "seconds": 4.0,
 			"shot": {"move": "travel", "a": AT_CORNER, "b": AT_CORNER},
 			"acts": [
@@ -59,8 +61,8 @@ const DATA := {
 				{"who": "roadleader", "do": "carry", "on": true},
 			],
 			"numbers": [{"on": "where_20", "value": 20, "at": -2.0}],
-			"cues": [{"at": 0.0, "music": "sea_only"}, {"at": 1.7, "cue": "kitten_meow"}],
-			"text": {"caption": "Last day of the month. The dogs killed Tux."},
+			"cues": DIES_CUES,
+			"text": {"caption": "Last day of the month. The dogs caught Tux."},
 		},
 		{
 			"id": "the-town-runs-backwards", "who": "tux", "tux": "in", "rank": 1, "seconds": 4.0, "back": true,
@@ -77,7 +79,7 @@ const DATA := {
 			"dials": {"sun": -360.0},
 			"numbers": [{"on": "where_20", "value": 20, "at": 0.4, "faded": true}],
 			"cues": [{"at": 0.0, "music": "backwards"}, {"at": 0.2, "cue": "claws_backwards"}],
-			"text": {"count": "Ten days left", "caption": "Time runs back one month."},
+			"text": {"count": "Ten days left", "caption": "The kitten cannot get out of town alone."},
 		},
 		{
 			"id": "the-kitten-shrinks", "who": "tux", "tux": "in", "rank": 1, "seconds": 4.0, "back": true,
@@ -92,7 +94,7 @@ const DATA := {
 		},
 		{
 			"id": "the-same-roof-a-month-earlier", "who": "tux", "tux": "in", "rank": 1, "seconds": 4.0, "back": true,
-			"shot": {"move": "travel", "a": HEAD, "b": ON_ROOF, "enter": "cut", "wait": 1.0}, "still": 3.6,
+			"shot": {"on": "tux", "with": ["kitten"], "size": 7.0, "stand": [0, 45], "room": "left", "move": "hold", "enter": "cut"}, "still": 3.6,      # the home roof from high up, not the back of a head
 			"acts": [
 				{"who": "tux", "do": "place", "to": "tux_roof", "toward": "tux_roof_face"},
 				{"who": "tux", "do": "still"},
