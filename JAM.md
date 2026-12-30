@@ -101,11 +101,14 @@ A wrong fight that looks right costs more jam time than slow typing. So the stro
 | Narrow and mechanical work: data tables from the notes, menu screens from the interface note, sound recipes, tests for code that exists, syncing notes to code | Sub-agents on the fast model (Sonnet), several at once | Fully specified by a file that already exists, quick, and cheap to redo. |
 | Level tuning, data entry, sound tuning by ear, hints, playing | Machine B with its local model | Small files, a check that says pass or fail, and a person's ear and hands. |
 
+This split is a judgement, and nobody has measured it on this game. In the first hour, give one small task with a check (for example the fight's hit rules as plain code with tests) to one sub-agent on each of the two smaller models, compare what comes back, and move the line between them by what you see.
+
 Rules for sub-agents:
 
 - At most three code-writing sub-agents at once, each in its own folder. Two agents in one folder cost more than they save.
 - Every brief names the files the agent owns, the files it must not touch, and the command that proves it is done.
 - A sub-agent's report is a claim. The main session runs the check and plays the result before it merges.
+- A sub-agent that works for a long time does not read new messages until it stops. Tell it in the brief to stop and report at named points, and keep each job under about half an hour.
 
 ## Prompts
 
