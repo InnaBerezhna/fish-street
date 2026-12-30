@@ -1,6 +1,8 @@
 extends CharacterBody3D
-## Tux's body: movement from features/movement/design.md. Every number is in levels/metrics.gd.
+## A cat's body: movement from features/movement/design.md. Every number is in levels/metrics.gd.
 ## The kit's animal is a child and only watches. The game fills `dogs` and listens to `landed_on`.
+## Tux by default. Set `kind` before it enters the tree for another cat: "tom" does not jump or catch a
+## ledge and steps up 1 tile; a cat that follows is moved through `drive`, the same way a test moves one.
 
 const M := preload("res://levels/metrics.gd")
 const Animal := preload("res://look/animals/animal.gd")
@@ -15,6 +17,9 @@ signal touched(fallen: float)     # feet on the ground again, and how far the fa
 signal jumped                     # a jump took off: the fight spends it
 signal sea
 
+var kind := "tux"                 # the kit's name for the animal
+var jump_h := M.JUMP_H            # how high a held jump rises
+var catches := true               # the claw catch on a ledge
 var town                          # levels/town.gd, for cloth
 var look: Node3D                  # the kit's animal
 var dogs: Array = []              # the dogs a fall can land on: the game takes a flat dog out
@@ -55,7 +60,10 @@ func _ready() -> void:
 	col.shape = shape
 	col.position.y = 0.35
 	add_child(col)
-	look = Animal.make("tux")
+	if kind == "tom":                         # cats note: he never climbs, and steps up 1 tile and no higher
+		jump_h = 1.1
+		catches = false
+	look = Animal.make(kind)
 	add_child(look)
 	look.feel.ray = Probe.physics(self, 1)
 	Ghost.on(look)
@@ -119,7 +127,7 @@ func step(dt: float, want: Vector2, pressed: bool, held: bool, sneak_held: bool)
 	var vy := velocity.y
 	if _buffer > 0.0 and _coyote > 0.0 and _windup <= 0.0 and can_jump:
 		var bounce := not carry and _since_land <= 0.05 and _fall_v >= 6.0 and _on_cloth()
-		_rise = M.JUMP_CARRY if carry else (M.BOUNCE + leap if bounce else M.JUMP_H)
+		_rise = minf(M.JUMP_CARRY, jump_h) if carry else (M.BOUNCE + leap if bounce and kind == "tux" else jump_h)
 		_coyote = 0.0
 		_buffer = 0.0
 		_windup = WINDUP
@@ -141,7 +149,7 @@ func step(dt: float, want: Vector2, pressed: bool, held: bool, sneak_held: bool)
 		_jumping = false
 	else:
 		vy -= M.G * (M.FALL if vy < 0.0 else 1.0) * dt
-		if vy < 0.0 and push > 0.3 and not carry:
+		if vy < 0.0 and push > 0.3 and not carry and catches:
 			vy = _claw(want / push, vy)
 	var flat := _run
 	if not floored and vy < 0.0 and not carry:

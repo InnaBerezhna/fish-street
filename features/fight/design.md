@@ -148,7 +148,7 @@ Settle these by play at the fight gate, in the first hours of the jam. Each has 
 - [ASSUMPTION] A dog that is still showing its "!" has not noticed the cat, so a Pounce that lands inside those 0.45 seconds is still an ambush. Without this a falling cat is smelled in the last tenth of a second of every fall, and no ambush can happen.
 - [ASSUMPTION] In a fight every landing on a dog is the Pounce and costs the jump, also a drop off a ledge with no jump pressed and the landing after a bounce. With no jump left, a landing does nothing.
 - [ASSUMPTION] The turn does not end by itself when the jump and the paw move are spent, because the range is still the cat's to use. The player ends it.
-- Built so far in `game/fight/flow.gd` and `game/rules/rules.gd`: rules 1 to 9, 11 to 19, 23 and 25 for Tux alone. Not built yet: Bat (it waits for the loose things), Tag and the second cat, bait, catnip, the kitten's finish, and what a loud fight costs the day.
+- Built so far in `game/fight/flow.gd` and `game/rules/rules.gd`: rules 1 to 9, 11 to 19, 23 and 25 for Tux alone. Bat is in, with the loose things of `game/things/`. Not built yet: Tag and the second cat, bait, catnip, the kitten's finish, and what a loud fight costs the day.
 
 ### Found by a test build and its challenger
 

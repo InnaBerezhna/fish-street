@@ -13,11 +13,14 @@ const Collide := preload("res://levels/collide/collide.gd")
 const THROWN := {"terrier": 6.0, "hound": 9.0, "leader": 11.0}     # movement rule 15
 const THROWN_TIMED := 2.0
 const CLAW_PUSH := 1.5
+const PUSH := 2                  # Tux's Push at the start (cats note)
+const TIMED_PRESS := 0.12        # fight rule 12
 const UP_AGAIN := 3.0            # a dog left on its back when a fight ends gets up after this long
 const STARTS := {"ambush": "Ambush", "faceoff": "Face-off", "caught": "Caught"}
 
 signal ended(how: String)        # "won" | "lost" | "left"
 signal hearts_changed
+signal dog_flat(dog: Node3D)     # a dog went flat, in the street or in a fight
 
 var game: Node3D                 # the main scene: cam, cat, pack, town, street, labels
 var hud: Ui.Hud
@@ -36,6 +39,9 @@ var _kept_round := 0             # hole 2: a fight left and begun again keeps it
 var _stats := {"turns": 0, "biggest": 0, "chain": 0, "run": 0, "lost": 0}
 var _chips := {}                 # what each chip last showed, so it is redrawn only on a change
 var _aimed: Node3D
+var _bat_spent := false          # the thing in the air was batted in a fight and has cost the paw move
+var _bat_press := -1000          # when Bat was last pressed with a thing in the air, for the timed press
+var _flying := 0                 # batted things still on their way
 
 
 func _ready() -> void:
@@ -162,8 +168,53 @@ func paw(move: String) -> void:
 			body.look.feel.heading = atan2(-(cat.position.z - body.position.z), cat.position.x - body.position.x)
 			_show(body, hit, "yowl")
 		_after()
-	elif fight != null:
-		hud.chips.refuse(move)                   # Bat waits for the loose things
+	elif move == "bat":
+		if _flying > 0:
+			_bat_press = Time.get_ticks_msec()   # rule 12: pressed again as the thing strikes
+			return
+		var thing: Node3D = game.things.near(cat.position, PUSH)
+		if thing == null or (fight != null and not fight.spend(tux, "paw")):
+			if fight != null:
+				hud.chips.refuse("bat")
+			return
+		_bat_spent = fight != null
+		_flying += 1
+		cat.look.feel.act("bat")
+		Sound.play("bat", cat.position)
+		game.things.bat(thing, _bat_dir(thing), cat.dogs)
+
+
+## A thing is batted away from the cat.
+func _bat_dir(thing: Node3D) -> Vector3:
+	return Rules._flat_dir(game.cat.position, thing.position)
+
+
+## A batted thing struck a dog (the things' signal). It never makes an ambush (rule 3).
+func struck(_thing: Node3D, dog: Node3D, amount: int, _fell: bool) -> void:
+	_flying = maxi(0, _flying - 1)
+	if busy or not facts.has(dog):
+		return
+	_sync()
+	var d := know(dog)
+	var opts := {"timed": Time.get_ticks_msec() - _bat_press <= int(TIMED_PRESS * 1000.0)}
+	if fight == null:
+		if Rules.preview(d, "bat", amount, opts).result == "flat":
+			_show(dog, Rules.apply(d, "bat", amount, opts), "bat")
+			return
+		_open(dog, "faceoff")
+	if not _bat_spent:
+		fight.spend(tux, "paw")
+	_bat_spent = false
+	_show(dog, fight.strike(tux, d, "bat", amount, opts), "bat")
+	_after()
+
+
+## A batted thing came to rest and hit nobody: a crash the dogs come to.
+func crashed(where: Vector3) -> void:
+	_flying = maxi(0, _flying - 1)
+	_bat_spent = false
+	Sound.play("thing_lands_crate", where)
+	game.pack.noise(where, M.HEAR_CRASH)
 
 
 ## A dog bit Tux in the street (the pack's signal). It starts a fight as Caught.
@@ -207,8 +258,12 @@ func _show(dog: Node3D, out: Dictionary, move: String, timed := false) -> void:
 	_pose(d)
 	if move == "pounce" and out.result in ["flat", "back"]:
 		game.cat.throw(THROWN.get(d.kind, M.THROWN) + (THROWN_TIMED if timed else 0.0), dog)
+	if out.result in ["flat", "back"]:
+		Sound.play("dog_flat" if out.result == "flat" else "dog_on_back", dog.position)
 	if fight != null and out.again:
 		hud.banner.set_banner("Again", "", "", 0.6)
+		Sound.play("again", null, mini(_stats.run - 1, 2))
+		Music.again(_stats.run)
 	_stop(0.06 if out.result == "hit" else 0.12)
 
 
@@ -218,6 +273,8 @@ func _pose(d: Dictionary) -> void:
 	if _marks.has(dog):
 		_marks[dog].visible = d.state == "up"         # a dog that is down does not do its shown move
 	if d.state == "flat":
+		if dog.down != "flat":
+			dog_flat.emit(dog)
 		dog.set_down("flat")
 		dog.collision_layer = 0
 		game.cat.dogs.erase(dog)
@@ -357,7 +414,9 @@ func _process(_dt: float) -> void:
 	for move: String in ["claw", "bat", "yowl"]:
 		if Input.is_action_just_pressed(move):
 			paw(move)
+	hud.chips.visible = fight != null and not busy          # the dogs' side offers the cat nothing
 	if fight == null or busy:
+		_pounce.visible = false
 		return
 	_sync()
 	var cat: CharacterBody3D = game.cat
@@ -373,7 +432,12 @@ func _process(_dt: float) -> void:
 	_chip("claw", Rules.preview(claw, "claw", Rules.move_amount(tux, "claw"), {"tag": tux.tag}).words if not claw.is_empty() else "", paw_ok and not claw.is_empty(), not up and not claw.is_empty())
 	var in_yowl: bool = not aim.is_empty() and Rules.flat_dist(cat.position, aim.pos) <= M.YOWL_R
 	_chip("yowl", Rules.preview(aim, "yowl", Rules.move_amount(tux, "yowl")).words if in_yowl else "", paw_ok and in_yowl, false)
-	_chip("bat", "", false, false)
+	var thing: Node3D = game.things.near(cat.position, PUSH) if _flying == 0 else null
+	var words := ""
+	if thing != null:
+		var pre: Dictionary = game.things.preview(thing, _bat_dir(thing), cat.dogs)
+		words = Rules.preview(facts[pre.dog], "bat", pre.amount).words if pre.dog != null and facts.has(pre.dog) else "no dog that way"
+	_chip("bat", words, paw_ok and thing != null, false)
 	var aim_body: Node3D = aim.get("body")
 	if aim_body != _aimed:
 		if is_instance_valid(_aimed) and tags.has(_aimed):
@@ -453,6 +517,7 @@ func _dogs_side(events: Array) -> void:
 	hud.banner.clear()
 	_ring.visible = false
 	hud.turn.set_turn("Dogs", false, fight.round)
+	Music.chain_ended()
 	var was: int = tux.hearts
 	events.append_array(fight.dogs_side(_geo()))
 	for e: Dictionary in events:

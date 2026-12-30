@@ -1,4 +1,5 @@
 extends SceneTree
+const Collide := preload("res://levels/collide/collide.gd")
 ## The game's own test of a hit and a fight, played in the real main scene with no window.
 ##   godot --headless --fixed-fps 60 --path . --script res://game/fight/selftest.gd
 
@@ -84,6 +85,39 @@ func _run() -> void:
 	for d: Node3D in pair:
 		_ok(flow.facts[d].n == 3 and flow.facts[d].state == "back", "a Yowl takes 1 from a terrier and puts it on its back: %d %s" % [flow.facts[d].n, flow.facts[d].state])
 	_ok(flow.fight != null and flow.fight.pile_offered(), "with both dogs down the pile-on is offered")
+
+	# Bat: a loose thing slides along the ground into a hound, whose weak point it is
+	main.morning()
+	await _wait(0.3)
+	var big: Node3D = main.pack.dogs.filter(func(d: Node3D) -> bool: return d.kind == "hound")[0]
+	big.frozen = true
+	var batted := false
+	for thing: Node3D in main.things.list:
+		for dir: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
+			var spot: Vector3 = thing.position + dir * 2.0
+			var y: float = Collide.height_at(main.town, spot.x, spot.z, thing.position.y + 0.5)
+			var back: Vector3 = thing.position - dir * 0.8
+			var by: float = Collide.height_at(main.town, back.x, back.z, thing.position.y + 0.5)
+			if is_nan(y) or absf(y - thing.position.y) > 0.4 or is_nan(by) or absf(by - thing.position.y) > 0.4 or thing.weight > 2:
+				continue
+			big.position = Vector3(spot.x, y, spot.z)
+			big.home_y = y
+			if main.things.preview(thing, dir, [big]).dog != big:
+				continue
+			cat.put(thing.position - dir * 0.8)
+			await _wait(0.3)
+			_ok(main.things.near(cat.position) == thing, "the thing beside Tux is the one Bat takes")
+			flow.paw("bat")
+			await _wait(1.5)
+			batted = true
+			break
+		if batted:
+			break
+	_ok(batted, "a loose thing of day 1 has a dog's place two tiles along the ground")
+	if batted:
+		_ok(flow.fight != null and flow.fight.start == "faceoff", "a batted thing opens a face-off")
+		_ok(flow.facts[big].n < 8 and flow.facts[big].state == "back", "Bat is the hound's weak point: %d %s" % [flow.facts[big].n, flow.facts[big].state])
+		_ok(flow.learned.get("hound", {}).get("bat", "") == "weak", "and the hound's tag has learned it")
 
 	print("RESULT failed=%d" % failed)
 	main.free()

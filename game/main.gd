@@ -14,6 +14,7 @@ const Keys := preload("res://game/input.gd")
 const Cat := preload("res://game/cat/cat.gd")
 const Pack := preload("res://game/dogs/pack.gd")
 const Flow := preload("res://game/fight/flow.gd")
+const Things := preload("res://game/things/things.gd")
 
 const HEARTS := 3
 const LEAD := 0.25                # the camera looks this many seconds ahead of the cat
@@ -26,6 +27,8 @@ var cam: Camera3D
 var cat: CharacterBody3D
 var pack: Node3D                  # the dogs in the street
 var flow: Node                    # hits and fights
+var things: Node3D                # the loose things a cat can bat
+var dressed: Dictionary           # what the dresser made: the town's drawn pieces
 var street: Control               # the street display
 var labels: CanvasLayer           # numbers over dogs, and the fight display
 var eye := Vector3.ZERO           # where the camera looks, trailing the cat
@@ -50,7 +53,12 @@ func day(index: int) -> void:
 	town = TownScript.new()
 	town.load_places()
 	Deal.apply(town, stage)
-	add_child(Dress.dress(town, seed_value).node)
+	dressed = Dress.dress(town, seed_value)
+	add_child(dressed.node)
+	for piece: Node in dressed.loose:              # game/things/ stands its own in their place
+		piece.queue_free()
+	things = Things.new()
+	add_child(things)
 	Collide.build(town, self)
 	var sun: DirectionalLight3D = Look.light(self, "noon").sun
 	Look.set_grade("noon", sun)
@@ -62,7 +70,9 @@ func day(index: int) -> void:
 	cat.sea.connect(morning)
 	cat.touched.connect(func(fallen: float) -> void:
 		if fallen > 0.5:
-			Fx.land(self, cat.position, fallen))
+			Fx.land(self, cat.position, fallen)
+			Sound.play("land", cat.position, fallen))
+	cat.jumped.connect(func() -> void: Sound.play("jump", cat.position))
 	labels = CanvasLayer.new()
 	add_child(labels)
 	var layer := CanvasLayer.new()
@@ -77,6 +87,9 @@ func day(index: int) -> void:
 	flow.game = self
 	add_child(flow)
 	pack.bit.connect(flow.bitten)
+	pack.noticed.connect(func(dog: Node3D) -> void: Sound.play("dog_notices", dog.position))
+	things.struck.connect(flow.struck)
+	things.crashed.connect(flow.crashed)
 	flow.hearts_changed.connect(_hearts)
 	flow.ended.connect(func(how: String) -> void:
 		if how == "lost":
@@ -91,7 +104,9 @@ func morning() -> void:
 	eye = cat.position
 	Engine.time_scale = 1.0
 	pack.start(town, stage)
+	things.start(town, stage)
 	cat.dogs = pack.dogs.duplicate()
+	Music.morning()
 	flow.morning()
 	_hearts()
 	street.light.set_light(3)
