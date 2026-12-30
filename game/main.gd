@@ -111,7 +111,8 @@ func _ready() -> void:
 	lessons.finished.connect(func(kind: String) -> void: track.finished(kind))
 	lessons.done.connect(func(dog: Node3D) -> void:    # the kitten pounced: the dog is flat, and drops its fish
 		flow.facts[dog].merge({"state": "flat", "n": 0}, true)
-		flow._pose(flow.facts[dog]))
+		flow._pose(flow.facts[dog])
+		Sound.play("dog_flat", dog.position))
 	feel = Feel.new()
 	add_child(feel)
 	veil = Veil.new()
@@ -202,6 +203,13 @@ func day(stage_index: int) -> void:
 			feel.land(cat.position, fallen)
 			Sound.play("land", cat.position, fallen))
 	cat.jumped.connect(func() -> void: Sound.play("jump", cat.position))
+	cat.look.feel.stepped.connect(func() -> void:
+		var x := floori(cat.position.x)
+		var z := floori(cat.position.z)
+		if not town.inside(x, z):                      # the road out goes on past the town's data
+			return
+		var up: bool = cat.position.y > town.ground[town.idx(x, z)] + 0.5
+		Sound.play("step_cloth" if cat._on_cloth() else ("step_tile" if up else "step_stone"), cat.position))
 	labels = CanvasLayer.new()
 	add_child(labels)
 	var layer := CanvasLayer.new()
@@ -347,6 +355,8 @@ func morning() -> void:
 		street.light.modulate.a = 0.0               # the display shows its plates again by itself; the last day has no light to spend
 	cat.dogs = pack.dogs.duplicate()
 	Music.morning()
+	if last():
+		Music.set_state("last_day", true)
 	flow.morning()
 	flow.tux.hearts = bonds.hearts() - memory.grey(bonds.hearts())         # fear: a death that bought nothing greys a heart for this morning
 	_numbers()
@@ -475,6 +485,7 @@ func _out(way: String) -> void:
 	if with_title or films:
 		await Dusk.last(self, ["tux"] + bonds.follows_out(way), bonds.stays_behind(way), way)       # the-end rule 15: who is on the road out and who is not
 	get_tree().paused = true
+	Music.set_state("last_day", true)
 	screens.end(", ".join(PackedStringArray(who)) + ": out by the " + way, memory.receipts, memory.mornings, fish, track.played(), str(seed_value), false, stayed)
 
 

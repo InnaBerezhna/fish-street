@@ -606,6 +606,7 @@ func _pile() -> void:
 	_sync()
 	hud.banner.clear()
 	hud.banner.set_banner("Pile-on", "", "", 0.8)
+	Sound.play("pile_on")
 	hud.cut_in("tux")
 	for e: Dictionary in fight.pile_on():
 		if e.word == "pile-on":
@@ -778,7 +779,7 @@ func _close(how := "") -> void:
 	hud.set_tag("")
 	game.street.set_fight(false)
 	hud.banner.clear()
-	Music.set_state("morning")
+	Music.set_state("last_day" if game.last() else ("dusk_light" if game.today.light == 0 else "morning"))
 	if how == "won":
 		hud.card.set_result(_stats.turns, _stats.biggest, _stats.chain, _stats.lost)
 		get_tree().create_timer(2.6).timeout.connect(func() -> void:

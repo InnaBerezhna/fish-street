@@ -143,6 +143,8 @@ func step(dt: float, want: Vector2, pressed: bool, held: bool, sneak_held: bool)
 			_air_presses = 0
 			_thrown_by = null
 			jumped.emit()
+			if _rise > jump_h:
+				get_node("/root/Sound").play("cloth_bounce", position)
 	if _jumping and not held and vy > 0.0:
 		vy *= M.CUT
 		_jumping = false
@@ -218,6 +220,7 @@ func _claw(dir: Vector2, vy: float) -> float:
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	if hit.is_empty() or hit.normal.y < 0.7 or not test_move(transform, Vector3(dir.x, 0, dir.y) * M.CLAW_IN):
 		return vy
+	get_node("/root/Sound").play("ledge_catch", position)
 	return sqrt(2.0 * M.G * (hit.position.y - position.y + 0.15))
 
 

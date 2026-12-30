@@ -183,6 +183,7 @@ func _physics_process(dt: float) -> void:
 			_lost = 0.0 if _notices() else _lost + dt
 			_plan -= dt
 			if _lost >= M.GIVE_UP_T:
+				get_node("/root/Sound").play("dog_gives_up", global_position)
 				go_home()
 			elif _can_bite():
 				_set_mind("crouch", "chase")

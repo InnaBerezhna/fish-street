@@ -76,6 +76,10 @@ static func last(game: Node3D, who_out: Array, who_stays: Array, way: String) ->
 		if shown != null:
 			shown.visible = false
 	Music.set_state("dusk_frame", true)
+	Sound.hold("sea", true)
+	var shush := Sound.hold.bind("sea", false)
+	if not game.tree_exiting.is_connected(shush):
+		game.tree_exiting.connect(shush)             # Sound outlives the scene
 	for body: CharacterBody3D in bodies.values():
 		body.process_mode = Node.PROCESS_MODE_INHERIT
 		body.set_physics_process(false)

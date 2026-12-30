@@ -30,6 +30,12 @@ func _init() -> void:
 		InputMap.action_add_event("ui_accept", a)
 
 
+func _enter_tree() -> void:
+	get_viewport().gui_focus_changed.connect(func(_c: Control) -> void:
+		if up():
+			get_node("/root/Sound").play("ui_move"))
+
+
 # B and Start leave the pause card. They stay out of ui_cancel, which the game reads for other things.
 func _unhandled_input(e: InputEvent) -> void:
 	# B closes on its release: on its press the game would read the same B as a Yowl in the frame the pause ends.
@@ -130,5 +136,6 @@ func _show(card: Control) -> void:
 
 
 func _chose(what: Signal) -> void:
+	get_node("/root/Sound").play("ui_press")
 	close()
 	what.emit()

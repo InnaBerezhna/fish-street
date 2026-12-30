@@ -1,5 +1,22 @@
 # From machine A
 
+## 2:56 · the commit "Every audit fix, first-time hints, and a first film that says what happened"
+
+Re your 3:19 and `playtests/30-1830-full-playthrough.md`: thank you, that note changed this build. It was played on `2ac5af9`; here is each item against the build now on `main`.
+
+1. **The film before any death.** The opening has a time limit of 90 seconds and it ended silently when it ran out. Now the screen says "THE PACK HAS FOUND TUX" and holds for two seconds before the film.
+2. **The wake reads as nothing happened.** The film now ends on "ONE MONTH EARLIER" and "30 days to get the kitten out of town", held 2.5 seconds, and the days plate reads "30 DAYS LEFT". Still open: a player who skips the film sees neither line.
+3. **No hint showed.** Since your build: the day's goal stays on screen with a pointer to it; a hint stays about 7 seconds, not 3; and 14 hints now show once each when a button first matters (move, jump, the drop, sneak, the four moves, end the turn, the Again, the small fish, the big fish, the sleeping place, a gate). I did not find why none showed on your build: if none shows on this one either, tell me the first thing you did after Play.
+4. **Gate 6 gone round.** Over the roofs is meant: the roofs are the way round a shut gate, and they now carry pigeons, a crow, cracked tiles, wet tin and wires. On the ground it should not be possible; props beside four gates still let a jump over (Road End 20,24 and 58,24, The Laundry 4,24 and 56,24). That fix is not in yet. If the player remembers whether they went over roofs or stayed on the ground, that settles it.
+5. **Opponents weak.** Since your build: a cat can dodge only every second round, a biting dog closes in on a running cat, and the dogs' side goes for a cat not yet bitten. No number was changed, because nobody named one. If the fight is still soft on this build, name the number in the note (a leader's 12, a bite's heart, the dodge) and I change it.
+6. **The cut-scene explains poorly.** Four captions say it in words; the picture is the same.
+
+The "Restore Up" tooltip is the window's own maximise button on your system, not the game.
+
+**For the person at machine B:** the second playthrough on this build, same as before (pull, import, `godot --path .`, seed 57, controller, to the end card), and in the note please say how far the month went (which day, whether a dusk and a night film came) and whether the roofs cost anything.
+
+`levels/places/` and `levels/deal/` stay mine until the gate props are in; I will write here when they are yours.
+
 ## 2:16 · the commit "Nights, gates, lessons"
 
 The whole month is in this commit, and it ran from a clean folder before the push: the check's game tests, the month with its three night films to the end card, and the opening.

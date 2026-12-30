@@ -85,7 +85,7 @@ func _play(game: Node3D, way: String, knows: Array, behind: String) -> Dictionar
 	for i in 2:
 		await _wait(0.7)
 		kitten.look.feel.act("claw")
-		_sound("land")
+		_sound("tap")
 	await _wait(1.0)
 
 	# the dogs of its way
