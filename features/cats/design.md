@@ -108,6 +108,13 @@ The table above owns the cats' numbers. Shared values:
 - Can the player run as another cat in the street? It would make every cat a platforming toy as well. It is not in the first build.
 - Is "Tux" the cat's name in the game, or only in these notes?
 
+### Found while building, in the jam
+
+- Built in `game/cats/cats.gd`: the kitten on Tux's trail, the big tomcat on his wall and behind Tux once he has eaten, the old cat's three stops. The big tomcat's turn in a fight is in `game/fight/flow.gd`.
+- [ASSUMPTION] A small fish put down within 2 tiles of the big tomcat feeds him. The game does not check that it lies in front of him.
+- [ASSUMPTION] The old cat's three stops are the last points of the town's three `old` rows.
+- [ASSUMPTION] The kitten that cannot follow goes round along the ground once Tux has stood still for 4 seconds on the far side.
+
 ## History
 
 - 2026-12-30: designed, with the five cats of the original story. The big tomcat has the heavy toy and the grey cat the high one.

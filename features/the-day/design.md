@@ -102,6 +102,13 @@ The trip for the fish was played in a grey-box street. The three steps of light 
 - Is three steps the right number? Three finds, three cats and three stops all compete for them on the first day.
 - Is bait too strong? Every dog that finds a dropped fish eats for 4 seconds.
 
+### Found while building, in the jam
+
+- Built in `game/day/day.gd` and joined in `game/main.gd`: rules 3 to 13 for day 1. Not built yet: the dusk frame after the fish is home (the end card comes at once), the roof hazards, catnip.
+- [ASSUMPTION] A find and a sleeping place each want one second of standing still, so that running past never spends a step.
+- [ASSUMPTION] The bait button also lays the big fish down. No note names a button for it.
+- [ASSUMPTION] A find is lost with the death that follows it: the morning starts again and the find lies where it lay.
+
 ## History
 
 - 2026-12-30: designed from the grey-box street, then rewritten around the original design's three steps of light, the old cat's round and the way home to one cat's place.

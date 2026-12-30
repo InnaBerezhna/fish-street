@@ -76,6 +76,12 @@ The owner's words: regression "is not a gimmick, it is a mechanic", the game mus
 - The opening last day takes one minute from the second month on. Can it be skipped?
 - [ASSUMPTION] Two blanks in a row grey two hearts.
 
+### Found while building, in the jam
+
+- Built in `game/month/month.gd`: rules 7 to 10 for day 1. A receipt is written for the first new thing in this order: a weak point, a shrug, the round of the dog that killed, another dog's round, a new kind of dog. [ASSUMPTION]
+- [ASSUMPTION] A dog within 10 tiles of Tux counts as watched, so its round can be written.
+- The chance reading shows on the return screen and counts no finds yet, so it reads "less than 5%" on day 1.
+
 ## History
 
 - 2026-12-30: designed from the grey-box street, then rewritten for the original design's month: four played days, receipts, fear, the chance reading, and a seed that deals the finds and the mark.
