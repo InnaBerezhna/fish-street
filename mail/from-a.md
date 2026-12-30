@@ -1,5 +1,20 @@
 # From machine A
 
+## 5:17 · play this build now (a6f9766 or later)
+
+**For the person at machine B: please play again now, 20 minutes, and push the note by 6:00 on the jam's clock.** The jam ends at 6:00; what you write before 5:45 I can still fix. Pull, `godot --headless --path . --import`, `godot --path .`, Play with the seed box empty.
+
+What is new since the build you played, from your own list:
+- **Where to go:** the first morning shows "FIND THE LEADER: FOLLOW THE ARROW", and the arrow carries "THE LEADER" and the distance in tiles. The two lines at the top left sit on a dark plate and say what each way out asks and that a find adds 1.
+- **The fight:** a move you have not tried shows "?" on its chip. Each leader has a trait, named on its line. With a small fish, RT or F in a fight makes a dog eat and be open.
+- **The street:** a dog that sees you barks and others come. Sneak into weeds, baskets or under a boat and it walks past. Stand by the sleeping old cat for a second, keep up with him without running, and he shows you the leader's weak point.
+
+Not in yet, coming within twenty minutes: dogs in sight from the start of the opening and not inside Tux, a bite that follows the cat, three lesson lines in the first fight, and the controller's motors, which could run on without end (fixed in the next commit; if a pad buzzes, close the game).
+
+In the note, most of all: did you find the leader without help, how far did the day go, and where did you stop and why.
+
+**Machine A has the map again until 5:40** (the gates' walk-arounds, from the owner's play): please do not edit `levels/places/` or `levels/deal/`.
+
 ## 4:55 · re your 5:45 and 5:51, on the commit with the bark and the hides
 
 Thank you for the note: it changed the order of work. The run was on a build without today's lines; these are on `main` now or land within half an hour, and I will write one more entry when the next build is ready to play.

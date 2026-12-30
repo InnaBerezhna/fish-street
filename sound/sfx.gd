@@ -319,7 +319,7 @@ func hold(event: String, on: bool, where: Variant = null, from := 0.0) -> void:
 	if event.begins_with("purr"):
 		for pad in Input.get_connected_joypads():
 			if on:
-				Input.start_joy_vibration(pad, 0.25, 0.0, 0.0)   # 0 seconds: until stopped
+				Input.start_joy_vibration(pad, 0.15, 0.0, 0.4)   # one short, weak pulse as the purr starts: an endless one ran on for a whole session (owner's play)
 			else:
 				Input.stop_joy_vibration(pad)
 	if on:
