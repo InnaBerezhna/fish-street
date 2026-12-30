@@ -1,5 +1,5 @@
 extends SceneTree
-## Checks the kitten, the big tomcat and the old cat in the real town. Exits 1 on failure; scan the log for script errors as well.
+## Checks the kitten, the big tomcat, the old cat and the grey cat in the real town, on all three days. Exits 1 on failure; scan the log for script errors as well.
 ##   godot --headless --fixed-fps 60 --path . --script res://game/cats/selftest.gd
 
 const Cats := preload("res://game/cats/cats.gd")
@@ -9,6 +9,7 @@ const Deal := preload("res://levels/deal.gd")
 const TownScript := preload("res://levels/town.gd")
 
 var town: TownScript
+var stages: Array
 var stage: Dictionary
 var world: Node3D
 var tux: CharacterBody3D
@@ -23,7 +24,34 @@ func _initialize() -> void:
 	Engine.physics_ticks_per_second = 120                      # as in the game
 	town = TownScript.new()
 	town.load_places()
-	stage = Deal.month(1234, town).stages[1]
+	stages = Deal.month(1234, town).stages
+	build(1)
+	await morning()
+	await places()
+	await kitten()
+	await tomcat()
+	await freeze()
+	await old_cat()
+	await again()
+	await day_two()
+	await day_three()
+	await last_day()
+	print("RESULT failed=%d" % failed)
+	world.free()
+	preload("res://look/fx/fx.gd").clear()
+	preload("res://look/look.gd").clear()
+	root.get_node("Music").death()                             # quitting while the music plays makes Godot report its files as left over
+	await process_frame
+	OS.delay_msec(300)
+	await process_frame
+	quit(1 if failed > 0 else 0)
+
+
+## The town as one stage holds it, with Tux and the cats in it.
+func build(index: int) -> void:
+	if world != null:
+		world.free()
+	stage = stages[index]
 	town = TownScript.new()
 	town.load_places()
 	Deal.apply(town, stage)
@@ -40,22 +68,6 @@ func _initialize() -> void:
 	cats.act_done.connect(func(who: String) -> void: heard.append(who))
 	cats.stop_walked.connect(func(k: int) -> void: heard.append("walked %d" % k))
 	cats.stop_lost.connect(func(k: int) -> void: heard.append("lost %d" % k))
-	await morning()
-	await places()
-	await kitten()
-	await tomcat()
-	await freeze()
-	await old_cat()
-	await again()
-	print("RESULT failed=%d" % failed)
-	world.free()
-	preload("res://look/fx/fx.gd").clear()
-	preload("res://look/look.gd").clear()
-	root.get_node("Music").death()                             # quitting while the music plays makes Godot report its files as left over
-	await process_frame
-	OS.delay_msec(300)
-	await process_frame
-	quit(1 if failed > 0 else 0)
 
 
 func ok(good: bool, what: String) -> void:
@@ -77,10 +89,11 @@ func until(what: Callable, most: float) -> float:
 	return -1.0
 
 
-func morning() -> void:
+func morning(walking := []) -> void:
 	tux.drive = {"move": Vector2.ZERO}
 	tux.put(spot("home"))
-	cats.start(town, stage, tux)
+	cats.start(town, stage, tux, walking)
+	cats._wait_for_graphs()                                    # headless ticks run ahead of the thread
 	heard.clear()
 	cries = 0
 	await secs(1.0)
@@ -137,6 +150,8 @@ func places() -> void:
 	ok(cats.old.position.distance_to(spot("sleep", "old")) < 0.2 and grounded(cats.old), "the old cat is in his hollow")
 	ok(cats.old.look.feel.state == "asleep", "and lies down")
 	ok(cats.with_tux.is_empty(), "nobody walks with Tux yet")
+	ok(cats.kitten.kind == "kitten", "the kitten is small")
+	ok(at_seat(), "the grey cat sits where the deal put her: %s" % cats.grey.position)
 
 
 func kitten() -> void:
@@ -257,6 +272,14 @@ func old_cat() -> void:
 	await until(func() -> bool: return cats._stop == 2, 60.0)
 	ok(heard == ["walked 0", "lost 1"] and cats.old.position.distance_to(stops[1]) < 0.6, "and he goes on alone")
 
+	await morning()
+	cats.light_spent(1)
+	await secs(8.0)
+	ok(cats._walking and heard.is_empty(), "he set off alone")
+	await beside()
+	await keep_up(func() -> bool: return cats._stop == 1)
+	ok(heard == ["walked 0"], "Tux joins him halfway and stays: the stop is walked: %s" % [heard])
+
 
 func beside() -> void:
 	tux.put(cats.old.position)
@@ -285,3 +308,150 @@ func again() -> void:
 	ok(flat(cats.kitten.position, tux.position) <= 1.5, "and the kitten is beside Tux")
 	await secs(1.0)
 	ok(cats.old.position.distance_to(spot("sleep", "old")) < 0.2 and heard.is_empty(), "and nothing of the day before goes on")
+
+
+# --- the grey cat, and the days after the first ---
+
+func at_seat() -> bool:
+	var g: CharacterBody3D = cats.grey
+	return g.visible and g.position.distance_to(Vector3(stage.grey_seat.x + 0.5, stage.grey_seat.y, stage.grey_seat.z + 0.5)) < 0.01 and grounded(g) and g.look.feel.state == "sit"
+
+
+func on_perch(body: CharacterBody3D) -> bool:                 # solid ground under her feet, two tiles or more over the street
+	var i := town.idx(floori(body.position.x), floori(body.position.z))
+	return grounded(body) and body.position.y >= town.ground[i] + 1.9
+
+
+func among_dogs(body: CharacterBody3D) -> bool:              # her feet on dog ground: a jump may pass over it
+	if cats._leg_air and cats._leg_k < cats._leg.size():
+		return false
+	var i := town.idx(floori(body.position.x), floori(body.position.z))
+	return town.is_dog_ground(i) and body.position.y < town.ground[i] + 0.9
+
+
+func away(body: CharacterBody3D) -> bool:
+	return not body.visible and body.position.y < -50.0 and body.collision_layer == 0
+
+
+## Tux beside her seat, looking to one side: 1 is toward her, -1 is away from her.
+func near_her(side: float) -> void:
+	tux.drive = {"move": Vector2.ZERO}
+	tux.put(cats.grey.position + Vector3.RIGHT * 1.6)
+	await secs(0.2)
+	tux.drive = {"move": Vector2.LEFT * side}
+	await secs(0.05)
+	tux.drive = {"move": Vector2.ZERO}
+
+
+func day_two() -> void:
+	build(2)
+	await morning()
+	ok(cats.kitten.kind == "kitten_half" and cats.kitten.position.distance_to(tux.position) <= 1.5, "day 2: the kitten is half grown, beside Tux")
+	ok(cats.tom.position.distance_to(spot("cat", "tomcat")) < 0.2 and cats.tom.look.feel.state == "sit", "the big tomcat is on his wall")
+	ok(away(cats.old), "the old cat is gone")
+	ok(at_seat() and cats.with_tux.is_empty(), "the grey cat is on her seat: %s" % cats.grey.position)
+
+	await near_her(1.0)
+	await secs(5.0)
+	ok(heard.is_empty() and at_seat(), "she does not come to a cat that looks at her")
+	await near_her(-1.0)
+	await secs(2.0)
+	ok(heard.is_empty() and tux.look.feel.pose == "sit", "with his back to her Tux sits down by himself")
+	cats.frozen = true
+	await secs(0.1)
+	ok(tux.look.feel.pose != "sit", "a fight gets him to his feet")
+	cats.frozen = false
+	tux.drive = {"move": Vector2.RIGHT}
+	await secs(0.05)
+	tux.drive = {"move": Vector2.ZERO}
+	await secs(2.0)
+	ok(heard.is_empty(), "a step starts the wait again")
+	await secs(2.5)
+	ok(heard == ["grey"] and cats.with_tux == [cats.grey] and tux.look.feel.pose != "sit", "after three seconds she comes: %s" % [heard])
+	await secs(5.0)
+	ok(heard == ["grey"], "and that is told once")
+
+	# Tux walks from the wall's lane down to the quay
+	tux.put(top(133.5, 19.5))
+	await secs(4.0)
+	var low := 0
+	var way: Array = cats._path(false, tux.position, top(136.5, 27.5))
+	while cats._walk(tux, way, false):
+		await physics_frame
+		low += int(among_dogs(cats.grey))
+	for i in 480:
+		await physics_frame
+		low += int(among_dogs(cats.grey))
+	var d := flat(cats.grey.position, tux.position)
+	ok(low == 0 and on_perch(cats.grey) and d <= 8.0, "he crossed the lane, she kept to the high places: %.1f behind at %s, %d ticks low" % [d, cats.grey.position, low])
+
+	# a fight takes her body and gives it back
+	cats.frozen = true
+	await secs(1.0)
+	var was: Vector3 = cats.grey.position
+	cats.grey.drive = {"move": Vector2.LEFT}
+	await secs(0.2)
+	ok(flat(cats.grey.position, was) > 0.5 and cats.grey.jump_h == 4.0, "a fight may move her itself, and she jumps 4")
+	cats.grey.put(top(135.5, 27.5))                            # it left her on the quay
+	await secs(0.3)
+	cats.frozen = false
+	await secs(3.0)
+	ok(on_perch(cats.grey), "after it she goes back up: %s" % cats.grey.position)
+	cats.frozen = true                                         # the dusk frame
+	cats.grey.set_physics_process(false)
+	cats.grey.put(tux.position)
+	cats.grey.look.feel.state = "asleep"
+	was = cats.grey.position
+	await secs(1.0)
+	ok(cats.grey.position == was and cats.grey.look.feel.state == "asleep", "laid down at dusk she stays down")
+
+	cats.fed_tom()
+	cats.frozen = false
+	await secs(4.0)
+	ok(cats.with_tux == [cats.grey, cats.tom], "the tomcat joins her")
+	await morning()
+	cats.light_spent(3)
+	await near_her(-1.0)
+	await secs(5.0)
+	ok(heard.is_empty() and at_seat(), "after the third step of light her act is over")
+
+
+func day_three() -> void:
+	build(3)
+	tux.put(spot("home"))
+	cats.start(town, stage, tux, ["tom", "grey"])
+	cats._wait_for_graphs()
+	ok(cats.with_tux == [cats.tom, cats.grey], "day 3: the cats that had a night are with Tux in the first frame")
+	var close := true
+	for body: CharacterBody3D in [cats.kitten, cats.tom, cats.grey]:
+		close = close and body.position.distance_to(tux.position) <= 2.1
+	ok(close and flat(cats.tom.position, cats.grey.position) > 0.6, "and beside him")
+	ok(cats.kitten.kind == "kitten_grown" and away(cats.old), "the kitten is grown and the old cat gone")
+	heard.clear()
+	await secs(2.5)
+	cats.fed_tom()
+	var low := 0
+	tux.put(top(100.5, 15.5))
+	for i in 14 * 120:
+		await physics_frame
+		low += int(among_dogs(cats.grey))
+	ok(flat(cats.tom.position, tux.position) <= 8.0 and on_lane(cats.tom), "the tomcat follows on the ground: %s" % cats.tom.position)
+	ok(flat(cats.grey.position, tux.position) <= 8.0 and on_perch(cats.grey) and low == 0, "the grey cat follows along the high places: %s" % cats.grey.position)
+	ok(heard.is_empty(), "and no act of theirs is offered")
+	tux.put(top(60.5, 15.5))                                   # beyond the rock and the rib to the next valley
+	var t := await until(func() -> bool: return flat(cats.grey.position, tux.position) <= 8.0 and cats._leg_k == cats._leg.size(), 30.0)
+	await secs(2.0)
+	ok(t > 0.0 and on_perch(cats.grey), "she crosses to the next valley in %.0f s: %s" % [t, cats.grey.position])
+	await morning()
+	ok(at_seat(), "with no night she is on her seat: %s" % cats.grey.position)
+	cats.gone = ["grey"]
+	await morning(["grey"])
+	ok(away(cats.grey) and cats.with_tux.is_empty(), "a cat that is gone is not in the town")
+
+
+func last_day() -> void:
+	build(4)
+	await morning(["grey"])
+	ok(cats.with_tux == [cats.grey] and cats.grey.visible and cats.kitten.kind == "kitten_grown", "the last day: she walks with Tux when she was kept")
+	await morning()
+	ok(away(cats.grey) and away(cats.old), "and is not there when she was not")

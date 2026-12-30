@@ -1,5 +1,5 @@
 extends Node3D
-## The other cats in the street on day 1: the kitten, the big tomcat and the old cat. See README.md.
+## The other cats in the street: the kitten, the big tomcat, the old cat and the grey cat. See README.md.
 ## Rules: features/cats/design.md and features/the-day/design.md, 18 and 19.
 
 const Cat := preload("res://game/cat/cat.gd")
@@ -24,10 +24,21 @@ const BESIDE := 3.0               # day note, rule 19
 const PACE_SLACK := 0.5           # [ASSUMPTION] tiles a second over a sneak that do not count as a run yet
 const RUN_T := 0.2                # [ASSUMPTION] seconds on his feet at more than that before it is a run: a hop up a step is not one
 const REPLAN := 0.3
+const AGES: Array[String] = ["kitten", "kitten_half", "kitten_grown"]     # one for each played day
+const GREY_JUMP := 4              # cats note: her jump rises 4 tiles
+const GREY_CARRY := 8.0           # and carries 8
+const GREY_SPEED := 8.2           # tiles a second in the air: what a jump 4 high needs to carry 8
+const PERCH := 2                  # [ASSUMPTION] a high place is a top this far above its ground: the lowest ledge in the levels
+const NEAR_GREY := 3.0            # cats note: her act
+const GREY_WAITS := 3.0
+const SITS_DOWN := 0.5            # [ASSUMPTION] seconds Tux stands still before he sits down by himself
+const AWAY := Vector3(0, -100, 0) # where the body of a cat that is not in town is kept
 
 var kitten: CharacterBody3D
 var tom: CharacterBody3D
 var old: CharacterBody3D
+var grey: CharacterBody3D
+var gone: Array = []              # kit names of the cats that have left the town: set it before start()
 var with_tux: Array = []
 var frozen := false:              # a fight or a cut-scene has the street
 	set(v):
@@ -35,6 +46,10 @@ var frozen := false:              # a fight or a cut-scene has the street
 			_fresh = true
 		frozen = v
 		if v:
+			if _sat > 0.0:                                     # he was sitting beside her: he is on his feet for this
+				_sat = 0.0
+				_tux.look.feel.pose_override = ""
+			_lend_grey()
 			for body: CharacterBody3D in [tom, old]:
 				if body != null:
 					body.drive = _idle()
@@ -44,6 +59,9 @@ var _tux: CharacterBody3D
 var _job := -1                    # the thread that builds the two graphs
 var _ground: AStar3D              # what the big tomcat and the old cat walk: ground, stairs, steps of one tile
 var _hops: AStar3D                # what the kitten can do by itself: the same and every easy jump
+var _heights: AStar3D             # what the grey cat keeps to: everything a dog cannot walk on, and her jumps between
+var _perches := {}                # of those, the high places she waits on
+var _part := {}                   # each point of _heights -> the part of town she can get around in from there
 
 # the kitten walks the trail Tux left: one sample for each tick he moved in
 var _trail := PackedVector3Array()
@@ -70,23 +88,37 @@ var _old_route: Array = []
 var _stop := 0                    # the stop he walks now, or next
 var _due := 0                     # how many stops the light has paid for
 var _walking := false
+var _leg := PackedVector3Array()  # the grey cat's walk or jump to the next perch, one place for each tick
+var _leg_k := 0
+var _leg_air := false
+var _grey_route: Array = []
+var _grey_goes := false
+var _grey_plan := 0.0
+var _grey_at := Vector3.ZERO      # where she was left: anywhere else, and somebody has put her there
+var _lent := false                # a fight has her body
+var _sat := 0.0                   # seconds Tux has been still beside her
 var _ran := 0.0                   # seconds Tux has been running
-var _with := false                # Tux has been beside him since this walk began
+var _with := false                # Tux has joined him on this walk
+var _left := false                # and has lost him again: this stop is over for him
 
 
-## A new morning of day 1. Tux must already stand at home. Again after a death: everyone is back.
-func start(town: TownScript, _stage: Dictionary, tux: CharacterBody3D) -> void:
+## A new morning of the stage's day. Tux must already stand at home. Again after a death: everyone is back.
+## `walking`: the kit names ("tom", "grey") of the cats that walk with him from the morning, for a night they had.
+func start(town: TownScript, stage: Dictionary, tux: CharacterBody3D, walking := []) -> void:
 	if town != _town:
 		_wait_for_graphs()
 		_town = town
 		_job = WorkerThreadPool.add_task(_build_graphs)        # 1.5 s of work: nobody needs it in the first seconds
-	for body: CharacterBody3D in [kitten, tom, old]:
+	for body: CharacterBody3D in [kitten, tom, old, grey]:
 		if body != null:
 			body.queue_free()
+	if is_instance_valid(_tux):
+		_tux.look.feel.pose_override = ""
 	_tux = tux
 	with_tux = []
 	frozen = false
-	kitten = _make("kitten", tux.position + _beside_spot(tux.position, tux.position + Vector3.LEFT), "")
+	var day := int(stage.day)                                  # 0 is the first day; the opening is the last day itself
+	kitten = _make(AGES[day] if day in [0, 1, 2] else AGES[2], tux.position + _beside_spot(tux.position, tux.position + Vector3.LEFT), "")
 	_trail = [kitten.position]
 	_floor = [1]
 	_k = 0
@@ -96,14 +128,37 @@ func start(town: TownScript, _stage: Dictionary, tux: CharacterBody3D) -> void:
 	_lost = false
 	_cried = false
 	_fresh = false
-	tom = _make("tom", _place("cat", "tomcat"), "sit")
+	if "tom" in gone:
+		tom = _make_away("tom")
+	elif "tom" in walking:
+		tom = _make("tom", _free_spot(tux.position), "")
+		_wake(tom)
+		with_tux.append(tom)
+	else:
+		tom = _make("tom", _place("cat", "tomcat"), "sit")
 	_tom_route = []
 	_tom_goes = false
 	_eat = 0.0
-	old = _make("old", _place("sleep", "old"), "asleep")
+	old = _make("old", _place("sleep", "old"), "asleep") if day == 0 and not "old" in gone else _make_away("old")
+	if "grey" in gone or not ("grey" in walking or stage.grey_seat):
+		grey = _make_away("grey")
+	elif "grey" in walking:
+		grey = _make("grey", _free_spot(tux.position), "")
+		with_tux.append(grey)
+	else:
+		grey = _make("grey", _place("cat", "grey"), "sit")
+	grey.jump_h = GREY_JUMP
+	_leg = []
+	_leg_k = 0
+	_grey_route = []
+	_grey_goes = false
+	_grey_plan = 0.0
+	_grey_at = grey.position
+	_lent = false
+	_sat = 0.0
 	old.jump_h = tom.jump_h                                    # he walks: a step of one tile and no more
 	old.catches = false
-	_round = town.things_of(["old"])
+	_round = town.things_of(["old"]) if old.visible else []
 	_round.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.name < b.name)
 	_round = _round.map(func(th: Dictionary) -> Array: return th.round.map(
 		func(p: Vector2i) -> Vector3: return Vector3(p.x + 0.5, town.top[town.idx(p.x, p.y)], p.y + 0.5)))
@@ -117,7 +172,7 @@ func start(town: TownScript, _stage: Dictionary, tux: CharacterBody3D) -> void:
 
 ## Tux put a small fish down in front of him.
 func fed_tom() -> void:
-	if tom == null or _eat > 0.0 or tom in with_tux:
+	if tom == null or not tom.visible or _eat > 0.0 or tom in with_tux:
 		return
 	_eat = EATS
 	_rest(tom, "eat")
@@ -136,6 +191,7 @@ func _physics_process(dt: float) -> void:
 	if not is_instance_valid(_tux) or kitten == null:
 		return
 	_kitten_step(dt)
+	_grey_step(dt)
 	for body: CharacterBody3D in [tom, old]:
 		if not body.is_physics_processing():
 			body.look.feel.feed(Vector3.ZERO, true)
@@ -152,7 +208,7 @@ func _tom_step(dt: float) -> void:
 		_eat -= dt
 		if _eat <= 0.0:
 			_wake(tom)
-			with_tux = [tom]
+			with_tux.append(tom)
 			act_done.emit("tom")
 		return
 	if not tom in with_tux:
@@ -163,6 +219,8 @@ func _tom_step(dt: float) -> void:
 	if not _tom_goes:
 		tom.drive = _idle()
 		_plan = 0.0
+		return
+	if not _graphs_ready():                                    # he may walk from the first second of a morning
 		return
 	_plan -= dt
 	if _plan <= 0.0:
@@ -187,10 +245,14 @@ func _old_step(dt: float) -> void:
 				at = p
 			_wake(old)
 			_walking = true
-			_with = _beside()
+			_with = false
+			_left = false
 		return
-	if _with and not _beside():
+	if not _with and not _left:
+		_with = _beside()                                      # [ASSUMPTION] he may be joined anywhere on the way: rule 19 does not say when
+	elif _with and not _beside():
 		_with = false
+		_left = true
 		stop_lost.emit(_stop)
 	if not _walk(old, _old_route, true) and old.is_on_floor():
 		_walking = false
@@ -206,6 +268,113 @@ func _beside() -> bool:
 
 func _slow() -> bool:                                          # nothing chases a cat that does not run
 	return Vector2(_tux.velocity.x, _tux.velocity.z).length() <= M.RUN * M.SNEAK + PACE_SLACK
+
+
+# --- the grey cat ---
+
+func _grey_step(dt: float) -> void:
+	if _lent:
+		if frozen or not grey.is_on_floor():
+			return
+		_lent = false
+		_rest(grey, "")
+		grey.look.feel.clear_facing()
+		_grey_at = grey.position
+	if grey.position != _grey_at:                              # the dusk frame has laid her down: her way is over
+		_leg = []
+		_leg_k = 0
+		_grey_route = []
+		_grey_at = grey.position
+	var was := grey.position
+	if _leg_k == _leg.size() and not frozen and grey.visible:
+		if grey in with_tux:
+			_grey_follows(dt)
+		else:
+			_grey_waits(dt)
+	if _leg_k < _leg.size():                                   # a jump that began is finished, also in a frozen street
+		grey.position = _leg[_leg_k]
+		_leg_k += 1
+	var down := _leg_k == _leg.size()
+	_grey_at = grey.position
+	grey.look.feel.feed((grey.position - was) / dt, down or not _leg_air)
+	if frozen and down:
+		_lend_grey()
+
+
+## Her act: Tux stands still near her with his back to her and presses nothing.
+func _grey_waits(dt: float) -> void:
+	grey.look.feel.face_toward(grey.position - _tux.position)   # her back is turned to him too
+	var to_her := grey.position - _tux.position
+	var heading: float = _tux.look.feel.heading
+	var nose := Vector3(cos(heading), 0, -sin(heading))
+	if _due >= 3 or to_her.length() > NEAR_GREY or nose.dot(to_her) >= 0.0 or not _tux.is_on_floor() \
+			or _tux.velocity.length() > 1.1 or Input.is_anything_pressed():       # a cat on the ground keeps a pull of 1 downward
+		if _sat > 0.0:
+			_tux.look.feel.pose_override = ""
+		_sat = 0.0
+		return
+	_sat += dt
+	if _sat >= SITS_DOWN:
+		_tux.look.feel.pose_override = "sit"
+	if _sat >= SITS_DOWN + GREY_WAITS:
+		_sat = 0.0
+		_tux.look.feel.pose_override = ""
+		grey.look.feel.state = ""
+		grey.look.feel.clear_facing()
+		with_tux.append(grey)
+		act_done.emit("grey")
+
+
+## Along the high places, as far behind Tux as the big tomcat. Where no perch leads on, she waits.
+func _grey_follows(dt: float) -> void:
+	if not _graphs_ready():
+		return
+	var far := _flat(grey.position, _tux.position)
+	_grey_goes = far > (TOM_STOPS if _grey_goes else TOM_GOES)
+	var here := _heights.get_closest_point(grey.position)
+	var high := _perches.has(here) and _heights.get_point_position(here).distance_to(grey.position) < 0.75
+	if not _grey_goes and high:
+		_grey_plan = 0.0
+		_grey_route = []
+		return
+	_grey_plan -= dt * maxi(_leg.size(), 1)                    # it is asked once for each leg
+	if _grey_plan <= 0.0 or _grey_route.is_empty():
+		_grey_plan = REPLAN
+		var to_perch := _perch_near(_tux.position if _grey_goes else grey.position, _part[here])
+		_grey_route = Array(_heights.get_point_path(here, to_perch))
+	while not _grey_route.is_empty() and grey.position.distance_to(_grey_route[0]) < 0.1:
+		_grey_route.pop_front()
+	_leg = []
+	_leg_k = 0
+	if _grey_route.is_empty():
+		return
+	var to: Vector3 = _grey_route.pop_front()
+	_leg_air = absf(to.y - grey.position.y) > 0.1 or _flat(grey.position, to) > 1.5
+	if _leg_air:
+		_leg = PackedVector3Array(_arc(grey.position, to, true))
+	else:
+		var n := ceili(_flat(grey.position, to) / (M.RUN * (M.SNEAK if far < TOM_GOES + 1.0 and _slow() else 1.0) * dt))
+		for i in range(1, n):
+			_leg.append(grey.position.lerp(to, float(i) / n))
+	_leg.append(to)
+
+
+func _perch_near(p: Vector3, part: int) -> int:
+	var best := -1
+	var least := INF
+	for a: int in _perches:
+		var d: float = _perches[a].distance_squared_to(p)
+		if d < least and _part[a] == part:
+			least = d
+			best = a
+	return best
+
+
+## A fight moves her through `drive`, so her own body has to be awake for it.
+func _lend_grey() -> void:
+	if grey != null and grey in with_tux and not _lent and _leg_k == _leg.size():
+		_wake(grey)
+		_lent = true
 
 
 # --- the kitten ---
@@ -392,14 +561,16 @@ func _level(a: Vector3, b: Vector3) -> bool:
 	return absf(y - b.y) < 0.2
 
 
-## The points of a jump from a to b, without its ends.
-func _arc(a: Vector3, b: Vector3) -> Array:
+## The points of a jump from a to b, without its ends. The grey cat's rises as high as its length asks for.
+func _arc(a: Vector3, b: Vector3, hers := false) -> Array:
 	var apex := maxf(a.y, b.y)
 	for i in range(1, 8):
 		var top := _top(a.lerp(b, i / 8.0))
 		if top <= apex + KITTEN_JUMP:
 			apex = maxf(apex, top)
 	apex += 0.8
+	while hers and apex < a.y + GREY_JUMP and _air(a.y, b.y, apex) < _flat(a, b) / GREY_SPEED:
+		apex += 0.1
 	var up := sqrt(2.0 * (apex - a.y) / M.G)
 	var down := sqrt(2.0 * (apex - b.y) / (M.G * M.FALL))
 	var dt := get_physics_process_delta_time()
@@ -410,6 +581,22 @@ func _arc(a: Vector3, b: Vector3) -> Array:
 		p.y = apex - 0.5 * M.G * (up - t) ** 2 if t < up else apex - 0.5 * M.G * M.FALL * (t - up) ** 2
 		out.append(p)
 	return out
+
+
+func _air(from: float, to: float, apex: float) -> float:      # seconds
+	return sqrt(2.0 * (apex - from) / M.G) + sqrt(2.0 * (apex - to) / (M.G * M.FALL))
+
+
+## A place beside Tux where no other cat of his stands yet.
+func _free_spot(at: Vector3) -> Vector3:
+	var taken: Array = [kitten] + with_tux
+	for r: float in [SHORT, 1.5, 2.0]:
+		for i in 8:
+			var p := at + Vector3.RIGHT.rotated(Vector3.UP, i * PI / 4.0) * r
+			var y := Collide.height_at(_town, p.x, p.z, at.y + 0.1)
+			if absf(y - at.y) < 0.1 and taken.all(func(b: CharacterBody3D) -> bool: return _flat(b.position, p) > 0.7):
+				return Vector3(p.x, y, p.z)
+	return at
 
 
 ## From `at` to a free spot a tile beside it on the same floor, the side of `toward` first.
@@ -438,6 +625,14 @@ func _make(kind: String, at: Vector3, state: String) -> CharacterBody3D:
 	body.put(at)
 	body.position = at
 	_rest(body, state)                                         # the kitten never leaves this: the trail moves it
+	return body
+
+
+## A cat that is not in town keeps a body, so that nobody has to ask first: unseen, still and far from everything.
+func _make_away(kind: String) -> CharacterBody3D:
+	var body := _make(kind, AWAY, "")
+	body.collision_layer = 0
+	body.visible = false
 	return body
 
 
@@ -517,8 +712,81 @@ func _build_graphs() -> void:
 				hops.connect_points(a, e[i], false)
 			if (e[i + 2] & Nav.JUMP == 0 or e[i + 2] & Nav.STEP != 0) and ground.has_point(a) and ground.has_point(e[i]):
 				ground.connect_points(a, e[i], false)
+	var islands := _islands(ground, ground.get_point_ids())
+	var lanes := {}
+	for a: int in islands:
+		if nav.n_class[a] == 0:
+			lanes[islands[a]] = true
+	for a: int in islands:                                     # the yards on the hill at home hang together with no lane: from there a cat walks straight down to one
+		if not lanes.has(islands[a]):
+			ground.remove_point(a)
 	_ground = ground
 	_hops = hops
+	_build_heights(nav)
+
+
+## Where the grey cat goes. Yards and cloth are only on her way. Every move can be made back, so she is never stranded.
+func _build_heights(nav: Nav) -> void:
+	var graph := AStar3D.new()
+	var at := {}                                               # tile -> its points
+	var perches := {}
+	for a in nav.n:
+		if nav.n_class[a] >= 1:
+			var p := Vector3(nav.n_cell[a] % _town.w + 0.5, nav.n_y[a], nav.n_cell[a] / _town.w + 0.5)
+			var high := nav.n_class[a] >= 2 and nav.number(a) >= PERCH and nav.n_cloth[a] == 0
+			graph.add_point(a, p, 1.0 if high else 3.0)
+			if high:
+				perches[a] = p
+			at.get_or_add(nav.n_cell[a], []).append(a)
+	var carry: Array = range(GREY_JUMP + 1).map(func(up: int) -> float: return minf(GREY_CARRY, M.max_gap(GREY_JUMP, GREY_SPEED, up, up > 0)))
+	var reach := int(GREY_CARRY) + 1
+	for a: int in graph.get_point_ids():
+		var e: PackedInt32Array = nav.adj[a]
+		var beside := 0
+		for i in range(0, e.size(), 3):
+			if e[i + 2] & Nav.WALK and graph.has_point(e[i]):
+				graph.connect_points(a, e[i])
+				beside += 1
+		if beside == 8:
+			continue                                           # she jumps from an edge
+		var x := nav.n_cell[a] % _town.w
+		var z := nav.n_cell[a] / _town.w
+		for tz in range(maxi(z - reach, 0), mini(z + reach + 1, _town.d)):
+			for tx in range(maxi(x - reach, 0), mini(x + reach + 1, _town.w)):
+				for b: int in at.get(_town.idx(tx, tz), []):
+					var up := absi(nav.n_y[b] - nav.n_y[a])
+					var gap := Vector2(maxi(absi(tx - x) - 1, 0), maxi(absi(tz - z) - 1, 0)).length()
+					if b <= a or up > GREY_JUMP or gap > carry[up] or (up == 0 and gap == 0.0) or (tx == x and tz == z):
+						continue
+					if mini(nav._ceiling(a), nav._ceiling(b)) >= maxi(nav.n_y[a], nav.n_y[b]) + 2 and nav._clear(x, z, tx, tz, nav.n_y[a], nav.n_y[b]):
+						graph.connect_points(a, b)
+	var part := _islands(graph, PackedInt64Array(perches.keys()))
+	for a: int in graph.get_point_ids():
+		if not part.has(a):
+			graph.remove_point(a)                              # a yard with no high place to reach from it
+	_heights = graph
+	_perches = perches
+	_part = part
+
+
+## For each point that can be reached from one of `from`: the first of them it hangs together with.
+func _islands(graph: AStar3D, from: PackedInt64Array) -> Dictionary:
+	var out := {}
+	for first: int in from:
+		if out.has(first):
+			continue
+		out[first] = first
+		var open: Array = [first]
+		while not open.is_empty():
+			for b: int in graph.get_point_connections(open.pop_back()):
+				if not out.has(b):
+					out[b] = first
+					open.append(b)
+	return out
+
+
+func _graphs_ready() -> bool:
+	return _job < 0 or WorkerThreadPool.is_task_completed(_job)
 
 
 func _wait_for_graphs() -> void:

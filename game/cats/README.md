@@ -1,44 +1,36 @@
 # The other cats in the street
 
-The kitten, the big tomcat and the old cat on day 1. No words, fight turns or grey cat.
+The kitten, the big tomcat, the old cat and the grey cat, on every stage of the month. No words, lessons or fight turns.
 
 ```gdscript
-const Cats := preload("res://game/cats/cats.gd")
-var cats := Cats.new()
-add_child(cats)                        # leave it at the origin; after Tux and Collide.build
-cats.start(town, stage, tux)           # after tux.put(home). Again after a death: everyone is back, as new bodies
+var cats := preload("res://game/cats/cats.gd").new()
+add_child(cats)                        # at the origin; after Tux and Collide.build
+cats.gone = ["old"]                    # kit names of cats out of town; before start
+cats.start(town, stage, tux, walking)  # after tux.put(home), and again after a death: every body is new
 ```
 
 | Call | What it does |
 |---|---|
-| `cats.kitten`, `cats.tom`, `cats.old` | the bodies (`game/cat/cat.gd`). `start` makes new ones: do not keep the old |
-| `cats.with_tux` | `[cats.tom]` once he has eaten, else empty |
-| `cats.frozen = true` | nobody moves by this node's hand. You may fill `cats.tom.drive`. A hop of the kitten's that began is finished |
-| `cats.frozen = false` | they go on; the kitten makes its own way to Tux and does not repeat what he did meanwhile |
-| `cats.fed_tom()` | he eats for 3 seconds, then `act_done("tom")`, and he walks 4 to 8 tiles behind Tux |
-| `cats.light_spent(n)` | `n` is the steps spent today, in all: 1, 2, 3. The old cat walks that many stops, in order |
+| `cats.kitten`, `.tom`, `.old`, `.grey` | the bodies, never null. One that is away is unseen, 100 tiles down |
+| `walking` | cats that had a night, such as `["tom", "grey"]`: beside Tux and in `with_tux` at once, no act offered |
+| `cats.with_tux` | the bodies of the grown cats that walk with him |
+| `cats.frozen` | true: nobody moves by this node's hand, and you may fill `drive` of `tom` and a walking `grey`. A hop that began is finished |
+| `cats.fed_tom()` | he eats for 3 seconds and follows 4 to 8 tiles behind |
+| `cats.light_spent(n)` | steps spent today, in all. The old cat walks that many stops. At 3 the grey cat's act is over |
 
 | Signal | When |
 |---|---|
-| `act_done("tom")` | he has eaten: spend a step |
-| `stop_walked(i)` | Tux was beside the old cat from the start of stop `i` to its end |
-| `stop_lost(i)` | he was, and then ran or fell more than 3 tiles behind. It comes at once; the old cat goes on |
-| `kitten_cries` | once, when it first cannot follow. It is quiet until it has been back with Tux |
+| `act_done(who)` | "tom" has eaten, or Tux sat out the grey cat's act: spend a step. For "grey" there is nothing to call |
+| `stop_walked(i)`, `stop_lost(i)` | Tux joined the old cat, anywhere on the way, and stayed to the end, or ran or fell behind after joining. Once for each stop |
+| `kitten_cries` | once, when it cannot follow, until it is back with Tux |
 
-## Good to know
-- The old cat's stops are the last points of the three `old` rows, `stop-1` to `stop-3`. He walks 17 seconds to the first.
-- The kitten is moved along Tux's trail, not driven: its own physics is off, and its `velocity` is 0.
-- `start` builds two walking graphs in a thread, 1.5 seconds, once for each town. A call that needs them sooner waits.
-- `Ground.way` is not used: on dog ground alone, home and the tomcat's wall are cut off. The graphs hold the kit's own edges (`levels/nav.gd`).
+The stage's day decides the kitten's age, the grey cat's seat and the old cat's round (day 1 only). The grey cat keeps to roofs, ledges, yards and cloth, and stops on a top 2 or more over its ground. The kitten, and the grey cat unless `frozen`, are moved without physics: their `velocity` is 0.
 
 ## What the lead has to do
+- Feed the tomcat when `not cats.tom in cats.with_tux`, and check that the fish lies in front of him.
+- Before `frozen = false`, give a cat back `leash = Vector3.INF` and `can_jump = true`.
+- `game/fight/flow.gd` knows only "tux" and "tom": give "grey" her entries, or keep her out of `beside`.
+- `game/cat/cat.gd`, for "grey": `jump_h = 4.0` (set from here now) and 8.2 tiles a second in the air, to carry 8.
+- From day 2 the quay door is shut: the tomcat cannot pass between the Laundry and the Fish Market until gates open.
 
-- Check that the fish lies within 2 tiles in front of the tomcat before `fed_tom()`.
-- Before `frozen = false`, give the tomcat back `leash = Vector3.INF` and `can_jump = true` if the fight changed them.
-- Decide what spends the first step: he sets off only after `light_spent(1)`, and Tux must be within 3 tiles at that moment.
-
-## Check
-
-    godot --headless --fixed-fps 60 --path . --script res://game/cats/selftest.gd
-
-About 15 seconds. It ends with `RESULT failed=0`; scan the output for `SCRIPT ERROR` too.
+Check, half a minute: `godot --headless --fixed-fps 60 --path . --script res://game/cats/selftest.gd`
