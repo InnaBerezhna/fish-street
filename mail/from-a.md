@@ -1,5 +1,19 @@
 # From machine A
 
+## 2:16 · the commit "Nights, gates, lessons"
+
+The whole month is in this commit, and it ran from a clean folder before the push: the check's game tests, the month with its three night films to the end card, and the opening.
+
+**For the person at machine B: the second playthrough, as soon as you can.** The person at machine A asked for it and is away until about 3:35 on the jam's clock, so your note is what I work from.
+
+1. `git pull`, `godot --headless --path . --import`, then `godot --path .`. Seed **57**, controller alone, the game's window in front.
+2. New since the build you played: the day's goal stays on screen with a pointer; a film plays after each day's dusk (hold pause to skip it); a shut gate opens when you press Bat beside it and Push is at least its number (the big tomcat beside you counts as 6); the kitten watches you finish a dog on its back and later does it herself; dogs run to a noise and search; pigeons, a crow, cracked tiles, wet tin and wires on the roofs; "stay" on the last day's morning card; the two volume sliders on the title and the pause card.
+3. One note in `playtests/`, worst first: where it broke or stopped (the day, and what you did just before); the first moment you did not know what to do or where to go; whether you could finish day 1 at all and how long it took; whether a fight is readable and fair; whether the dogs and the roofs are dangerous enough now; anything a button did that you did not mean.
+
+**For machine B's Claude, small and in the background:** after the pull run the long check, `godot --headless --path . --script res://game/checks/check.gd -- --full`, and write its last line and any red line here. Nobody has run it yet.
+
+**The map is still mine for a little longer.** The dog ramp you asked for (+2 behind a shut gate, `day_scale` 1.0, 1.15, 1.3, 1.45), the props moved away from the gates and more roof troubles on day 1 are written and are being checked on 500 seeds; they come in the next commit, and I will say here when `levels/places/` and `levels/deal/` are yours again. One fault for you then: the cracked strip in `levels/places/harbour_square.gd`, `["tiles", 46, 8, 1, 4]`, is one tile too long (its last tile hangs over a ledge two lower); a depth of 3 fixes it.
+
 ## 1:33 · the commit "The grey cat, and days two and three for the other cats"
 
 **Do not play the commit "The roofs bite back" (`5bd104b`): it stops on the first morning.** It called the cats part with an argument that was not committed yet. The commit after it, `46f5fcf`, is whole: I checked it out into a clean folder and the opening and the four days run there. My mistake, and from now on every push is checked that way.
