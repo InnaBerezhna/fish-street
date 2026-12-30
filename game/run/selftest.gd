@@ -59,8 +59,8 @@ func _run() -> void:
 		if is_nan(y) or absf(y - thing.at.y) > 0.3:
 			_ok(false, "the %s at %s is not on solid ground: %s" % [thing.what, thing.at, y])
 
-	_ok(main.goal.under == "THE WAY OUT ASKS 20, 9 OR 7 · THIS CAT: " + main.memory.chance([], false).to_upper(), "the morning says what the month asks and this cat's chance: %s" % main.goal.under)
-	_ok(main.goal.words.begins_with("A MONTH BACK, 30 DAYS LEFT"), "and the goal line says which morning it is: %s" % main.goal.words)
+	_ok(main.goal.under == "ROAD 20: HIT · SEA WALL 9: LEAP · SHUTTER 7: PUSH · THIS CAT: " + main.memory.chance([], false).to_upper(), "the morning says what the month asks, which number answers it, and this cat's chance: %s" % main.goal.under)
+	_ok(main.goal.words.begins_with("A MONTH BACK · LIGHT: A FIND, A CAT, THE OLD CAT"), "and the goal line says which morning it is and what light buys: %s" % main.goal.words)
 	_part("plain play")
 	await _hold("down", 400)
 	_ok(cat.position.distance_to(home) > 3.0, "holding down walks him off the roof: %s to %s" % [home, cat.position])
@@ -158,6 +158,19 @@ func _run() -> void:
 	var fresh: Array = main.pack.dogs.filter(func(d: Node3D) -> bool: return not pack_was.has(d))
 	_ok(fresh.size() == main.stage.pack.size(), "the pack comes out: %d" % fresh.size())
 	_ok(not fresh.is_empty() and fresh.all(func(d: Node3D) -> bool: return cat.dogs.has(d)), "Tux can land on the pack's dogs")
+	var carried_at: Vector3 = cat.position             # with the fish: a pointer to each bed that is open today, and the nearest cat named
+	var named: Array = []
+	var pointed := true
+	for bed: Dictionary in today._beds:
+		cat.put(Vector3(bed.x + 0.5, bed.y + 3.0, bed.z + 0.5))
+		await process_frame
+		await process_frame
+		named.append(main.goal.words)
+		pointed = pointed and main.goal.target is Array and main.goal.target.size() == today._beds.size() and Vector2(main.goal.target[0].x - bed.x, main.goal.target[0].z - bed.z).length() < 1.0
+	cat.put(carried_at)
+	await process_frame
+	_ok(pointed and today._beds.size() == 3 and not today._beds.any(func(b: Dictionary) -> bool: return b.tag == "kitten"), "with the big fish every open bed has a pointer, the nearest first, and the shut one has none")
+	_ok(named == ["TONIGHT: THE OLD CAT · STAND STILL THERE", "TONIGHT: THE BIG TOMCAT · STAND STILL THERE", "TONIGHT: THE GREY CAT · STAND STILL THERE"], "and the line names the cat he is nearest to: %s" % [named])
 
 	_part("8 a death on the way")
 	if not fresh.is_empty():
@@ -182,7 +195,7 @@ func _run() -> void:
 	await _wait(0.5)
 	_ok(main.memory.receipts.size() == line_count + 1, "at no hearts the death writes one receipt: %s" % [main.memory.receipts])
 	_ok(cat.position.distance_to(home) < 1.0, "Tux wakes at home")
-	_ok(main.goal.words.begins_with("THE SAME MORNING AGAIN"), "after the death the goal line says it is the same morning: %s" % main.goal.words)
+	_ok(main.goal.words.begins_with("THE SAME MORNING · LIGHT"), "after the death the goal line says it is the same morning: %s" % main.goal.words)
 	var crosses: int = main.deaths.size()
 	var rounds: int = main.written.get_child_count() - crosses - main.stage.pack.size()
 	_ok(crosses == 1 and main.written.get_child(0).position.distance_to(home) > 3.0 and main.pack_seen and rounds >= 1,
@@ -274,6 +287,8 @@ func _run() -> void:
 	await _press("bat")
 	await _month_over("shutter")
 
+	_ok(main.why("tom", "tom") == "The big tomcat never goes where he cannot walk back down." and main.why("tom", "grey") == "The big tomcat had fewer than two of your nights."
+		and main.why("grey", "") == "The grey cat had fewer than two of your nights.", "the end card gives a cat's own rule only when that rule kept it back: %s" % main.why("tom", "grey"))
 	_part("the last day, by the wall")
 	await _cold_last_day()
 	cat.leap = 4.5                                     # set, not earned: see the report

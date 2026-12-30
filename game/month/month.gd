@@ -14,6 +14,8 @@ const LAST_DAY := 4
 const SCARS := {"road": "ear", "wall": "limp", "shutter": "claw"}                   # build note, rule 6
 const BANDS := ["90%", "50%", "25%", "less than 5%", "less than 1%"]                 # rule 10, by how many short
 const ROW := [0, 1, 4, 7]                                                            # build note, rule 9: what 0 to 3 finds of a mark add
+# [ASSUMPTION] the opening's death is the first receipt, and these are its words: what the scar adds (build note, rule 5)
+const SCAR_LINES := {"ear": "the torn ear: every hit counts 1 more", "limp": "the limp: every awning throws 1 higher", "claw": "the split claw: every push counts 1 more"}
 # [ASSUMPTION] what meeting a new kind buys: its move in a fight, from the table in the dogs note
 const FIGHTS := {
 	"terrier": "the terrier runs to the nearest cat on the ground",
@@ -57,6 +59,8 @@ func start(seed_value: int) -> void:
 
 func opening_death(way: String) -> void:
 	scar = SCARS[way]
+	receipts.append(SCAR_LINES[scar])             # story: "The first death gave you the month"
+	receipt.emit(SCAR_LINES[scar])
 
 
 func morning(snapshot: Dictionary) -> void:
@@ -90,11 +94,12 @@ func calm() -> void:
 func _news(how: Dictionary) -> String:
 	var now: Dictionary = how.get("knows", {})
 	var learned: Dictionary = now.get("learned", {})
-	for what: String in ["weak", "shrug"]:
-		for kind: String in learned:
-			for move: String in learned[kind]:
-				if learned[kind][move] == what and _known.get("learned", {}).get(kind, {}).get(move, "") != what:
-					return "the %s is weak to %s" % [kind, move.to_upper()] if what == "weak" else "the %s shrugs %s" % [kind, move.capitalize()]
+	for kinds: Array in [[how.get("dog", "")], learned.keys()]:       # what killed him is named first: a leader's kill names that leader
+		for what: String in ["weak", "shrug"]:
+			for kind: String in kinds:
+				for move: String in learned.get(kind, {}):
+					if learned[kind][move] == what and _known.get("learned", {}).get(kind, {}).get(move, "") != what:
+						return "the %s is weak to %s" % [kind, move.to_upper()] if what == "weak" else "the %s shrugs %s" % [kind, move.capitalize()]
 	var walks: Array = []
 	for id: int in now.get("seen", []):
 		var dog := _dog(id)
@@ -133,8 +138,9 @@ func _walk(dog: Dictionary) -> String:
 
 
 ## Rule 10. `finds` are the finds Tux holds (each has "mark"), `tomcat`: he fights beside Tux.
+## `day` is the stage being played (4 is the last day); left out, it is the day of the last death.
 ## shortcut: a find with a condition always counts, until the game keeps conditions.
-func chance(finds: Array = [], tomcat := false) -> String:
+func chance(finds: Array = [], tomcat := false, day := -1) -> String:
 	var n := {"hit": 0, "leap": 0, "push": 0}
 	for find: Dictionary in finds:
 		n[find.mark] += 1
@@ -142,7 +148,7 @@ func chance(finds: Array = [], tomcat := false) -> String:
 	var shutter: int = 7 - (2 + ROW[n.push] + int(scar == "claw"))
 	var road := mini(3 - n.hit, maxi(2 - n.hit, 0) + int(not tomcat))        # three Hit finds, or two and the big tomcat
 	var short := maxi(mini(road, mini(wall, shutter)), 0)
-	if short > 0 and _day == LAST_DAY:
+	if short > 0 and (_day if day < 0 else day) == LAST_DAY:
 		return BANDS[-1]
 	return BANDS[mini(short, 4)]
 

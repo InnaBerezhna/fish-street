@@ -7,7 +7,7 @@ const Month := preload("res://game/month/month.gd")
 var memory := Month.new()
 add_child(memory)
 memory.start(seed_value)                     # a new game: nothing remembered
-memory.opening_death("road")                 # or "wall", "shutter": sets memory.scar to "ear", "limp" or "claw"
+memory.opening_death("road")                 # or "wall", "shutter": sets memory.scar to "ear", "limp" or "claw", and writes receipt 1
 await memory.play("a_month_back", world)     # returns when it is over, or when pause was held for 1 second
 memory.morning(knows)                        # every time a morning begins; counts it
 var line: String = memory.died({"by": "dog", "dog": "hound", "place": "", "day": 1, "knows": knows})     # "" is a blank

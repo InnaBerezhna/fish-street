@@ -73,6 +73,8 @@ The three ways out, who each one leaves, staying and the last frame come from th
 
 ### Found while building, in the jam
 
+- Rule 16 on the end card (`why()` in `game/main.gd`): a cat's own rule is its line only when that cat had the two nights and the way out is the one it will not take. A cat that stayed because it had fewer nights reads "The big tomcat had fewer than two of your nights." [ASSUMPTION] the words.
+
 - Built: the three ways out and their numbers (`game/end/ways.gd`), the opening's scar from the nearest way, the last day with nothing to gain, the leader's fall opening the road, and the end card with who walked out. "The day without you" is built in `game/stay/` and not joined: the morning card's "stay" does nothing yet.
 - Not built: the last frame of rule 15 (the card comes at once), the kitten waiting at the corner (rule 6), the card's receipts of how the month was played, and the marked numbers of rule 5.
 - Mismatch with rule 17 and the Numbers: the opening has no four minute first time. From 40 s the noise brings the pack: every dog but the leader comes for Tux wherever he is, at a run of 9, springs onto a roof or over a gate where no lane goes, and bites, with two bites at least 0.8 s apart. He dies by those bites and by no clock, and the kitten is shown alone for 2.5 s before the month runs back. [ASSUMPTION] All five numbers, and that a dog springs onto a roof at all: on the played days no dog does.

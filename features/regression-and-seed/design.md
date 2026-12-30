@@ -83,7 +83,10 @@ The owner's words: regression "is not a gimmick, it is a mechanic", the game mus
 - Built in `game/main.gd`, `_trick()`, from the story's "a leader kills you with a trick you did not know. Each time the game writes the trick down": when the day's leader kills Tux, the receipt names one thing about it he had not found, its weak point first and then its shrug, and the mark over the leader shows it from then on. Not on the last day. [ASSUMPTION] One thing for each death.
 - Built in `game/main.gd`, `_write()`: rule 6 in part. Every morning the town shows a cross where a dog killed him, for the whole month and from the opening's death on; cream dots along the round of every dog he watched before a death that day; and coral diamonds along the pack's rounds once a death came after the fish was taken. Not built: marks on birds, tiles and wires.
 - The chance reading shows on the return screen and counts no finds yet, so it reads "less than 5%" on day 1.
-- The reading also stands under the goal line in the street, with the three numbers of the ways out, from every morning and after every find and act (`_numbers()` in `game/main.gd`). A player who never died never saw it, and took the fish without a find or a cat. [ASSUMPTION]
+- [ASSUMPTION] The opening's death is receipt 1, from the story's "The first death gave you the month": "the torn ear: every hit counts 1 more", "the limp: every awning throws 1 higher" or "the split claw: every push counts 1 more" (`SCAR_LINES` in `game/month/month.gd`). It greys no heart.
+- A death's receipt names what killed him first: a new weak point or shrug of the kind of dog that bit last goes before any other kind's, so a leader's kill names that leader.
+- The chance is worked out for the day being played, so the first morning of the last day already reads "less than 1%" for a cat that is short.
+- The reading also stands under the goal line in the street, with the three numbers of the ways out and the number of Tux's that answers each ("ROAD 20: HIT · SEA WALL 9: LEAP · SHUTTER 7: PUSH"), from every morning and after every find and act (`_numbers()` in `game/main.gd`). A player who never died never saw it, and took the fish without a find or a cat. [ASSUMPTION]
 
 ## History
 

@@ -70,6 +70,12 @@ func _receipts(month: Node) -> void:
 	month.opening_death("wall")
 	_is(month.scar, "limp", "the wall leaves a limp")
 	month.start(1234)
+	month.opening_death("road")
+	_ok(month.receipts.size() == 1 and "ear" in month.receipts[0] and month.grey() == 0, "the opening's death is the first receipt, and names the ear: %s" % str(month.receipts))
+	month.morning({"learned": {}, "seen": [], "met": []})
+	var both := {"learned": {"terrier": {"yowl": "weak"}, "leader": {"bat": "weak"}}, "seen": [], "met": []}
+	_is(month.died({"by": "dog", "dog": "leader", "place": "", "day": 1, "knows": both}), "the leader is weak to BAT", "killed by the leader with two new weak points, the receipt is the leader's")
+	month.start(1234)
 	_ok(month.receipts.is_empty() and month.mornings == 0 and month.scar == "" and month.grey() == 0, "a new game forgets it all")
 
 
@@ -108,6 +114,8 @@ func _chance(month: Node) -> void:
 	_is(month.chance([leap, leap]), "50%", "two Leap finds bounce 8.5, one short of the wall")
 	month.opening_death("wall")
 	_is(month.chance([leap, leap]), "90%", "and the limp makes it")
+	_is(month.chance([hit, hit], false, 4), "less than 1%", "on the first try of the last day a cat one short reads the last band")
+	_is(month.chance([hit, hit], false, 3), "50%", "and the day before it does not")
 	month.died(_how({}, "dog", 4))
 	_is(month.chance([hit, hit]), "less than 1%", "on the last day anything short is the last band")
 

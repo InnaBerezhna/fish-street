@@ -104,6 +104,8 @@ The trip for the fish was played in a grey-box street. The three steps of light 
 
 ### Found while building, in the jam
 
+- [ASSUMPTION] The goal line (`game/main.gd`, `_goal()`): while light is left it says what light buys before the fish, "LIGHT: A FIND, A CAT, THE OLD CAT · THEN THE FISH" on the first day and "LIGHT: A FIND OR A CAT · THEN THE FISH" after it, headed by the morning ("A MONTH BACK", "20 DAYS LEFT", "THE SAME MORNING" after a death). At dusk it says "TAKE THE LEADER'S BIG FISH". With the big fish it says "TONIGHT: THE OLD CAT · STAND STILL THERE", naming the cat whose place is nearest, and every sleeping place that is open that day has a pointer, the nearest one large. Against the dusk note's "nothing is offered as a list": three pointers at once, for the owner to keep or veto. All words are the owner's to change.
+
 - Built in `game/day/day.gd` and joined in `game/main.gd`: rules 3 to 13 for day 1. Catnip is not built.
 - [ASSUMPTION] A find and a sleeping place each want one second of standing still, so that running past never spends a step.
 - [ASSUMPTION] The bait button also lays the big fish down. No note names a button for it.

@@ -40,6 +40,12 @@ const STAYS := {       # the-end rule 16: one line for each cat who did not walk
 	"tom": "The big tomcat never goes where he cannot walk back down.",
 	"grey": "The grey cat never goes into a place with one door.",
 }
+const NOT_KEPT := "%s had fewer than two of your nights."     # [ASSUMPTION] the words. The end, rule 6: only the cat with two nights follows
+# [ASSUMPTION] every word of the goal's two lines. The owner asked for a screen that is not cluttered: the fewest words that say it
+const ASKS := "ROAD %d: HIT · SEA WALL %d: LEAP · SHUTTER %d: PUSH · THIS CAT: %s"
+const LIGHT_BUYS := ["LIGHT: A FIND, A CAT, THE OLD CAT · THEN THE FISH", "LIGHT: A FIND OR A CAT · THEN THE FISH"]       # day 1, and the days without the old cat
+const TONIGHT := "TONIGHT: %s · STAND STILL THERE"
+const BEDS := {"old": "THE OLD CAT", "tomcat": "THE BIG TOMCAT", "grey": "THE GREY CAT", "kitten": "THE KITTEN"}
 const LEAD := 0.25                # the camera looks this many seconds ahead of the cat
 const PACK_COMES := 40.0          # [ASSUMPTION] the opening is "one minute long": the noise brings the pack after this long, and the pack ends it
 const BITES_APART := 0.8          # [ASSUMPTION] two bites of the pack are at least this far apart, so the end is seen and not one flash
@@ -395,6 +401,8 @@ func _hearts() -> void:
 
 func _light(left: int) -> void:
 	street.light.set_light(left)
+	if not last() and left < 3:
+		_goal()                                        # at dusk the line stops saying what light buys
 	if left < 3:
 		Music.light_spent(3 - left)
 		Sound.play("light_spent")
@@ -414,12 +422,13 @@ func _goal() -> void:
 	if last():
 		goal.set_goal(_when() + "GET OUT OF TOWN", ways.where[ways.nearest(cat.position, INF)])
 	elif today.has_big:
-		var beds: Array = town.things_of(["sleep"]).map(func(b: Dictionary) -> Vector3: return Vector3(b.x + 0.5, b.y, b.z + 0.5))
-		beds.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_to(cat.position) < b.distance_to(cat.position))
-		goal.set_goal("CARRY IT TO A CAT · STAND STILL THERE", beds[0])
+		var at := func(b: Dictionary) -> Vector3: return Vector3(b.x + 0.5, b.y, b.z + 0.5)
+		var beds: Array = today._beds.duplicate()      # the places open today: a pointer to each, and the line names the cat he is nearest to
+		beds.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return at.call(a).distance_to(cat.position) < at.call(b).distance_to(cat.position))
+		goal.set_goal(TONIGHT % BEDS.get(beds[0].tag, "A CAT"), beds.map(at))
 	else:
 		var leaders: Array = pack.dogs.filter(func(d: Node3D) -> bool: return d.kind == "leader")
-		goal.set_goal(_when() + "TAKE THE LEADER'S BIG FISH", leaders[0] if not leaders.is_empty() else null)
+		goal.set_goal(_when() + (LIGHT_BUYS[mini(index, 2) - 1] if today.light > 0 else "TAKE THE LEADER'S BIG FISH"), leaders[0] if not leaders.is_empty() else null)
 
 
 ## Which morning this is, at the head of the goal line. The second playthrough: "nothing on screen said which day it was",
@@ -428,8 +437,8 @@ func _when() -> String:
 	if opening:
 		return ""
 	if again > 0:
-		return "THE SAME MORNING AGAIN · "
-	return ["", "A MONTH BACK, 30 DAYS LEFT · ", "20 DAYS LEFT · ", "10 DAYS LEFT · ", "THE LAST DAY · "][index]
+		return "THE SAME MORNING · "
+	return ["", "A MONTH BACK · ", "20 DAYS LEFT · ", "10 DAYS LEFT · ", "THE LAST DAY · "][index]
 
 
 ## Tux's three numbers: what his finds add now, and the scar's 1 (build rules 5 and 9).
@@ -439,7 +448,7 @@ func _numbers() -> void:
 	cat.leap = build.number("leap", now) + int(memory.scar == "limp")
 	flow.push_more = build.number("push", now) + int(memory.scar == "claw")
 	if ways != null and not ways.needs.is_empty() and not opening:      # regression rule 10: the reading is in play, not only on the card of a death
-		goal.under = "THE WAY OUT ASKS %d, %d OR %d · THIS CAT: %s" % [ways.needs.road, ways.needs.wall, ways.needs.shutter, memory.chance(build.finds, "tom" in bonds.walks(index)).to_upper()]
+		goal.under = ASKS % [ways.needs.road, ways.needs.wall, ways.needs.shutter, memory.chance(build.finds, "tom" in bonds.walks(index), index).to_upper()]
 	street.build.set_build(flow.tux.hit, int(cat.leap), 2 + flow.push_more,
 		build.finds.map(func(f: Dictionary) -> String: return String(f.mark).to_lower() + ("" if build.counts(f, now) else "?")), "", {"ear": "hit", "limp": "leap", "claw": "push"}.get(memory.scar, ""))
 
@@ -543,6 +552,12 @@ func last() -> bool:
 	return opening or index == 4
 
 
+## The end card's line for a cat that did not walk out (the end, rule 16). Its own rule kept it back only if it had the
+## two nights; said of a cat that had fewer, that rule would be the wrong reason.
+static func why(who: String, kept: String) -> String:
+	return STAYS[who] if who == kept and STAYS.has(who) else NOT_KEPT % (NAMES[who][0].to_upper() + NAMES[who].substr(1))
+
+
 ## Tux is out of town by one of the three ways: the month ends.
 func _out(way: String) -> void:
 	memory.calm()
@@ -552,7 +567,7 @@ func _out(way: String) -> void:
 	flow.morning()                                     # it closes a fight that is open
 	cat.control = false                                # after it: closing a fight gives control back
 	var who: Array = ["Tux"] + bonds.follows_out(way).map(func(c: String) -> String: return NAMES[c])
-	var stayed: Array = bonds.stays_behind(way).map(func(c: String) -> String: return STAYS.get(c, NAMES[c].capitalize() + " stays in town."))
+	var stayed: Array = bonds.stays_behind(way).map(func(c: String) -> String: return why(c, bonds.kept()))
 	set_process_unhandled_input(false)
 	if with_title or films:
 		await Dusk.last(self, ["tux"] + bonds.follows_out(way), bonds.stays_behind(way), way)       # the-end rule 15: who is on the road out and who is not
@@ -607,7 +622,7 @@ func _died(by: String) -> void:
 		morning()
 		return
 	feel.calm()                                        # a bite's hit-stop would leave the card running at a twentieth of its speed
-	screens.morning(line, memory.receipts, memory.chance(build.finds, "tom" in bonds.walks(index)), days_left, memory.mornings + 1, index == 4)
+	screens.morning(line, memory.receipts, memory.chance(build.finds, "tom" in bonds.walks(index), index), days_left, memory.mornings + 1, index == 4)
 	get_tree().paused = true                           # after the card: a pause card it closes would unpause the tree
 
 
@@ -616,6 +631,8 @@ func _process(dt: float) -> void:
 		for gate: Dictionary in stage.gates:
 			if not gate.open and Vector2(gate.x - cat.position.x, gate.z - cat.position.z).length() < 5.0:
 				street.set_hint("bat", "A shut gate wears its weight: %d, and Tux's Push is %d. The roofs go round" % [gate.weight, 2 + flow.push_more])
+	if today.has_big and not last():
+		_goal()                                        # the cat he is nearest to changes as he goes
 	if opening and not get_tree().paused:
 		clock += dt
 		if clock > PACK_COMES and not hunted:
