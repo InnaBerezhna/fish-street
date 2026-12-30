@@ -27,7 +27,7 @@ The owner asked for this direction on 30 December 2026: the fight "must be Perso
 
 | Move | Pad | Keys | What it does |
 |---|---|---|---|
-| Pounce | A to jump, then land on the dog | Space | The hit is the cat's number: whole tiles above the street at the top of the fall. Tux adds his Hit (see [the build](../build/design.md)). |
+| Pounce | A to jump, then land on the dog | Space | The hit is the cat's number: whole tiles above the street at the top of the fall. Tux adds his Hit (see [the build](../build/design.md)). A jump that starts in the street is different: it is worth 1 plus Hit and never knocks a dog over, because height is what hits. [ASSUMPTION] |
 | Claw | X | J | Hits a dog within 1.2 tiles for 2, plus Tux's Hit, and pushes it 1.5 tiles. |
 | Bat | Y | K | Sends a loose thing within 1.2 tiles flying. Off a ledge it lands on the nearest dog within 2 tiles of where it comes down and hits for the height it fell, at least 2. Along the ground it slides up to 5 tiles and hits the first dog for 2. |
 | Yowl | B | L | Every dog within 4 tiles takes 1 and turns to face the cat. Every dog within 9 tiles hears it, and those not yet in the fight join on the dogs' next turn. |
