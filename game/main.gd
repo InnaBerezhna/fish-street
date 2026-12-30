@@ -11,12 +11,15 @@ const Hud := preload("res://look/ui/hud.gd")
 const Device := preload("res://look/ui/device.gd")
 const Fx := preload("res://look/fx/fx.gd")
 const Keys := preload("res://game/input.gd")
+const M := preload("res://levels/metrics.gd")
 const Cat := preload("res://game/cat/cat.gd")
 const Pack := preload("res://game/dogs/pack.gd")
 const Flow := preload("res://game/fight/flow.gd")
 const Things := preload("res://game/things/things.gd")
 const Screens := preload("res://game/screens/screens.gd")
 const Month := preload("res://game/month/month.gd")
+const Cats := preload("res://game/cats/cats.gd")
+const Day := preload("res://game/day/day.gd")
 
 const HEARTS := 3
 const LEAD := 0.25                # the camera looks this many seconds ahead of the cat
@@ -37,6 +40,9 @@ var pack: Node3D                  # the dogs in the street
 var flow: Node                    # hits and fights
 var things: Node3D                # the loose things a cat can bat
 var beside: Array = []            # the bodies of the grown cats that walk and fight beside Tux now
+var cats: Node3D                  # the kitten, the big tomcat and the old cat in the street
+var today: Node3D                 # the day: its light, its fish and finds, and winning it
+var sun: DirectionalLight3D
 var dressed: Dictionary           # what the dresser made: the town's drawn pieces
 var street: Control               # the street display
 var labels: CanvasLayer           # numbers over dogs, and the fight display
@@ -58,6 +64,9 @@ func _ready() -> void:
 	memory.start(seed_value)
 	screens = Screens.new()
 	add_child(screens)
+	screens.done.connect(func() -> void:
+		get_tree().paused = false
+		get_tree().reload_current_scene())             # shortcut: the same seed again, deal a fresh one with the end card's prompt
 	screens.again.connect(func() -> void:
 		get_tree().paused = false
 		morning())
@@ -93,7 +102,7 @@ func day(index: int) -> void:
 	things = Things.new()
 	add_child(things)
 	Collide.build(town, self)
-	var sun: DirectionalLight3D = Look.light(self, "noon").sun
+	sun = Look.light(self, "noon").sun
 	Look.set_grade("noon", sun)
 	cam = Look.camera(self, Vector3.ZERO)
 	cam.make_current()
@@ -124,11 +133,36 @@ func day(index: int) -> void:
 	things.struck.connect(flow.struck)
 	things.crashed.connect(flow.crashed)
 	flow.hearts_changed.connect(_hearts)
+	cats = Cats.new()
+	add_child(cats)
+	today = Day.new()
+	add_child(today)
+	cats.act_done.connect(func(_who: String) -> void:
+		beside = cats.with_tux.duplicate()
+		today.spend("act"))
+	cats.stop_walked.connect(func(_i: int) -> void: today.spend("stop"))
+	cats.stop_lost.connect(func(_i: int) -> void: today.spend("stop"))       # the-day rule 19: the step is spent all the same
+	cats.kitten_cries.connect(func() -> void: Sound.play("kitten_meow", cats.kitten.position))
+	today.light_changed.connect(_light)
+	today.dusk.connect(func() -> void: Look.set_grade("dusk", sun))
+	today.find_taken.connect(_find)
+	today.milk_drunk.connect(func() -> void:
+		flow.tux.hearts += 1
+		_hearts())
+	today.big_fish_taken.connect(func() -> void: pack.fish_taken())
+	today.won.connect(_won)
+	flow.dog_flat.connect(today.dog_flat)
 	flow.opened.connect(func() -> void:
+		cats.frozen = true
+		today.set_physics_process(false)              # a cat that waits for its turn on a find does not take it
 		for d: Dictionary in flow.fight.dogs:
 			if not met.has(d.kind):
 				met.append(d.kind))
 	flow.ended.connect(func(how: String) -> void:
+		cats.frozen = false
+		today.set_physics_process(true)
+		if flow.was_loud:
+			today.spend("loud")                        # the-day: a fight that got loud costs a step
 		if how == "lost":
 			_died.call_deferred("dog"))
 	morning()
@@ -143,6 +177,11 @@ func morning() -> void:
 	Engine.time_scale = 1.0
 	pack.start(town, stage)
 	things.start(town, stage)
+	Look.set_grade("noon", sun)
+	cat.leap = 0.0                                 # shortcut: a find is lost with the death that follows it, keep the three finds when the month has more than one day
+	today.start(town, stage, cat, pack, dressed)
+	cats.start(town, stage, cat)
+	beside = []
 	cat.dogs = pack.dogs.duplicate()
 	Music.morning()
 	flow.morning()
@@ -155,6 +194,34 @@ func morning() -> void:
 
 func _hearts() -> void:
 	street.hearts.set_hearts(flow.tux.hearts, HEARTS, memory.grey(HEARTS))
+	today.offer_milk(flow.tux.hearts < HEARTS - memory.grey(HEARTS))
+
+
+func _light(left: int) -> void:
+	street.light.set_light(left)
+	if left < 3:
+		Music.light_spent(3 - left)
+		Sound.play("light_spent")
+		cats.light_spent(3 - left)                     # the old cat sets off to his next stop
+
+
+## A find is taken: it is loud, and one find adds 1 to the number of its mark (build rule 9).
+func _find(find: Dictionary, where: Vector3) -> void:
+	Sound.play("find_taken", where)
+	pack.noise(where, M.HEAR_CRASH)
+	match String(find.mark).to_lower():
+		"hit": flow.tux.hit += 1
+		"leap": cat.leap += 1.0
+		"push": flow.push_more += 1
+
+
+## Tux lay down with the big fish at a sleeping place: the day is won.
+func _won(place: Dictionary) -> void:
+	memory.calm()
+	cat.control = false
+	get_tree().paused = true
+	# shortcut: no dusk frame yet, the end card comes at once; game/end/ brings the frame
+	screens.end(String(place.get("tag", "")), memory.receipts, memory.mornings, today.small_fish, [], str(seed_value))
 
 
 ## What the player knows now, for the receipt a death writes.
@@ -189,5 +256,10 @@ func _process(dt: float) -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if e.is_action_pressed("bait") and flow.fight == null and cat.control:
+		if today.has_big:
+			today.put_down()                           # [ASSUMPTION] the bait button also lays the big fish down: no note names a button
+		elif today.drop_bait() and cats.with_tux.is_empty() and cats.tom.position.distance_to(cat.position) <= 2.0:
+			cats.fed_tom()                             # shortcut: within 2 tiles of him, not checked to be in front
 	if e.is_action_pressed("pause") and not screens.up():
 		screens.pause([])

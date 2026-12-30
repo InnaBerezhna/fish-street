@@ -37,6 +37,8 @@ var tags := {}                   # a dog's body -> its number tag
 var learned := {}                # kind -> {move: "weak" | "shrug" | "none"}; kept through every death
 var busy := false                # the dogs' side is playing: no button is read
 var killer := ""                 # the kind of the dog that bit last, for the receipt
+var was_loud := false            # the fight that just ended had got loud
+var push_more := 0               # what Tux's finds add to his Push
 
 var _marks := {}                 # a dog's body -> its shown move on the ground
 var _ring: MeshInstance3D
@@ -185,7 +187,7 @@ func paw(move: String) -> void:
 		if _flying > 0:
 			_bat_press = Time.get_ticks_msec()   # rule 12: pressed again as the thing strikes
 			return
-		var thing: Node3D = game.things.near(cat.position, PUSH[me.kind])
+		var thing: Node3D = game.things.near(cat.position, PUSH[me.kind] + (push_more if me.kind == "tux" else 0))
 		if thing == null or (fight != null and not fight.spend(me, "paw")):
 			if fight != null:
 				hud.chips.refuse("bat")
@@ -489,7 +491,7 @@ func _process(_dt: float) -> void:
 	_chip("claw", Rules.preview(claw, "claw", Rules.move_amount(me, "claw"), {"tag": me.tag}).words if not claw.is_empty() else "", paw_ok and not claw.is_empty(), not up and not claw.is_empty())
 	var in_yowl: bool = not aim.is_empty() and Rules.flat_dist(cat.position, aim.pos) <= M.YOWL_R
 	_chip("yowl", Rules.preview(aim, "yowl", Rules.move_amount(me, "yowl")).words if in_yowl else "", paw_ok and in_yowl, false)
-	var thing: Node3D = game.things.near(cat.position, PUSH[me.kind]) if _flying == 0 else null
+	var thing: Node3D = game.things.near(cat.position, PUSH[me.kind] + (push_more if me.kind == "tux" else 0)) if _flying == 0 else null
 	var words := ""
 	if thing != null:
 		var pre: Dictionary = game.things.preview(thing, _bat_dir(thing), game.cat.dogs, slam)
@@ -714,6 +716,7 @@ func _close(how := "") -> void:
 		return
 	var old := fight
 	fight = null
+	was_loud = old.loud
 	busy = false
 	_kept_round = old.round if how == "left" else 0
 	for d: Dictionary in old.dogs:

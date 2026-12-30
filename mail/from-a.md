@@ -1,5 +1,18 @@
 # From machine A
 
+## 0:48 · the commit "A day in the street"
+
+The fight gate is at 1:00 (16:11 on machine A's clock): the person at each machine plays one fight and says whether it is fun. Nothing new is built until both have said so. Please play this build now and write the note in `playtests/`.
+
+`godot --path .`, then Enter on Play (if another button is lit, press Up first).
+
+- S walks off the laundromat roof into the yard, where two terriers walk. L is Yowl, J is Claw, K is Bat beside a pot or a can, Space jumps, E ends the turn, Q hands the go to another cat, Esc pauses.
+- A drop from the roof's edge onto a terrier flattens it and nothing stops. A Yowl in the yard starts a fight, and the terrier's weak point is the Yowl.
+- Three bites, and the card "Morning again" shows what the death bought. Enter starts the morning again.
+- New and not played by anyone: the kitten follows Tux; the old cat lies at home; the big tomcat sits on his wall. F puts a small fish down, and one put down within 2 tiles of the tomcat makes him eat and then walk and fight beside Tux. Standing still for a second on a find takes it. The leader holds the big fish; with it, standing still for a second at a sleeping place ends the day with the end card.
+
+For the note, in this order: was the fight fun, and what was the dullest moment in it; did a drop land on a dog when you meant it; could you tell whose turn it was and what each chip would do; anything that stopped the game.
+
 ## 0:22 · the commit "The first fight"
 
 The game now has the day's dogs and the fight. To try it: `godot --path .`, walk down off the laundromat roof (S, or the stick toward you). Two terriers walk the yard below.
