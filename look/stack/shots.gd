@@ -17,7 +17,7 @@ func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	only = OS.get_cmdline_user_args()
 	await process_frame
-	for shot: String in ["first_close", "first_game", "turn_strip", "wobble_strip", "things", "game_size", "sort_proof", "with_tux", "tux_stack_vs_mesh", "knock_tin", "knock_crate", "knock_pot"]:
+	for shot: String in ["first_close", "first_game", "turn_strip", "wobble_strip", "things", "washer_sides", "game_size", "sort_proof", "sort_rail", "sort_veil", "with_tux", "tux_stack_vs_mesh", "knock_tin", "knock_crate", "knock_pot"]:
 		var wanted := only.is_empty()
 		for part in only:
 			wanted = wanted or shot.contains(part)
@@ -186,6 +186,17 @@ func things() -> void:
 	vp.queue_free()
 
 
+## The washing machine from the front, each side and behind.
+func washer_sides() -> void:
+	var vp := stage(null, Vector2i(480, 540))
+	var s := put(vp, "washer", Vector3.ZERO)
+	aim(vp, Vector3(0, 0.5, 0), 0.5 / 3.0)
+	save(await strip(vp, 4, 4, func(i: int) -> void:
+		s.heading = [PI, PI + 0.6, PI * 0.5 + 0.3, 0.3][i]
+		run(s, 3.0)), "washer-sides")
+	vp.queue_free()
+
+
 ## Sixty things at game size on the town's sand, and what they cost to draw: the same view is timed with the
 ## things hidden, shown, and shown at the three-times zoom.
 func game_size() -> void:
@@ -256,7 +267,7 @@ func sort_proof() -> void:
 	var house: Node3D = town.call("house", 5, 4, 5, 7)
 	house.position = Vector3(-9, 0, -3)
 	vp.add_child(house)
-	put(vp, "crate", Vector3(-5.3, 0, -5.8), 0.3)             # half of it is behind the house's corner
+	put(vp, "crate", Vector3(-4.35, 0, -5.8), 0.3)             # half of it is behind the house's corner
 	put(vp, "barrel", Vector3(1.7, 0, -0.5))
 	put(vp, "lamp", Vector3(1.25, 0, 1.5), -0.6)
 	var cat := Node3D.new()
@@ -293,6 +304,58 @@ func sort_proof() -> void:
 	save(await grab(vp), "sort-proof")
 	kit.call("set_freeze", 0.0)
 	vp.queue_free()
+
+
+## Two more sorting cases. Both are picture-only: a headless run draws nothing, so there is no depth to read.
+## A pot on a balcony, behind its rail.
+func sort_rail() -> void:
+	var kit: GDScript = load("res://look/look.gd")
+	var town: GDScript = load("res://look/town/kit.gd")
+	var vp := town_stage()
+	kit.call("box", vp.get_node("ground"), Vector3(4, 3.6, 0.4), Vector3(0, 1.8, -0.2), kit.get("WALL"))
+	var balcony: Node3D = town.call("balcony", 2.6, 1.0, 3)
+	balcony.position = Vector3(-1.3, 1.5, 0)
+	vp.add_child(balcony)
+	put(vp, "pot", Vector3(-0.6, 1.5, 0.6))
+	put(vp, "pot", Vector3(0.6, 1.5, 0.6), 1.0)
+	aim(vp, Vector3(0, 1.8, 0.4), 0.17)
+	for i in 30:
+		await process_frame
+	save(await grab(vp), "sort-rail")
+	vp.queue_free()
+
+
+## Things behind a house, with the kit's see-through veil off (left) and on (right). First a wall made of the
+## look kit's own solids (sort-veil), then a house from the town kit (sort-veil-town).
+func sort_veil() -> void:
+	var kit: GDScript = load("res://look/look.gd")
+	var town: GDScript = load("res://look/town/kit.gd")
+	for name: String in ["sort-veil", "sort-veil-town"]:
+		var vp := town_stage(Vector2i(SIZE.x / 2, SIZE.y))
+		var house := Node3D.new()
+		if name == "sort-veil":
+			kit.call("box", house, Vector3(4.6, 2.6, 0.6), Vector3(0, 1.3, -1), kit.get("WALL"))
+		else:
+			house = town.call("house", 5, 4, 5, 7)
+			house.position = Vector3(-2.5, 0, -2)
+		vp.add_child(house)
+		put(vp, "crate", Vector3(-1.2, 0, -3.2), 0.4)
+		var cat: Node3D = load("res://look/animals/animal.gd").call("make", "tux")     # the cat the house hides
+		cat.position = Vector3(0.4, 0, -3.0)
+		cat.rotation.y = 0.9
+		vp.add_child(cat)
+		put(vp, "pot", Vector3(1.7, 0, -2.8))
+		aim(vp, Vector3(0, 1.4, -1), 0.6)
+		for i in 30:
+			await process_frame
+		save(await strip(vp, 2, 2, func(i: int) -> void:
+			kit.call("set_all", house, &"veil", float(i))), name)
+		if name == "sort-veil-town":            # the veil beside the town's Ghost, to choose between
+			save(await strip(vp, 2, 2, func(i: int) -> void:
+				kit.call("set_all", house, &"veil", float(1 - i))
+				if i == 1:
+					load("res://look/town/ghost.gd").call("on", cat)), "sort-veil-or-ghost")
+		vp.queue_free()
 
 
 ## Tux, the flat animal from look/animals, beside a crate, a pot and the big fish on the town's paving: close on

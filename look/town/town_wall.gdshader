@@ -96,5 +96,6 @@ void fragment() {
 		float wr = ((open & 8) != 0 && dot(right, to_cam) <= 0.0) ? 2.0 * w1 : w1;
 		mark = max(mark, 1.0 - smoothstep(wr - 0.5, wr + 0.5, (UV2.x - u) / fu));
 	}
+	cream_on = c1.x > 0.5 ? 1.0 - smoothstep(cap - fv, cap + fv, d) : 0.0;
 	ALBEDO = finish(col, mark);
 }

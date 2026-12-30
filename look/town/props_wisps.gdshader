@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
-// Smell: three small curls of pale dots that rise, wander and shrink away. It is one flat card that always
+// Smell: three thin pale curls that rise, wander and shrink away. It is one flat card that always
 // faces the camera, so it costs one draw and no script.
 uniform vec3 colour : source_color = vec3(0.81, 0.91, 0.66);
 uniform vec3 ink : source_color = vec3(0.082, 0.102, 0.188);
@@ -17,18 +17,22 @@ void vertex() {
 
 void fragment() {
 	vec2 uv = vec2(UV.x * 0.75, 1.0 - UV.y);                           // the card is three quarters as wide as it is tall
-	float best = 9.0;                                                  // how far inside a dot this pixel is (below 0 is inside)
+	float best = 9.0;                                                  // how far inside a curl this pixel is (below 0 is inside)
 	for (int c = 0; c < 3; c++) {
 		float fc = float(c);
-		for (int i = 0; i < 4; i++) {
-			float t = fract(float(i) * 0.25 + TIME * 0.16 + fc * 0.37 + phase);      // 0 where the smell starts, 1 where it is gone
-			vec2 p = vec2(0.375 + (fc - 1.0) * 0.17 + 0.09 * sin(t * 6.5 + fc * 2.1) * (0.35 + t), 0.07 + t * 0.84);
-			float r = 0.062 * (1.0 - t) * smoothstep(0.0, 0.1, t) + 0.006;
-			best = min(best, length(uv - p) - r);
+		float life = fract(TIME * 0.16 + fc * 0.37 + phase);           // 0 where the curl starts, 1 where it is gone
+		float u = (uv.y - 0.05 - life * 0.45) / 0.48;                  // 0 at the curl's foot, 1 at its tip
+		if (u > 0.0 && u < 1.0) {
+			float wave = uv.y * 17.0 - TIME * 2.0 + fc * 2.1;
+			float x = 0.375 + (fc - 1.0) * 0.19 + 0.05 * sin(wave);
+			float slope = 0.85 * cos(wave);
+			float r = 0.042 * sin(u * 3.14159) * sin(min(life * 1.4 + 0.15, 1.0) * 3.14159) + 0.006;
+			if (r > 0.018)                                             // thinner than this is all ink rim: a black hair
+				best = min(best, abs(uv.x - x) / sqrt(1.0 + slope * slope) - r);
 		}
 	}
 	float fw = fwidth(best);
-	vec3 col = mix(colour * lit_tint, ink, smoothstep(-1.6 * fw, -0.8 * fw, best));      // a thin ink rim round each dot
+	vec3 col = mix(colour * lit_tint, ink, smoothstep(-1.6 * fw, -0.8 * fw, best));      // a thin ink rim round each curl
 	ALBEDO = mix(col, vec3(0.80, 0.81, 0.94), freeze);
 	ALPHA = step(best, 0.0);
 	ALPHA_SCISSOR_THRESHOLD = 0.5;

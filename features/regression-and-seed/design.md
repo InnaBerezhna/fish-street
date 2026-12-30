@@ -18,7 +18,7 @@ The owner's words: regression "is not a gimmick, it is a mechanic", the game mus
 
 4. When Tux loses his last heart, or falls into the sea, the same morning starts again, whole: the steps, the finds and the dogs are as they were. Nights already slept stay.
 5. There are no lives. The cat can die as often as the player needs.
-6. A death writes what Tux learned on the town, and the marks stay for the month: white dots for the round of every dog he met, red dots for where the pack walks once the fish is taken, a red mark where he died, a mark on every bird, loose tile and live wire he met, and every weak point, shrug and trait he found.
+6. A death writes what Tux learned on the town, and the marks stay for the month: white dots for the round of every dog he met, coral diamonds for where the pack walks once the fish is taken, a red mark where he died, a mark on every bird, loose tile and live wire he met, and every weak point, shrug and trait he found.
 7. Every return adds one receipt to a strip along the edge of the screen. A receipt is one line that says what the death bought, for example "the hound at the well turns left".
 8. A return that bought nothing new is a blank receipt, and a blank costs: Tux wakes with one heart grey for that morning. This is fear. Two blanks in a row grey two hearts, and one heart always stays. Catnip clears fear.
 9. The player can choose to return by holding the "morning again" button. On screen Tux walks out to the nearest dogs and sits still. A death he chooses teaches nothing, so a chosen return is always a blank.
@@ -32,9 +32,10 @@ The owner's words: regression "is not a gimmick, it is a mechanic", the game mus
 
 12. One seed deals a whole month. The same seed always gives the same month.
 13. The buildings never change. For each day the seed deals: which dogs stand where and how they walk; where the leader stands and its weak point, shrug and trait; where the loose things, small fish, milk and catnip are; which roofs have pigeons, crows, loose tiles and wet tin; which wire is live; where the grey cat sits; and whether an easy-looking fish is a trap.
+    - [ASSUMPTION] Day 1 has two dogs and one roof trouble in each valley, and each day adds one more of each: 2, 3, 4, and 5 on the last day. On day 1 the first dog on the quick ground way from the laundromat is a terrier that walks, with a ledge of height 2 or more within three tiles of its round. The reason is the balance model: with three dogs a valley a new player died on 41 percent of day 1 mornings, against a target of 10 to 25 percent, and the owner asked for first minutes that are enjoyable and a difficulty that rises gradually.
 14. For the month the seed deals: which nine of the twelve finds appear and where; which conditions hold; the last leader; the kinds of dog on each way out; and the mark (see [the build](../build/design.md)).
 15. Every dealt day can be won by at least one of the three ways, and no single way wins every day. Every month lets at least one build out, and no build gets out of every month. The level checks and the balance runs prove this for the seeds they try (see [balance](../../docs/balance.md)).
-16. The first five minutes of the first day are always dealt gently: one terrier that a jump from a box flattens, then a fight that can be won from the ground, then a hound with its weak point in plain sight.
+16. The first five minutes of the first day are always dealt gently: one walking terrier that a jump from a ledge flattens, then a second terrier for a fight that can be won from the ground, then a sleeping hound with its weak point in plain sight. The deal gives the home valley these three dogs on day 1 of every month, over the two that every other valley has.
 17. A new month uses a new seed. The seed is shown on the end card and can be typed in to play the same month again.
 
 ### Between months

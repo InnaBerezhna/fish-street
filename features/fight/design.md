@@ -101,6 +101,7 @@ The owner asked for this direction on 30 December 2026: the fight "must be Perso
 - The freeze is a beat of its own: a short hit-stop, a slanted ink banner that names the start (Ambush, Face-off, Caught), and the camera moves about 15 percent closer.
 - The four moves sit as four chips in the shape of the pad's face buttons. Each chip shows the button, the move and the live result, for example "5 on 8: on its back" or "weak point". A move that cannot be used has no chip.
 - Over each dog: its number and one word for its next move. The dog being aimed at also shows its four marks.
+- When dogs crowd, each number is tied to its dog by a line. The End prompt turns coral when ending the turn leaves the cat on a dog's line. The steps to LOUD show only if the game has the LOUD rule, and the rule itself stays (rule 28). [ASSUMPTION] for the owner to approve or change.
 - "AGAIN" and the pile-on get the loudest feedback in the game (the large tier in [feel](../feel/design.md)).
 - A fight never opens a second screen. Everything happens in the street where the hit landed.
 

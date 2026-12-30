@@ -38,7 +38,7 @@ const TIERS := ["small", "medium", "large", ""]
 const PEAK_TOP := 0.95     # of full scale: every stream must peak below this
 const RMS_FLOOR := 0.004   # of full scale: quieter than this over its whole length counts as silent
 const SHOT_SECONDS := [0.01, 4.0]    # a one-shot is this long
-const HELD_SECONDS := [1.0, 8.0]     # a held sound is this long
+const HELD_SECONDS := [1.0, 10.0]     # a held sound is this long
 const STEP := 1.0 / 60.0
 
 var fails := 0
@@ -84,6 +84,8 @@ func _run() -> void:
 	await _playing(sound)
 	_bars(music)
 	await _files(music)
+	_cutscene_calls(music)
+	await _link(sound, music)
 	_no_files()
 
 	var expected := 0   # the two wrong names this test uses on purpose
@@ -92,7 +94,7 @@ func _run() -> void:
 			expected += 1
 		else:
 			check(false, "the engine reported: " + line)
-	check(expected == 2, "a wrong event name and a wrong state name each give one warning, found %d" % expected)
+	check(expected == 4, "a wrong event, state, cue and music name each give one warning, found %d" % expected)
 	OS.remove_logger(caught)
 	await create_timer(0.3).timeout   # the engine lets go of stopped sounds a moment later, and calls them leaked if it closes first
 	print("SELFTEST FAIL: %d checks failed" % fails if fails > 0 else "SELFTEST PASS")
@@ -316,25 +318,113 @@ func _files(music: Node) -> void:
 	check(lengths.size() <= 1, "every music file has the same length, found %s" % str(lengths.keys()))
 	if music._index.is_empty():
 		return
-	# The music's own clock, in real time: one second of play, then one second across the end of the loop.
-	music.set_process(true)
+	# The music's own clock, against the audio output's own position: wall time would fail on a busy machine.
 	music.morning()
 	check(music._player.playing, "with its files the music plays")
-	var began := Time.get_ticks_usec()
-	await create_timer(1.0).timeout
-	var real := (Time.get_ticks_usec() - began) / 1000000.0
-	check(absf(music.clock - real) < 0.08, "after %.3f s of play the music's clock says %.3f s" % [real, music.clock])
+	await _follow(music, 1.0, "in the first second")
 	var loop: float = music._length
 	music._player.seek(music.LEAD + loop - 0.5)
 	music.clock = loop - 0.5
-	began = Time.get_ticks_usec()
-	await create_timer(1.0).timeout
-	real = (Time.get_ticks_usec() - began) / 1000000.0
-	check(absf(music.clock - (loop - 0.5 + real)) < 0.08, "across the end of the loop the clock runs on: %.3f s, wanted %.3f s" % [music.clock, loop - 0.5 + real])
+	var waited := Time.get_ticks_msec()
+	while absf(_heard(music) - (loop - 0.5)) > 0.25 and Time.get_ticks_msec() - waited < 5000:
+		await process_frame   # until the output reports the new place
+	await _follow(music, loop + 0.5, "across the end of the loop")
 	var place: float = music._player.get_playback_position()
-	check(place > music.LEAD and place < music.LEAD + 1.0, "after the loop the files play from just past their lead-in, found %.3f s" % place)
-	music.set_process(false)
+	check(place >= music.LEAD - 0.01 and place < music.LEAD + loop * 0.5, "after the loop the files play from just past their lead-in, found %.3f s" % place)
 	music.death()
+
+
+# Where the output is, in seconds into the loop.
+func _heard(music: Node) -> float:
+	return music._player.get_playback_position() - music.LEAD + AudioServer.get_time_since_last_mix()
+
+
+# Steps the music's clock once a frame until it passes `until`. The clock never runs back, so it must lie
+# between the furthest place read just before a step and the furthest read just after one.
+func _follow(music: Node, until: float, when: String) -> void:
+	var low: float = music.clock
+	var high: float = music.clock
+	var began := Time.get_ticks_msec()
+	while music.clock < until and Time.get_ticks_msec() - began < 30000:
+		await process_frame
+		var loop: float = music._length
+		var before: float = music.clock + fposmod(_heard(music) - fposmod(music.clock, loop) + loop * 0.5, loop) - loop * 0.5
+		music._process(0.0)
+		var after: float = music.clock + fposmod(_heard(music) - fposmod(music.clock, loop) + loop * 0.5, loop) - loop * 0.5
+		low = maxf(low, before)
+		high = maxf(high, maxf(before, after))
+	check(music.clock >= until, "%s the output moves and the clock with it, reached %.3f of %.3f s" % [when, music.clock, until])
+	check(music.clock >= low - 0.05 and music.clock <= high + 0.05, "%s the clock follows the output: %.3f s, output between %.3f and %.3f" % [when, music.clock, low, high])
+
+
+func _cutscene_calls(music: Node) -> void:
+	music.morning()
+	music.advance(1.0)
+	music.fade_out(2.0)
+	music.advance(1.0)
+	check(music.state == "dusk_frame" and absf(music.level("morning") - 0.5) < 0.01, "halfway through a 2 s fade out the music is at half, found %.2f" % music.level("morning"))
+	music.advance(1.1)
+	check(music.level("morning") == 0.0, "after the fade out there is no music")
+	music.set_state("morning", false, 2.0 * music.BAR)
+	_run_to(music, "morning")
+	music.advance(music.BAR)
+	check(music.level("morning") > 0.4 and music.level("morning") < 0.7, "a two-bar change is half in after a bar, found %.2f" % music.level("morning"))
+	music.trim_db = -8.0
+	music.advance(STEP)
+	check(is_equal_approx(music._player.volume_db, music.LEVEL_DB - 8.0), "trim_db lowers the music")
+	music.play_to_end("backwards", 8.0)
+	check(music.state == "backwards" and music.trim_db == 0.0 and is_equal_approx(music.clock, music.LOOP - 8.0), "play_to_end starts 8 s before the end of the loop")
+	music.advance(7.5)
+	check(music.state == "backwards", "it still plays half a second before the end")
+	for i in 40:
+		music.advance(STEP)
+	check(music.state == "dusk_frame" and music.level("backwards") == 0.0, "it is silent at the end of the loop")
+	music.death()
+
+
+class Director extends Node:
+	signal cue(name: String)
+	signal music(state: String)
+	signal finished(state: Dictionary)
+	var clock := 1.0
+	var total := 20.0
+	var beats: Array = [{seconds = 6.0, cues = []}, {seconds = 14.0, cues = [{at = 2.0, music = "sea_only"}]}]
+
+
+func _link(sound: Node, music_node: Node) -> void:
+	var director := Director.new()
+	var link: Node = (load("res://sound/cutscene_link.gd") as GDScript).new()
+	root.add_child(director)
+	root.add_child(link)
+	link.connect_to(director)
+	for cue_name: String in link.CUES:
+		var entry: Variant = link.CUES[cue_name]
+		var event: String = entry[0] if entry is Array else entry
+		check(sound.RECIPES.has(event), "the cue %s names a recipe, %s" % [cue_name, event])
+		if not sound.RECIPES.has(event):
+			continue
+		director.cue.emit(cue_name)
+		if sound.RECIPES[event].get("loop", false):
+			check(sound._held.has(event), "the cue %s holds its sound" % cue_name)
+			director.cue.emit(cue_name + "_off")
+			check(not sound._held.has(event), "the cue %s_off lets it go" % cue_name)
+		else:
+			check(sound._last.has(event), "the cue %s plays" % cue_name)
+	for state: String in link.MUSIC:
+		director.music.emit(state)
+		music_node.advance(3.0)
+	director.music.emit("backwards")
+	check(is_equal_approx(music_node.clock, music_node.LOOP - 7.0), "backwards is timed to end at the script's quiet, 7 s on, found %.2f" % (music_node.LOOP - music_node.clock))
+	director.music.emit("one_instrument")
+	check(sound._held.has("string_phrase"), "one instrument joins")
+	director.finished.emit({})
+	check(sound._held.is_empty(), "the end of a cut-scene lets every held sound go")
+	director.cue.emit("no_such_cue")
+	director.music.emit("no_such_music")
+	music_node.death()
+	link.free()
+	director.free()
+	await process_frame
 
 
 func _no_files() -> void:

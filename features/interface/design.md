@@ -24,15 +24,16 @@ Nothing here has been played. The fight chips were built once as a first sketch.
 The owner asked: "make sure that UI is not cluttered at all ... it must be useful and minimal, at the same time input aware, i.e. controller vs the keyboard."
 
 - [ASSUMPTION] At rest the street shows only the hearts, the steps of light and the number over each dog in view.
-- [ASSUMPTION] Everything else shows when it changes, for about three seconds, or while a look button is held.
+- [ASSUMPTION] Everything else shows when it changes, for about three seconds, or while the look button is held. The look button is the left trigger or Tab, and neither does anything else.
+- [ASSUMPTION] In a fight at rest the screen shows only the hearts, whose turn it is, end the turn, the moves that can be used, the result of the move in focus, a number for each fighter, a next-move line for each dog and the weak point of the aimed dog.
 - [ASSUMPTION] In a fight the second line of a dog's chip (its four marks) shows only on the dog being aimed at.
 - [ASSUMPTION] At rest a leader shows only its number. Its trait word shows on the dog being aimed at, in a fight, and while the look button is held.
-- [ASSUMPTION] An action that cannot be used is not shown.
+- [ASSUMPTION] An action that cannot be used is not shown. A chip that cannot be pressed is hidden at rest, and a refused press shows its reason for about a second and a half.
 - [ASSUMPTION] Every prompt shows the device last used and switches at once, with brand-neutral pad glyphs.
 
 ### In a fight
 
-9. Four chips sit in the shape of the pad's face buttons, near the active cat: Pounce, Claw, Bat, Yowl. Each shows the button, the move and the live result. A move that cannot be used has no chip, and pressing its button says why.
+9. Four chips sit in the shape of the pad's face buttons, near the active cat: Pounce, Claw, Bat, Yowl. Each shows the button and the move, and the move in focus shows the live result. A move that cannot be used has no chip, and pressing its button shows why for about a second and a half.
 10. Two more prompts appear only when they apply: Tag, and the pile-on.
 11. The ring under the active cat shows its range and turns coral where ending the turn would cost a heart.
 12. Each dog shows its number and one word for its next move. The dog being aimed at also shows its four marks.
@@ -66,6 +67,7 @@ The owner asked: "make sure that UI is not cluttered at all ... it must be usefu
 | End the turn, lie down at a sleeping place | RB | E |
 | Pile-on (when offered) | LB and RB together | Enter |
 | Drop a small fish as bait | RT | F |
+| Look: days, fish, build and receipts (hold) | LT | Tab |
 | Look ahead | right stick | |
 | The tap (after the old cat's night) | click the right stick | T |
 | Pause | Start | Esc |

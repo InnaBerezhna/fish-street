@@ -18,8 +18,8 @@ const Hud := preload("res://look/ui/hud.gd")
 const CLEAR := Color(0, 0, 0, 0)
 const BUSES: Array[String] = ["Music", "Effects", "Interface"]
 const CONTROLS := [["move", "Move"], ["pounce", "Jump, and pounce by landing"], ["claw", "Claw"], ["bat", "Bat, push, put the fish down"],
-	["yowl", "Yowl"], ["sneak", "Sneak"], ["tag", "Tag, in a fight"], ["end", "End the turn, lie down"], ["pile", "Pile-on"], ["bait", "Drop a small fish"],
-	["tap", "The tap"], ["again", "Morning again (hold)"]]
+	["yowl", "Yowl"], ["sneak", "Sneak, in the street"], ["tag", "Tag, in a fight"], ["end", "End the turn, or lie down"], ["pile", "Pile-on, in a fight"], ["bait", "Drop a small fish"],
+	["tap", "The tap"], ["look", "Look at everything (hold)"], ["again", "Morning again (hold)"]]
 
 
 ## A button of the kit. The one with the focus is the marigold plate with its teal block; the others are ink.
@@ -238,6 +238,10 @@ class Stack extends CanvasLayer:
 	var _focus: Array = []
 
 	func push(card: Control) -> void:
+		var frame: Node = get_tree().get_first_node_in_group("last_frame") if is_inside_tree() else null
+		if card is EndCard and frame != null:      # the end card comes after the last frame, never over it
+			frame.last_frame_done.connect(push.bind(card), CONNECT_ONE_SHOT)
+			return
 		_focus.append(get_viewport().gui_get_focus_owner() if is_inside_tree() else null)
 		_cards.append(card)
 		add_child(card)
@@ -270,6 +274,12 @@ class MorningCard extends Card:
 	var _receipt_box := PanelContainer.new()
 	var _chance: Label
 	var _warning: Label
+	var _before := Hud.Receipts.new()
+
+	## Every receipt of the month, oldest first, this morning's last: the card lists the ones before it.
+	func set_receipts(lines: Array) -> void:
+		_before.set_receipts(lines.slice(0, -1))
+		_before.visible = lines.size() > 1
 
 	func _init() -> void:
 		super()
@@ -282,6 +292,11 @@ class MorningCard extends Card:
 		_receipt.custom_minimum_size.x = 760
 		_receipt_box.add_child(_receipt)
 		body.add_child(_receipt_box)
+		_before.shown = 3
+		_before.mark_newest = false
+		_before.visible = false
+		_before.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		body.add_child(_before)
 		var row := _row(26)
 		var name_words := Style.label("CHANCE OF\nGETTING OUT", 30, Look.PAPER)
 		name_words.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -381,6 +396,18 @@ class Pause extends Card:
 	var shake := Notches.new("Shake", 0.7)
 	var flashing := Switch.new("Reduce flashing")
 	var motion := Switch.new("Reduce camera motion")
+	var list_button := PlateButton.new("RECEIPTS")
+	var _controls := Controls.new()
+	var _receipts := Hud.Receipts.new()
+
+	## Every receipt of the month, oldest first. The button swaps the list of controls for them.
+	func set_receipts(lines: Array) -> void:
+		_receipts.set_receipts(lines)
+
+	func _swap() -> void:
+		_receipts.visible = not _receipts.visible
+		_controls.visible = not _receipts.visible
+		list_button.text = "CONTROLS" if _receipts.visible else "RECEIPTS"
 
 	func _init() -> void:
 		super()
@@ -401,10 +428,16 @@ class Pause extends Card:
 		shake.changed.connect(func(v: float) -> void: feel_changed.emit("shake", v))
 		flashing.switched.connect(func(on: bool) -> void: feel_changed.emit("flashing", 1.0 if on else 0.0))
 		motion.switched.connect(func(on: bool) -> void: feel_changed.emit("motion", 1.0 if on else 0.0))
-		for c: Control in [shake, flashing, motion, quit_button]:
+		for c: Control in [shake, flashing, motion, list_button, quit_button]:
 			left.add_child(c)
 			list.append(c)
-		cols.add_child(Controls.new())
+		list_button.custom_minimum_size.y = 64
+		quit_button.custom_minimum_size.y = 64
+		cols.add_child(_controls)
+		_receipts.shown = 12
+		_receipts.visible = false
+		cols.add_child(_receipts)
+		list_button.pressed.connect(_swap)
 		resume_button.pressed.connect(func() -> void: resumed.emit())
 		quit_button.pressed.connect(func() -> void: quit.emit())
 		first = resume_button
@@ -432,6 +465,7 @@ class EndCard extends Card:
 	var done_button := PlateButton.new("TITLE")
 	var copy_button := PlateButton.new("COPY THE SEED")
 	var _who: Label
+	var _stayed: Label
 	var _facts := VBoxContainer.new()
 	var _receipts := Hud.Receipts.new()
 	var _seed: Label
@@ -441,6 +475,9 @@ class EndCard extends Card:
 		super()
 		_who = _title("", 60)
 		body.add_child(_who)
+		_stayed = Style.text("", Style.SMALL, Look.PAPER)
+		_stayed.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		body.add_child(_stayed)
 		var cols := _row(60)
 		body.add_child(cols)
 		_facts.add_theme_constant_override("separation", 4)
@@ -467,8 +504,10 @@ class EndCard extends Card:
 		_traps = [[[copy_button, done_button], true]]
 
 	## `who` names who walked out. `played` is a list of [words, value] rows: time on roofs, fights, and so on.
-	## `chosen` marks a seed the player typed in.
-	func set_month(who: String, receipts: Array, mornings: int, fish: int, played: Array, seed_words: String, chosen := false) -> void:
+	## `chosen` marks a seed the player typed in. `stayed` is one line for each cat who did not walk out.
+	func set_month(who: String, receipts: Array, mornings: int, fish: int, played: Array, seed_words: String, chosen := false, stayed: Array = []) -> void:
+		_stayed.text = "\n".join(PackedStringArray(stayed))
+		_stayed.visible = not stayed.is_empty()
 		_who.text = who.to_upper()
 		_seed_words = seed_words
 		_seed.text = "SEED  %s%s" % [seed_words, "  (chosen)" if chosen else ""]

@@ -76,7 +76,7 @@ A condition uses these and nothing else.
 | `walks_out` | yes or no for each cat | The cats who leave town. In script 05 they leave with Tux. In script 06 Tux has stayed: `walks_out` of kitten says whether the kitten gets out. |
 | `most_used_way` | roofs, ground, dogs, none | The way the kitten saw Tux take most often. |
 
-[ASSUMPTION] Two values are added to the names the scripts were given, because the rules need them. `lay_against` can be "nobody": a loud fight at a sleeping place empties it, and the night then counts for no cat. `most_used_way` can be "none": if no way had more than 40 percent of Tux's time, the kitten sits at the corner.
+[ASSUMPTION] Two values are added to the month's facts, because the rules need them. `lay_against` can be "nobody": a loud fight at a sleeping place empties it, and the night then counts for no cat. `most_used_way` can be "none": if no way had more than 40 percent of Tux's time, the kitten sits at the corner.
 
 `lay_against` is never kitten at the first dusk, so script 02 has no kitten version in slots 1 and 7. On the first day the sleeping place at home is the old cat's hollow. The hole is a place to sleep only from the second day.
 
@@ -112,7 +112,7 @@ An act that is not on this list is marked NEW ACT in the beat. There are five in
 | Open eyes | Tux | 01 beat 6 |
 | Step short on a lame leg | Tux | 02 beat 8 |
 
-"Go flat" and "hop sideways" are both in the story and the note on the cats. They are on this list because the list of acts the scripts were given does not have them.
+"Go flat" and "hop sideways" are both in the story and the note on the cats. They are on this list because the director's list of acts does not have them.
 
 ## The end of a cut-scene
 
@@ -121,7 +121,7 @@ Scripts 02 to 04 end on the same two beats. Script 01 shows the leader in beat 1
 1. **Tomorrow.** The camera cuts to the place where the next day's leader stands. The leader holds the big fish, its number rises over it, and the count of days left is shown. What the player does with it: they see what stands over and around the leader before they plan the day.
 2. **The morning frame.** The camera travels from the leader back to the laundromat roof and stops on the frame the day starts from. The black bars slide out and the controls are the player's. What the player does with it: they see how far the leader is from home and in which direction, and which cats stand beside Tux today.
 
-[ASSUMPTION] The contract says that play starts from the frame that shows the leader, and also that the day starts at home. The leader stands far from home, so the scripts show the leader first and then bring the camera home in one move. Play begins without a cut.
+[ASSUMPTION] The notes ask for two things: that play starts from the frame that shows the leader, and that the day starts at home. The leader stands far from home, so the scripts show the leader first and then bring the camera home in one move. Play begins without a cut.
 
 Scripts 05 and 06 have no tomorrow. They end on the last frame: the whole town from far back.
 

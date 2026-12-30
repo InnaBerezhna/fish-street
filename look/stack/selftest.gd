@@ -89,9 +89,9 @@ func test_slices() -> bool:
 	# the crate: solid at its heart, empty above it, and its surface where the solids say
 	var crate := Stack.bake("crate", true)
 	check(at(crate, Vector3(0, 0.45, 0)) < -0.1, "the crate is solid at its heart")
-	check(at(crate, Vector3(0, 0.96, 0)) > 0.03, "the crate is empty above its top")
+	check(at(crate, Vector3(0, 1.06, 0)) > 0.03, "the crate is empty above its top")
 	check(absf(at(crate, Vector3(0.45, 0.45, 0))) < 0.012, "the crate's side is at 0.45 m")
-	check(absf(at(crate, Vector3(0, 0.9, 0))) < 0.012, "the crate's top is at 0.9 m")
+	check(absf(at(crate, Vector3(0, 1.0, 0))) < 0.012, "the crate's top is at 1.0 m, the town's step")
 	# a ball: the pot's leaves are round, so neighbouring slices differ and the blend has work to do
 	var pot := Stack.bake("pot", true)
 	check(at(pot, Vector3(0, 0.2, 0)) < 0.0 and at(pot, Vector3(0.4, 0.2, 0)) > 0.0, "the pot is solid inside and empty outside")
@@ -334,6 +334,16 @@ func test_loose() -> bool:
 		check(give[i] <= 0.07 * look.tall + slice, "%s: the springs give the free end at most 7%% of its height (%.3f m of %.2f)" % [kinds[i], give[i], look.tall])
 		print("  %-9s rest %.2f s   at rest %.3f m from the floor   deepest in a hit %.3f m   look to body %.4f m   spring give %.3f m (%.1f slices)" % [kinds[i], rest[i], lies, low[i], apart[i], give[i], give[i] / slice])
 		bodies[i].free()
+	var post := Stack.body("lamp")
+	root.add_child(post)
+	post.apply_impulse(Vector3(50, 0, 0), Vector3(0, 2, 0))
+	for step in 30:
+		await physics_frame
+	check(post.position.is_zero_approx() and post.basis.y.is_equal_approx(Vector3.UP), "a lamp that is hit stays where it is, upright")
+	post.free()
+	var rung := Stack.body("bell")
+	check(rung.freeze, "a bell stays on its hook")
+	rung.free()
 	floor.free()
 	Stack.ground_mask = 0
 	return true

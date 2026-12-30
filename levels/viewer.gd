@@ -1,6 +1,6 @@
 extends Node
 ## Shows any map in grey boxes, from the game camera or from above.
-##   godot --path . res://levels/viewer.tscn -- --place the_yard --view cam --at 27,13
+##   godot --path . res://levels/viewer.tscn -- --place laundry --view cam --at 27,13
 ##   godot --path . res://levels/viewer.tscn -- --place all --view top --shot /full/path/town-top.png --size 3000x800
 ## Options (after "--"):
 ##   --place <id|all>     which place (default all)

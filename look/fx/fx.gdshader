@@ -2,12 +2,11 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
 // One flat shape of an effect: a puff, a shard, a star, a streak, a splat or a ring, with an ink line round it.
 // Every shape of every effect is one square of a MultiMesh. The square's own colour is the fill (alpha 1 adds
-// the ink line), and its custom data says: x the shape, y how far it has faded (it breaks into dots, it never
+// the ink line), and its custom data says: x the shape, y how far it has faded (it wears away from its rim, it never
 // goes see-through), z how it lies (0 faces the camera, 1 a streak along its x axis, 2 flat as placed),
 // w a number that makes each shape a little different.
 uniform vec3 ink : source_color = vec3(0.082, 0.102, 0.188);
-uniform float ink_px = 2.5;        // width of the ink line, in pixels on a 720 pixel tall screen
-uniform float dot_px = 6.0;
+uniform float ink_px = 1.5;        // width of the ink line, in pixels on a 720 pixel tall screen
 uniform float pull = 1.2;          // metres toward the camera, so a burst is not cut off by the ground it stands on
 
 varying flat vec4 how;
@@ -56,13 +55,12 @@ float shape(float s, vec2 p, float seed) {      // below zero inside the shape
 
 void fragment() {
 	float k = VIEWPORT_SIZE.y / 720.0;
-	float d = shape(how.x, vec2(UV.x * 2.0 - 1.0, 1.0 - UV.y * 2.0), how.w);
+	float d = shape(how.x, vec2(UV.x * 2.0 - 1.0, 1.0 - UV.y * 2.0), how.w) + how.y * (how.x > 4.5 ? 0.11 : 0.7);
 	float px = d / max(fwidth(d), 0.00001);                            // how many pixels this point is from the rim
-	vec2 g = mat2(vec2(0.707, -0.707), vec2(0.707, 0.707)) * FRAGCOORD.xy / (dot_px * k);
-	if (px > 0.0 || (how.y > 0.0 && length(fract(g) - 0.5) > (1.0 - how.y) * 0.75)) {
+	if (px > 0.0) {
 		discard;
 	}
 	vec3 c = tint.rgb;
 	c = mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045)));     // the colour arrives as written, not as light
-	ALBEDO = (tint.a > 0.5 && px > -ink_px * k) ? ink : c;
+	ALBEDO = (tint.a > 0.5 && px > -ink_px * k * (1.0 - how.y)) ? ink : c;
 }

@@ -52,7 +52,7 @@ static func _palette(root: Node3D) -> void:
 		Look.ball(root, Vector3(0.8, 0.8, 0.8), Vector3(x, 1.5, z), c)
 
 
-## The rules of the look in one picture: cream top edges on what can be stood on, cloth, a house thinned to dots.
+## The rules of the look in one picture: cream top edges on what can be stood on, cloth, a house turned see-through.
 static func _rules(root: Node3D) -> void:
 	_ground(root)
 	Look.box(root, Vector3(4, 2, 3), Vector3(-6, 1, -1), Look.WALL, {"top": true})

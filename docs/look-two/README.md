@@ -75,3 +75,21 @@ The pictures in `first-engine-tests/` are real output from Godot 4.8, made befor
 | `feel-solid.png` | A cat built from solids walks, jumps, braces, lands and blinks through procedural animation |
 | `town-lane.png`, `town-quay.png` | Houses with roofs, shutters, balconies and awnings from boxes |
 | `1-quay-start.png` to `4-steps-under-the-arch.png` | An early grey-box town dressed in the look. It shows what is still wrong: steps and lanes read alike, the flat sea fills the screen, and the picture is busy without being rich. Its on-screen text shows controls from an older design. |
+
+## The kit as it is now
+
+The pictures in `kit/` are real output from the code in `look/`, `levels/`, `cutscene/` and `sampler/` in this repository. Where they differ from the first engine tests, these are right. No picture in `kit/` has a dot pattern, and none may come back.
+
+| File | What it shows | Made by |
+|---|---|---|
+| `five-cats.png`, `five-dogs.png` | The cast at close range. Tux, the kitten and the old cat each have one white front paw, the family's mark | `look/animals/` |
+| `tux-torn-ear.png` | The torn ear as a deep V cut. It is clear in a close shot and faint at game size | `animal.set_scar("ear")` |
+| `tux-jump.png` | The crouch, the rise and the landing of one jump | `animal.crouch()` and the springs in `look/anim/` |
+| `one-crate.png`, `crates-fixed-and-loose.png` | Sprite stacking on one crate, and the two straps that mark a crate the cat cannot push | `Stack.make("crate")`, `{"strapped": true}` |
+| `town-harbour-square.png`, `town-laundry-roofs.png` | Two places of the town, dressed, at the game camera's height | `Dress.place(...)` |
+| `gates.png` | Two gates on the quay with their numbers, seen from the game camera | `look/town/` |
+| `behind-a-house.png` | The see-through house beside the flat outline of an animal behind a wall | `Ghost.on(animal)`; see "Seeing behind a house" in `look/README.md` |
+| `fight-display.png` | Three dogs with their numbers tied to them, the hearts and the turn prompts | `Fight.Hud.new()` |
+| `effects.png` | The five effects | `Fx.land`, `Fx.hit`, `Fx.hurt`, `Fx.pick`, `Fx.splash` |
+| `town-walk.png` | The cat walking on the dressed town with solid ground | `sampler/walk.tscn` |
+| `first-cutscene-sheet.png` | The twelve beats of the first cut-scene on the dressed town | `sampler/film.tscn` |

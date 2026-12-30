@@ -6,6 +6,9 @@ extends Node
 ##   Music.light_spent(1)              the music loses its top with each step of light
 ##   Music.death()                     silence at once
 ##   Music.morning()                   from the beginning again
+##   Music.fade_out(2.0)               the music leaves over two seconds (the purr, the sea)
+##   Music.play_to_end("backwards", 8) the last 8 seconds of the loop, then silence on its last note
+##   Music.trim_db = -8.0              the same state, lower; death() and morning() set it back to 0
 ## A file that is not there is left out, without an error; with no files at all the states and
 ## the bar count still run, and nothing is heard.
 
@@ -16,6 +19,7 @@ const BAR_BEATS := 4
 const BEAT := 60.0 / BPM
 const BAR := BEAT * BAR_BEATS
 const FADE := 0.15      # seconds; a change starts this long before its line and is whole on the line
+const LOOP := BAR * 24  # every file's loop, after its lead-in
 const LEAD := BEAT      # seconds at the head of every file that are never heard: the loop goes back to
 						# here and not to the file's first samples, which Ogg Vorbis does not keep exactly
 const FILES := ["morning", "dusk_light", "fight", "fight_layer", "ten_days", "last_day", "without_you", "backwards"]
@@ -55,6 +59,7 @@ var pending := ""        # what will be heard from the next line
 var clock := 0.0         # seconds of music since it last started; bars and beats are counted from it
 var last_change := 0.0   # the line, on the clock, where the last change landed
 var chain := 0
+var trim_db := 0.0       # for "the tune, low"
 var missing: Array[String] = []
 
 var _player := AudioStreamPlayer.new()
@@ -64,6 +69,9 @@ var _gain := {}          # file -> how much of it is heard now, 0 to 1
 var _length := 0.0
 var _running := false
 var _chain_ending := false
+var _fade := FADE        # how long the change that is heard now takes
+var _next_fade := FADE
+var _end := 0.0          # the clock at which play_to_end falls silent; 0 for never
 var _tick := 0
 var _top: AudioEffectLowPassFilter
 var _top_hz: float = LIGHT_HZ[0]
@@ -113,17 +121,20 @@ func _process(_delta: float) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and not OS.has_feature("movie"):   # a film is recorded at full level, watched or not
 		_focus = UNFOCUSED
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		_focus = 1.0
 
 
 ## Asks for a state. It lands on the next bar line (or beat, for ON_BEAT), or at once with `now`.
-func set_state(to: String, now := false) -> void:
+## `fade` is how many seconds the change takes once it starts.
+func set_state(to: String, now := false, fade := FADE) -> void:
 	if not STATES.has(to):
 		push_warning("Music: no state named %s" % to)
 		return
+	_next_fade = fade
+	_end = 0.0
 	if not _running:   # nothing was playing: start from the beginning
 		_running = true
 		clock = 0.0
@@ -135,6 +146,31 @@ func set_state(to: String, now := false) -> void:
 		_land(to, clock)
 	elif to != state or pending != "":
 		pending = to
+
+
+## The music leaves over `seconds`, starting now. The next set_state brings it back.
+func fade_out(seconds := 2.0) -> void:
+	if not _running:
+		return
+	pending = ""
+	_end = 0.0
+	_next_fade = seconds
+	_land("dusk_frame", clock)
+
+
+## Starts a state `seconds` before the end of its loop and falls silent there, so that it stops on
+## the tune's last note (backwards: on the tune's first). seconds is at most LOOP, 57.6.
+func play_to_end(to: String, seconds: float) -> void:
+	if not STATES.has(to):
+		push_warning("Music: no state named %s" % to)
+		return
+	death()
+	_running = true
+	clock = LOOP - clampf(seconds, 0.0, LOOP)
+	_end = LOOP
+	_land(to, clock)
+	if _player.stream != null:
+		_player.play(LEAD + clock)
 
 
 ## An AGAIN: the fight's layer joins at once, louder along the chain. n is the place in the chain, from 1.
@@ -162,6 +198,10 @@ func death() -> void:
 	state = ""
 	pending = ""
 	chain = 0
+	trim_db = 0.0
+	_fade = FADE
+	_next_fade = FADE
+	_end = 0.0
 	for file: String in FILES:
 		_set_gain(file, 0.0)
 
@@ -173,6 +213,13 @@ func morning() -> void:
 	if _top != null:
 		_top.cutoff_hz = _top_hz
 	set_state("morning")
+
+
+## Quits the game. Quitting while the music plays makes Godot report its files as still in use.
+func quit_game() -> void:
+	death()
+	await get_tree().create_timer(0.3).timeout
+	get_tree().quit()
 
 
 ## Moves the music's clock on. The game does this itself every frame; a test calls it to step time.
@@ -189,12 +236,14 @@ func advance(seconds: float) -> void:
 			var to := pending
 			pending = ""
 			_land(to, floorf(after / unit) * unit)
+	if _end > 0.0 and clock + FADE >= _end:
+		fade_out(FADE)
 	for file: String in FILES:
-		_set_gain(file, move_toward(_gain[file], _target(file), seconds / FADE))
+		_set_gain(file, move_toward(_gain[file], _target(file), seconds / _fade))
 	if _top != null:
 		_top.cutoff_hz = lerpf(_top.cutoff_hz, _top_hz, 1.0 - exp(-4.0 * seconds))
 	_focus_now = move_toward(_focus_now, _focus, seconds * 2.0)
-	_player.volume_db = LEVEL_DB + linear_to_db(_focus_now)
+	_player.volume_db = LEVEL_DB + trim_db + linear_to_db(_focus_now)
 
 
 ## How much of a file is heard now, 0 to 1.
@@ -209,6 +258,8 @@ func bar() -> int:
 func _land(to: String, line: float) -> void:
 	state = to
 	last_change = line
+	_fade = _next_fade
+	_next_fade = FADE
 	if state != "fight":
 		chain = 0
 	state_changed.emit(state)

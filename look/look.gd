@@ -67,6 +67,8 @@ const _FLAT_SOFT := preload("res://look/shaders/flat_soft.gdshader")
 const _SHADOW := preload("res://look/shaders/shadow.gdshader")
 const _HULL := preload("res://look/shaders/hull.gdshader")
 const _HULL_SOFT := preload("res://look/shaders/hull_soft.gdshader")
+static var _veils := {}
+const _INKED := "ALBEDO = finish(col, mark);"
 const _DOTS := preload("res://look/shaders/dots.gdshader")
 const _SEA := preload("res://look/shaders/sea.gdshader")
 const _SKY := preload("res://look/shaders/sky.gdshader")
@@ -248,15 +250,13 @@ static func _each_mat() -> Array[ShaderMaterial]:
 	return out
 
 
-## A flat shape of dots (what a dog sees, rings, trails). `fill` 0 to 1 is how big the dots are.
+## A flat, even tint with a clean edge (what a dog sees, rings, trails). `fill` 0 to 1 is how solid it is.
 static func dots(colour: Color, fill := 0.5, o: Dictionary = {}) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = _DOTS
 	m.set_shader_parameter("colour", colour)
 	m.set_shader_parameter("fill", fill)
-	m.set_shader_parameter("dot_px", float(o.get("dot_px", 6.0)))
 	m.set_shader_parameter("edge", float(o.get("edge", 0.0)))
-	m.set_shader_parameter("fade", float(o.get("fade", 0.0)))
 	return m
 
 
@@ -473,7 +473,7 @@ static func shadow(parent: Node3D, size: Vector2, at := Vector3(0, 0.02, 0)) -> 
 	return _put(parent, _unit("quad"), Vector3(size.x, 1.0, size.y), at, _mats["shadow"], {"shadow": false})
 
 
-## A flat disc of dots on the ground, for marks. `colour` and `fill` as in dots().
+## A flat tinted disc on the ground, for marks. `colour` and `fill` as in dots().
 static func disc(parent: Node3D, radius: float, at: Vector3, colour: Color, fill := 0.5, o: Dictionary = {}) -> MeshInstance3D:
 	var m := _put(parent, _unit("cyl"), Vector3(radius * 2.0, 0.01, radius * 2.0), at, dots(colour, fill, o), {"shadow": false})
 	return m
@@ -595,18 +595,73 @@ static func aim(cam: Camera3D, target: Vector3, zoom := 1.0, yaw_degrees := 0.0)
 
 
 ## Sets a per-object shader value on every mesh below `node`: "keep" (1 stays in colour during the fight freeze),
-## "flash" (1 is paper white, for the frame a hit lands) or "veil" (1 leaves only dots, for a house that hides the cat).
+## "flash" (1 is paper white, for the frame a hit lands) or "veil" (1 turns a house that hides the cat see-through as a whole: a pale tint inside its ink line).
 static func set_all(node: Node, what: StringName, value: float) -> void:
 	if node is GeometryInstance3D:
+		if what == &"veil":
+			_veil(node, value)
 		(node as GeometryInstance3D).set_instance_shader_parameter(what, value)
 	for c in node.get_children():
 		set_all(c, what, value)
+
+
+## Swaps a node's material for the see-through one, or back. A material cannot be solid and see-through at once,
+## so the veil is three passes of its own: depth, then tint, then the ink line.
+## shortcut: a veiled cloth or soft shape stops waving, and a veiled node casts no shadow; fine for a house.
+static func _veil(g: GeometryInstance3D, value: float) -> void:
+	if value <= 0.0:
+		if g.has_meta("unveiled"):
+			g.material_override = g.get_meta("unveiled")[0]
+			g.remove_meta("unveiled")
+		return
+	if g.has_meta("unveiled"):
+		return
+	var was: Material = g.material_override
+	if was == null and g is MeshInstance3D and (g as MeshInstance3D).mesh != null and (g as MeshInstance3D).mesh.get_surface_count() > 0:
+		was = (g as MeshInstance3D).get_active_material(0)
+	var colour := WALL
+	var hull: ShaderMaterial = null
+	if was is ShaderMaterial:
+		var base = (was as ShaderMaterial).get_shader_parameter("base")
+		if base is Color:
+			colour = base
+		hull = was.next_pass as ShaderMaterial
+	var own: Shader = null                      # a shader that draws its own ink lines (the town's walls and tops)
+	if was is ShaderMaterial and (was as ShaderMaterial).shader.code.contains(_INKED):
+		own = (was as ShaderMaterial).shader
+	var key := "%s %s %s" % [colour.to_html(), hull.get_instance_id() if hull != null else 0, own.get_instance_id() if own != null else 0]
+	if not _veils.has(key):
+		var depth := ShaderMaterial.new()
+		depth.shader = preload("res://look/shaders/veil_depth.gdshader")
+		depth.render_priority = 20       # after everything else, so what is behind is already drawn
+		var tint := ShaderMaterial.new()
+		tint.shader = preload("res://look/shaders/veil_tint.gdshader")
+		tint.render_priority = 21
+		tint.set_shader_parameter("tint", colour.lerp(PAPER, 0.5))
+		if own != null:                        # the same shader, turned pale: its ink lines and cream edges stay
+			var pale := Shader.new()
+			pale.code = own.code.replace("render_mode ", "render_mode unshaded, depth_draw_never, ") \
+				.replace("void vertex()", "instance uniform float veil : instance_index(2) = 0.0;\nvoid vertex()") \
+				.replace(_INKED, "ALBEDO = mix(mix(col, cream, mix(0.5, 1.0, cream_on)), ink, clamp(mark, 0.0, 1.0));\n\tALPHA = mix(1.0, max(0.33, max(mark, cream_on)), veil);")
+			tint.shader = pale
+		depth.next_pass = tint
+		if hull != null and hull.get_shader_parameter("px") != null:
+			var line := ShaderMaterial.new()
+			line.shader = preload("res://look/shaders/hull_veil.gdshader")
+			line.render_priority = 22
+			for name: String in ["px", "mode", "tall", "lift", "ink"]:
+				line.set_shader_parameter(name, hull.get_shader_parameter(name))
+			tint.next_pass = line
+		_veils[key] = depth
+	g.set_meta("unveiled", [g.material_override])
+	g.material_override = _veils[key]
 
 
 ## Forgets every shared material and mesh. Call it before quitting a test so nothing is left behind.
 static func clear() -> void:
 	_mats.clear()
 	_hulls.clear()
+	_veils.clear()
 	_all.clear()
 	_meshes.clear()
 	_seas.clear()

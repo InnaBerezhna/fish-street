@@ -9,12 +9,12 @@ const Bots := preload("res://balance/bots.gd")
 
 
 func _initialize() -> void:
-	var a := {"seed": "7", "bot": "fighter", "skill": "0.6", "dusk": "favoured", "rules": "notes", "way": ""}
+	var a := {"seed": "7", "bot": "fighter", "skill": "0.6", "dusk": "favoured", "rules": "story", "way": ""}
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	for i in args.size() - 1:
 		if args[i].begins_with("--") and a.has(args[i].substr(2)):
 			a[args[i].substr(2)] = args[i + 1]
-	var R: Dictionary = Rules.lab() if a["rules"] == "lab" else Rules.notes()
+	var R: Dictionary = Rules.named(a["rules"])
 	var changes := {}
 	if a["way"] != "":
 		changes["way"] = a["way"]

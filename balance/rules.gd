@@ -1,7 +1,8 @@
 extends RefCounted
 ## Every number of the model, in one place. Change a number here, run the runner, read the tables.
 ##
-## Two rule sets: notes() is the design notes as written, lab() is the fight lab's changes on top.
+## story() is the default. notes() is the design notes as written, tuned() is an alternative to play,
+## lab() is the changes of the fight lab (an earlier grey-box of the fight, kept outside this repository) on top of the notes.
 ## A line marked [A] is a stand-in the notes do not give: it is listed in docs/balance.md.
 
 static func notes() -> Dictionary:
@@ -41,6 +42,9 @@ static func notes() -> Dictionary:
 		"bait_once": false,               # hole 7: each dog takes bait once in a fight
 		# --- the fight (fight note) ---
 		"jump": 3,                        # a full jump adds this to a Pounce
+		"street_jump": 3,                 # what a Pounce that starts in the street is worth, before Hit (notes: a full jump)
+		"street_downs": true,             # can such a Pounce put a standing dog on its back
+		"chain": true,                    # does the throw off one dog carry him onto the next
 		"claw": 2, "yowl": 1, "bat_min": 2, "bat_slide": 2,
 		"tag": [2, 3, 4],
 		"pile_tux": 3, "pile_tom": 3, "pile_grey": 3,   # added to the height a cat stands at
@@ -54,8 +58,15 @@ static func notes() -> Dictionary:
 		"loud_round": 3,
 		"give_up": 2,
 		"ambush_all": false,              # the lab: an ambush counts for every dog the first move hits
+		"ambush_pounce_only": false,      # fight lab job 1: only a Pounce can be an ambush
+		"growl_backs": true,              # fight lab job 1: false, a hit of 0 never puts a dog on its back
+		"left_heals": false,              # fight lab job 1: a dog that gives up gets its number back
 		"dodge_costs_jump": false,        # the lab: a dodge leaves no jump on the next turn
 		"hurt_cat_keeps_night": false,    # [A] a cat bitten out of a fight is not at its place that night
+		"leader_half": true,              # half its number puts a leader on its back, as it does a dog (notes)
+		"last_down": true,                # the leader on the road can be put on its back at all (notes)
+		"dodge": true,                    # a cat that kept its jump springs away from the first bite (rule 16)
+		"tom_guard": true,                # cats note: the big tomcat takes the first bite aimed at a cat beside him
 		# --- the other cats (cats note) ---
 		"tom_slam": 2, "tom_claw": 3, "tom_crate": 4, "tom_hearts": 2, "tom_push": 6, "growl_max": 4,
 		"grey_jump": 4, "grey_claw": 2, "grey_hearts": 1, "bell_moves": 2,
@@ -84,12 +95,56 @@ static func lab() -> Dictionary:
 	r["up_is_turn"] = false           # a dog that gets up still makes the move it showed
 	r["leader_up_acts"] = true
 	r["pile_tux"] = 9                 # the pile-on adds 6 for each cat, and Tux counts his jump
-	r["pile_tom"] = 8
+	r["pile_tom"] = 6                 # job 1: the tomcat counts his height plus the pile number
 	r["pile_grey"] = 9
 	r["bounce_on_back"] = false       # after a hit that only puts a dog on its back he lands beside it
 	r["ambush_all"] = true
+	r["ambush_pounce_only"] = true
+	r["growl_backs"] = false
+	r["left_heals"] = true
+	r["tom_guard"] = false              # job 1: built and switched off, it gave two free hearts
+	r["pile_min_dogs"] = 2
 	r["dodge_costs_jump"] = true
 	r["ram_reach"] = 3                # the lab's leader rams anything lower than 3.6 tiles
+	return r
+
+
+## A copy of a rule set with some numbers changed, for the sensitivity runs.
+static func named(set_name: String) -> Dictionary:
+	match set_name:
+		"lab": return lab()
+		"tuned": return tuned()
+		"notes": return notes()
+	return story()
+
+
+## The default, and what the town's deal uses: the notes with one change.
+static func story() -> Dictionary:
+	var r: Dictionary = notes()
+	r["set"] = "story"
+	# [ASSUMPTION] A Pounce that starts in the street is worth 1 (plus Hit) and never knocks a dog over:
+	# "A hit is the height you fell from".
+	r["street_jump"] = 1
+	r["street_downs"] = false
+	return r
+
+
+## The set docs/balance.md asks for: the notes' rules with four changes, and nothing else.
+static func tuned() -> Dictionary:
+	var r: Dictionary = notes()
+	r["set"] = "tuned"
+	# 1. A Pounce that starts in the street is worth 1 (plus Hit) and never knocks a dog over.
+	r["street_jump"] = 1              # before: 3, a full jump
+	r["street_downs"] = false         # before: true
+	# 2. Finds are worth less, so a way out needs a whole row of three.
+	r["set_worth"] = [0, 1, 3, 5]     # before: 0, 1, 4, 7 for none, one, two, three of a mark
+	r["wall_marked"] = 10             # before: 11. A whole row and the matching scar still opens it
+	r["shutter_marked"] = 8           # before: 9. The same
+	# 3. The leader on the road is a real wall.
+	r["last_leader"] = 30             # before: 20
+	r["last_leader_marked"] = 44      # before: 24
+	# 4. A gentler first street and a fuller last one.
+	r["street_dogs"] = [1, 3, 5]      # before: 2, 3, 4 on day 1, 2, 3
 	return r
 
 

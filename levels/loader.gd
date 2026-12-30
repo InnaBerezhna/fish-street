@@ -4,7 +4,7 @@ extends RefCounted
 ## only a cat reaches is a shade of blue grey that gets darker with height.
 ##
 ##   var town := preload("res://levels/town.gd").new()
-##   town.load_places()                       # or load_places(["the_yard"])
+##   town.load_places()                       # or load_places(["laundry"])
 ##   add_child(preload("res://levels/loader.gd").build(town, {"labels": "things", "collide": true}))
 ##
 ## Options: labels "none", "things" or "all" (all also writes each top's number);
@@ -193,6 +193,18 @@ static func build(town: TownScript, opts := {}) -> Node3D:
 		mesh.size = size
 		mi.mesh = mesh
 		mi.position = pos
+		if b.what == "railing":                    # seen as its top rail only; the solid part keeps its full height
+			mesh.size.y = 0.2
+			mi.position.y = float(b.y1) - 0.1
+		elif b.what == "post":                     # a thin pole with a cap to stand on
+			mesh.size = Vector3(0.6, 0.15, 0.6)
+			mi.position.y = float(b.y1) - 0.075
+			var pole := MeshInstance3D.new()
+			var leg := BoxMesh.new()
+			leg.size = Vector3(0.16, size.y, 0.16)
+			pole.mesh = leg
+			pole.position.y = -size.y / 2.0
+			mi.add_child(pole)
 		var col := color_of(b)
 		if not mats.has(col):
 			var m := StandardMaterial3D.new()

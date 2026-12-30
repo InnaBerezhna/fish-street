@@ -1,7 +1,6 @@
 extends Node3D
 ## Takes the town kit's pictures and measures its cost. Every picture is drawn on a stage of 1920 by 1080.
 ##   Godot --path . res://look/town/shot.tscn -- --what first --out /full/path.png [--zoom 0.5] [--target x,y,z]
-##   ... -- --what pieces --out /full/path.png                    every piece of the kit on one sheet
 ##   ... -- --what place --place harbour_square --at 30,21 --out /full/path.png [--dusk] [--lens 3] [--seed 3] [--ms]
 ## --lens 3 is a three times zoom from the same place; --zoom below 1 moves the camera closer. --ms prints the frame time.
 ## Without --out it stays open: arrows move the camera, N changes the light, Q and E zoom.
@@ -47,14 +46,20 @@ func _ready() -> void:
 	match what:
 		"first":
 			target = _first(root)
-		"pieces":
-			target = load("res://look/town/sheet.gd").build(root)
 		"place":
 			var at := _arg(args, "--at", "30,21").split(",")
 			var made: Dictionary = load("res://look/town/dress.gd").place(_arg(args, "--place", "harbour_square"), int(_arg(args, "--seed", "1")))
 			root.add_child(made["node"])
 			target = (made["at"] as Callable).call(float(at[0]), float(at[1]))
 			sun.directional_shadow_max_distance = 70.0
+			if args.has("--tux"):
+				_tux(root, made, _arg(args, "--tux", "awning"), Vector2(float(at[0]), float(at[1])))
+			_stands(root, args)
+		"playables":
+			var made: Dictionary = load("res://look/town/dress.gd").dress(load("res://look/town/demo.gd").town())
+			root.add_child(made["node"])
+			target = Vector3(12.5, 1.0, 7.5)
+			_stands(root, args)
 	if args.has("--target"):
 		var t := _arg(args, "--target", "0,0,0").split(",")
 		target = Vector3(float(t[0]), float(t[1]), float(t[2]))
@@ -72,6 +77,46 @@ func _ready() -> void:
 	root.free()
 	Look.clear()
 	get_tree().quit(0 if err == OK else 1)
+
+
+## Stands Tux on the thing of this type nearest to --at, so a picture shows the size of a cat.
+func _tux(root: Node3D, made: Dictionary, type: String, at: Vector2) -> void:
+	var best := {}
+	var near := INF
+	for th: Dictionary in made["town"].things:
+		var d := at.distance_squared_to(Vector2(float(th["x"]), float(th["z"])))
+		if th["type"] == type and d < near:
+			near = d
+			best = th
+	if best.is_empty():
+		print("SHOT no %s for Tux" % type)
+		return
+	_cat(root, Vector3(float(best["x"]) + float(best["w"]) * 0.5, float(best["y"]), float(best["z"]) + float(best["d"]) * 0.5))
+
+
+## --stand x,y,z (any number of times) puts a Tux at a point; --loose kind,x,y,z a loose body of the stack kit, held still.
+func _stands(root: Node3D, args: PackedStringArray) -> void:
+	for k in args.size() - 1:
+		if args[k] == "--loose":
+			var l := args[k + 1].split(",")
+			var b: RigidBody3D = load("res://look/stack/stack.gd").body(l[0])
+			b.freeze = true
+			b.position = Vector3(float(l[1]), float(l[2]), float(l[3]))
+			root.add_child(b)
+		if args[k] == "--stand":
+			var q := args[k + 1].split(",")
+			var animal := _cat(root, Vector3(float(q[0]), float(q[1]), float(q[2])), q[3] if q.size() > 3 else "tux")
+			if args.has("--ghost"):
+				load("res://look/town/ghost.gd").on(animal, Look.TEAL if animal.spec["cat"] else Look.CORAL)
+
+
+func _cat(root: Node3D, at: Vector3, kind := "tux") -> Node3D:
+	var body := Node3D.new()
+	body.position = at
+	root.add_child(body)
+	var animal: Node3D = load("res://look/animals/animal.gd").make(kind)
+	body.add_child(animal)
+	return animal
 
 
 ## The cost: the time the stage takes to draw, on the processor and on the graphics card, over 120 frames.

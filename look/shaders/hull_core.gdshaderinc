@@ -4,7 +4,6 @@ uniform vec3 ink : source_color = vec3(0.082, 0.102, 0.188);
 uniform float px = 2.5;
 uniform float lift = 0.0;  // metres this piece counts as nearer than it is (the same number as on its surface)
 uniform float tall = 0.0;  // a character's height in metres: its line is then 2.4 percent of its height on screen, and never thinner than px
-instance uniform float veil : instance_index(2) = 0.0;     // the same see-through dots as the surface it outlines
 uniform int mode = 0;      // 0 smooth shapes (push along the normal), 1 unit boxes and wedges (push the corners), 2 unit cylinders and cones
 
 vec4 hull_clip(vec3 v, vec3 n, mat4 modelview, mat3 normal_matrix, mat4 model, mat4 proj, vec2 viewport) {
@@ -39,8 +38,8 @@ vec4 hull_clip(vec3 v, vec3 n, mat4 modelview, mat3 normal_matrix, mat4 model, m
 }
 
 void fragment() {
-	if (veil > 0.0 && length(fract(FRAGCOORD.xy / (6.0 * VIEWPORT_SIZE.y / 720.0)) - 0.5) > mix(0.75, 0.3, veil)) {
-		discard;
-	}
 	ALBEDO = ink;
+#ifdef VEILED
+	ALPHA = 1.0;        // drawn with the see-through passes, so the tint cannot cover it
+#endif
 }

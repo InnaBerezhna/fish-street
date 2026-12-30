@@ -6,7 +6,7 @@ extends RefCounted
 ## What the player gets from it: the cut-scene is played by the game's own town, so the tin, the dogs and
 ## the kitten they see are the ones of their own month.
 
-const DIALS: Array[String] = ["sun", "tin", "kitten", "dogs", "thin", "back"]
+const DIALS: Array[String] = ["sun", "tin", "kitten", "dogs", "thin", "back", "shade", "signs"]
 
 
 ## The look kit's animal with this name ("tux", "kitten", "old", "dog1"...), or null if it is not in town.

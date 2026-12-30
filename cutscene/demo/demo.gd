@@ -18,7 +18,7 @@ const Style := preload("res://look/ui/style.gd")
 ## What the game would hand each cut-scene: [what its camera aims at when the cut-scene starts, its zoom,
 ## the frame the next day starts from, how many dusks of the month have gone by].
 const OPENINGS := {
-	"a-month-back": [Vector3(10.6, 6.0, 16.6), 0.6, Vector3(87.6, 8.0, 15.5), 0],
+	"a-month-back": [Vector3(13.4, 6.0, 16.6), 0.6, Vector3(89.0, 6.0, 20.0), 0],
 	"the-first-ten-days": [Vector3(87.6, 6.0, 19.0), 0.5, Vector3(87.6, 8.0, 15.5), 1],
 }
 
@@ -80,7 +80,6 @@ func _ready() -> void:
 	for i in 36:                                     # the game's own frame for a moment, so the hand-over can be seen
 		await get_tree().process_frame
 	var month := Months.at(int(_arg(a, "--month", "1")), int(opening[3]))
-	(stage.actors["tux"] as Node).call("set_scar", "" if month["scar"] == "none" else month["scar"])
 	director.play(scene, month, world)
 	var from := float(_arg(a, "--from", "0"))
 	if from > 0.0:
@@ -94,6 +93,8 @@ func _arg(a: PackedStringArray, key: String, fallback: String) -> String:
 
 
 func _process(_delta: float) -> void:
+	if OS.has_feature("movie"):
+		RenderingServer.force_draw(false)       # or a covered window repeats its last picture into the film
 	if director == null or not director.playing:
 		return
 	if skip_at >= 0.0 and director.clock >= skip_at:
@@ -115,7 +116,7 @@ func _process(_delta: float) -> void:
 
 
 func _snap(path: String) -> void:
-	await RenderingServer.frame_post_draw
+	RenderingServer.force_draw(false)           # a covered window draws nothing by itself
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var err := vp.get_texture().get_image().save_png(path)
 	print("SHOT %s %s" % [path, "saved" if err == OK else "FAILED"])
@@ -173,6 +174,6 @@ func _sheet() -> void:
 		page.add_child(words)
 	for i in 3:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	RenderingServer.force_draw(false)
 	var err := page.get_texture().get_image().save_png(shots + "/sheet.png")
 	print("SHEET %s/sheet.png %s" % [shots, "saved" if err == OK else "FAILED"])

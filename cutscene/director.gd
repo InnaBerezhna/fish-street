@@ -29,7 +29,7 @@ const SIZES := {"close": 3.4, "mid": 8.0, "wide": 24.3, "town": 60.0}
 ## Where the camera stands: [degrees swung round the subject (minus is to the left), degrees looking down].
 ## "stay" leaves the camera where the last shot or the game left it; "day" takes it to the day's first frame.
 const STANDS := {"game": [0.0, 27.5], "low": [0.0, 7.0], "left": [-32.0, 15.0], "right": [32.0, 15.0], "high": [0.0, 52.0], "day": [0.0, 27.5], "stay": [0.0, 27.5]}
-const MOVES: Array[String] = ["hold", "push_in", "pull_back", "pan", "follow"]
+const MOVES: Array[String] = ["hold", "push_in", "pull_back", "pan", "follow", "tour", "travel"]
 const EASES: Array[String] = ["in_out", "out", "in"]
 const FOV := 40.0
 const BAR := 0.115                       # each black bar's share of the picture's height
@@ -38,6 +38,8 @@ const HOLD_TO_SKIP := 1.0
 const TAP := 0.3
 const PAN_LEAD := 0.5      # a pan waits this long on its subject before it goes
 const PAN_REST := 0.9      # and rests this long on what it went to
+const TOUR_REST := 1.0     # a tour rests this long on each of its stops
+const COUNT_SIZE := 56
 
 var max_rank := 3                        # beats above this rank are left out (3 plays everything)
 var narrator_on := false                 # the narrator's lines are shown and spoken
@@ -73,6 +75,8 @@ var _lift := 0.0
 var _arc_lift := 0.0                     # the same for the travel inside a beat
 var _arc_back := 0.0                     # how far that travel draws back in its middle
 var _chord: Array = []                   # a follow shot's rail: where its subject starts and ends
+var _stops: Array = []                   # a tour: one pose for each stop
+var _legs: Array = []                    # and [lift, draw back] for the travel to the next
 var _numbers := {}                       # the place it stands over -> {"value", "from": clock, "pale_from": clock}
 var _skip := 0                           # 0 playing, 1 the bars are closing, 2 they are opening on the last frame
 var _skip_t := 0.0
@@ -85,6 +89,7 @@ var _layer: CanvasLayer
 var _bar_top: ColorRect
 var _bar_low: ColorRect
 var _line: Label
+var _tail: Polygon2D        # from the words down to who says them
 var _count: Label
 var _narrator: Label
 var _ring: Control
@@ -170,6 +175,18 @@ static func set_stage(scene_: Dictionary, w: World) -> void:
 		w.set_dial(d, start[d])
 
 
+## Every act in the script that the actor does not have, with the beat's number in the script (from 1).
+static func unknown_acts(scene_: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	var all: Array = scene_.get("beats", [])
+	for i in all.size():
+		for act: Dictionary in all[i].get("acts", []):
+			var what := str(act.get("do", ""))
+			if not (Actor.POSES.has(what) or Actor.SHOTS.has(what) or Actor.MOVES.has(what) or what in Actor.SETS):
+				out.append("beat %d \"%s\": the actor has no act \"%s\"" % [i + 1, all[i].get("id", "?"), what])
+	return out
+
+
 # ---------- playing ----------
 
 ## Starts a cut-scene. `month_` is the Dictionary the conditions are read against.
@@ -180,7 +197,14 @@ func play(scene_: Dictionary, month_: Dictionary, world_: World) -> void:
 	month = month_
 	world = world_
 	problems = PackedStringArray()
+	playing = false
 	beats = pick(scene, month, max_rank)
+	var unknown := unknown_acts(scene)
+	if not unknown.is_empty():                       # an act nobody knows never plays as nothing
+		for text: String in unknown:
+			_problem(text)
+		push_error("\n".join(unknown))
+		return
 	total = 0.0
 	for b: Dictionary in beats:
 		total += float(b["seconds"])
@@ -234,6 +258,9 @@ func _take(who: String) -> void:
 	puppet.name = "Puppet_" + who
 	add_child(puppet)
 	puppet.call("take", who, a)
+	if who == "tux" and a.has_method("set_scar"):
+		var scar := str(month.get("scar", "none"))
+		a.call("set_scar", "" if scar == "none" else scar)
 	_actors[who] = puppet
 
 
@@ -362,6 +389,12 @@ func _enter(i: int) -> void:
 	for n: Dictionary in b.get("numbers", []):       # a number named again keeps standing; it can only turn pale
 		var on: String = n.get("on", "")
 		var when := _beat_start + float(n.get("at", 0.0))
+		if n.get("gone", false):                     # it is taken down
+			var was = _now(str(n.get("on", "")))
+			if was != null:
+				world.number(str(n.get("on", "")), was, 0, 0.0, 0.0)
+			_numbers.erase(str(n.get("on", "")))
+			continue
 		var entry: Dictionary = _numbers.get(on, {"value": int(n.get("value", 0)), "from": when, "pale_from": INF})
 		if n.get("faded", false) and entry["pale_from"] == INF:
 			entry["pale_from"] = when if _numbers.has(on) else -INF
@@ -405,7 +438,7 @@ func _play_beat(b: Dictionary, local: float, dt: float) -> void:
 	_resolve(b, local, dt)
 	var dials: Dictionary = b.get("dials", {})
 	for d: String in dials:
-		_set_dial(d, lerpf(_dial_from.get(d, 0.0), float(dials[d]), _ease(local / seconds, "in_out")))
+		_set_dial(d, lerpf(_dial_from.get(d, 0.0), float(dials[d]), _ease(local / float(b.get("dials_in", seconds)), "in_out")  ))
 	for c: Dictionary in b.get("cues", []):
 		var when := float(c.get("at", 0.0))
 		if when > _last and when <= local:
@@ -506,6 +539,7 @@ func _frame(shot: Dictionary, s: Vector3, others: Array, room: float, tall := 0.
 	var up := 1.5                                    # a wide shot aims as the game's camera does
 	if near:
 		up = tall * 0.5 if tall > 0.0 else (0.38 if dist < 5.0 else 0.6)
+	up = float(shot.get("lift", up))                  # the point aimed at, above the feet: more sets the subject lower
 	var look := centre + Vector3(0, up, 0) + right * room * dist * 0.2
 	var at := look
 	for more in 8:                                   # a camera that would stand inside a wall climbs until it is clear
@@ -580,6 +614,8 @@ func _shot(b: Dictionary) -> void:
 	_arc_back = 0.0
 	_chord = []
 	_room = 0.0
+	_stops = []
+	_legs = []
 	var seconds := float(b["seconds"])
 	if shot.get("stand", "") is String and shot.get("stand", "") == "stay":
 		_a = _from
@@ -587,10 +623,33 @@ func _shot(b: Dictionary) -> void:
 		return
 	if shot.get("stand", "") is String and shot.get("stand", "") == "day":
 		var day := world.day_pose()
-		_a = _from
 		_b = day if not day.is_empty() else _from
+		_a = _b if shot.get("enter", "") == "cut" else _from      # "cut": the game's own frame at once, with no move
 		_arc_back = _long(_a["look"], _b["look"])
 		_arc_lift = _clear(_a, _b, _arc_back)
+		return
+	if shot.get("move", "") == "travel":             # from one framing to another, each with its own subject and stand
+		_a = _aim(shot["a"])
+		_b = _aim(shot["b"])
+		if shot.get("enter", "blend") == "cut" and _at > 0:
+			return
+		_blend = 0.9
+		_lift = _clear(_from, _a, 0.0)
+		return
+	if shot.get("move", "") == "tour":
+		for stop: Dictionary in shot["stops"]:
+			var name := str(stop.get("on", ""))
+			var room: float = {"left": -1.0, "right": 1.0}.get(stop.get("room", ""), 0.0)
+			_stops.append(_frame(stop, _now(name), [], room, _tall(name)))
+		for i in _stops.size() - 1:
+			var back := _long(_stops[i]["look"], _stops[i + 1]["look"])
+			_legs.append([_clear(_stops[i], _stops[i + 1], back), back])
+		_a = _stops[0]
+		_b = _stops[-1]
+		if shot.get("enter", "blend") == "cut" and _at > 0:
+			return
+		_blend = 0.9
+		_lift = _clear(_from, _a, 0.0)
 		return
 	var on: String = shot.get("on", "")
 	var s = _now(on)
@@ -636,7 +695,7 @@ func _shot(b: Dictionary) -> void:
 				_problem("beat \"%s\": the pan's end \"%s\" is not in town" % [b.get("id", "?"), shot.get("to", "")])
 		"follow":                                        # the camera rides a straight rail from where the subject starts to where it ends
 			_chord = [s, _spot_at_end(b, on)]
-			_arc_back = _long(_chord[0], _chord[1])
+			_arc_back = 0.0                              # no drawing back: the subject must stay readable
 	if shot.get("enter", "blend") == "cut" and _at > 0:
 		return
 	var far := (_from["at"] as Vector3).distance_to(_a["at"])
@@ -651,6 +710,17 @@ func _others(names: Array) -> Array:
 		if p != null:
 			out.append(p)
 	return out
+
+
+# The pose of one framing. "head": metres ahead of the animal's feet to its head, for a picture the head fills.
+func _aim(shot: Dictionary) -> Dictionary:
+	var who := str(shot.get("on", ""))
+	var s: Vector3 = _now(who)
+	var room: float = {"left": -1.0, "right": 1.0}.get(shot.get("room", ""), 0.0)
+	if shot.has("head"):
+		s += (_actors[who] as Node).get("facing") * float(shot["head"])
+		return _frame(shot, s, [], 0.0)
+	return _frame(shot, s, [], room, _tall(who))
 
 
 # Where an animal will stand when the beat is over.
@@ -675,6 +745,12 @@ func _camera_at(b: Dictionary, local: float) -> Dictionary:
 	match shot.get("move", "hold"):
 		"hold":
 			pass
+		"tour":
+			var n := _stops.size()
+			var go := (seconds - TOUR_REST * n) / (n - 1)
+			var i := mini(int(local / (TOUR_REST + go)), n - 2)
+			var u := _ease((local - i * (TOUR_REST + go) - TOUR_REST) / go, "in_out")
+			pose = _mix(_stops[i], _stops[i + 1], u, _legs[i][0], _legs[i][1])
 		"pan":                                       # the look is read first, then the camera goes, then it rests on what was looked at
 			pose = _mix(_a, _b, _ease((local - PAN_LEAD) / maxf(seconds - PAN_LEAD - PAN_REST, 0.5), shot.get("ease", "in_out")), _arc_lift, _arc_back)
 		"follow":
@@ -684,8 +760,9 @@ func _camera_at(b: Dictionary, local: float) -> Dictionary:
 				var u := clampf(((s as Vector3) - _chord[0]).dot(rail) / rail.length_squared(), 0.0, 1.0) if rail.length() > 0.5 else 0.0
 				pose = _frame(shot, (_chord[0] as Vector3).lerp(_chord[1], u), [], _room, _tall(shot.get("on", "")))
 				pose["at"] += ((pose["at"] as Vector3) - (pose["look"] as Vector3)).normalized() * _arc_back * sin(u * PI)
-		_:
-			pose = _mix(_a, _b, _ease(local / seconds, shot.get("ease", "in_out")))
+		_:                                           # "wait": seconds it rests on the first framing before it goes
+			var wait: float = shot.get("wait", 0.0)
+			pose = _mix(_a, _b, _ease((local - wait) / (seconds - wait), shot.get("ease", "in_out")))
 	if _blend > 0.0 and local < _blend:
 		pose = _mix(_from, pose, _ease(local / _blend, "in_out"), _lift)
 	return pose
@@ -701,6 +778,77 @@ func _show_camera() -> void:
 		camera.look_at_from_position(at, look, Vector3.UP)   # the horizon is always level
 
 
+# ---------- the framing rule ----------
+
+## Where the count of days stands.
+func count_rect() -> Rect2:
+	var view := camera.get_viewport().get_visible_rect().size
+	var high := COUNT_SIZE * 1.4
+	return Rect2(110.0, view.y * (1.0 - BAR) - high - 24.0, COUNT_SIZE * 11.0, high)
+
+
+## The box round an animal on the screen, in pixels.
+func screen_rect(who: String) -> Rect2:
+	var out := Rect2()
+	var first := true
+	var animal: Node3D = (_actors[who] as Node).get("animal")
+	for m: MeshInstance3D in animal.find_children("*", "MeshInstance3D", true, false):
+		if not m.is_visible_in_tree() or m.mesh == null:
+			continue
+		var box := m.global_transform * m.mesh.get_aabb()
+		for i in 8:
+			var p := camera.unproject_position(box.get_endpoint(i))
+			out = Rect2(p, Vector2.ZERO) if first else out.expand(p)
+			first = false
+	return out
+
+
+## What the beat on screen now does wrong by the framing rule: the animal that acts (the beat's "who") is
+## big enough for the size of its shot, sits near a third line, nothing that matters is at an edge, and
+## the count of days covers no animal. A shot with "wide": true is one the script asks to be wide.
+func frame_faults() -> PackedStringArray:
+	var out := PackedStringArray()
+	if _at < 0 or camera == null:
+		return out
+	var b: Dictionary = beats[_at]
+	var who := str(b.get("who", ""))
+	var shot: Dictionary = b.get("shot", {})
+	if not _actors.has(who):
+		out.append("no acting animal \"%s\"" % who)
+		return out
+	var view := camera.get_viewport().get_visible_rect().size
+	var picture := Rect2(0, view.y * BAR, view.x, view.y * (1.0 - 2.0 * BAR))
+	var rect := screen_rect(who)
+	if camera.is_position_behind((_actors[who] as Node).get("at")) or not picture.intersects(rect):
+		out.append("%s is not in the picture" % who)
+		return out
+	if b.get("tux", "") == "over_old" and _actors.has("tux") and _actors.has("old"):
+		if screen_rect("tux").size.y <= screen_rect("old").size.y:
+			out.append("tux is not larger than the old cat (%.0f against %.0f)" % [screen_rect("tux").size.y, screen_rect("old").size.y])
+	if shot.get("fills", false):                     # a head that fills the picture runs past its edges on purpose
+		return out
+	if b.get("text", {}).has("count") and count_rect().intersects(rect):
+		out.append("the count of days covers %s" % who)
+	if b.get("tux", "") == "in":
+		var tux := screen_rect("tux")
+		if not picture.encloses(tux) or tux.size.y < picture.size.y * 0.1:
+			out.append("tux is not inside the picture at a tenth of its height %s" % str(Rect2i(tux)))
+	if shot.get("wide", false):
+		return out
+	var size = shot.get("size", "mid")
+	var metres: float = SIZES.get(size, 8.0) if size is String else float(size)
+	var least := 1.0 / 3.0 if metres <= 4.0 else 1.0 / 6.0
+	var share := rect.size.y / picture.size.y
+	if share < least - 0.005:                  # the message rounds to two places
+		out.append("%s is %.2f of the picture's height, needs %.2f" % [who, share, least])
+	var x := rect.get_center().x / view.x
+	if minf(absf(x - 1.0 / 3.0), absf(x - 2.0 / 3.0)) > 0.13:
+		out.append("%s is at %.2f across, not near a third line" % [who, x])
+	if not picture.grow_individual(-view.x * 0.05, -picture.size.y * 0.05, -view.x * 0.05, -picture.size.y * 0.05).encloses(rect):
+		out.append("%s is within 5 percent of an edge %s" % [who, str(Rect2i(rect))])
+	return out
+
+
 # ---------- the bars, the words and the ring ----------
 
 func _overlay() -> void:
@@ -713,9 +861,12 @@ func _overlay() -> void:
 		bar.color = Color.BLACK
 		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_layer.add_child(bar)
+	_tail = Polygon2D.new()
+	_tail.color = Look.INK
+	_layer.add_child(_tail)
 	_line = Style.label("", 40)
 	_line.add_theme_stylebox_override("normal", Style.plate(Look.INK))
-	_count = Style.label("", 96)
+	_count = Style.label("", COUNT_SIZE)
 	_narrator = Style.label("", Style.BODY)
 	_note = Style.label("", Style.SMALL)
 	for l: Label in [_line, _count, _narrator, _note]:
@@ -767,15 +918,21 @@ func _paint() -> void:
 		var who = _now(text.get("who", ""))
 		if who != null and camera != null and not camera.is_position_behind(who):
 			var high: float = (_actors[text["who"]] as Node).call("tall") if _actors.has(text.get("who", "")) else 0.8
-			spot = camera.unproject_position(who + Vector3(0, high + 0.15, 0)) - Vector2(0, _line.size.y + 24.0)
+			spot = camera.unproject_position(who + Vector3(0, high + 0.15, 0)) - Vector2(0, _line.size.y + 70.0)
 		_line.position = Vector2(clampf(spot.x - _line.size.x * 0.5, 60.0, view.x - _line.size.x - 60.0),
 			clampf(spot.y, bar + 24.0, view.y - bar - _line.size.y - 24.0) + rise)
+	_tail.visible = false
+	if _line.visible and _now(text.get("who", "")) != null:
+		var mouth := camera.unproject_position(_now(text["who"]) + Vector3(0, 0.6, 0))
+		var from := Vector2(clampf(mouth.x, _line.position.x + 30.0, _line.position.x + _line.size.x - 30.0), _line.position.y + _line.size.y - 4.0)
+		_tail.visible = mouth.y > from.y
+		_tail.modulate.a = fade
+		_tail.polygon = PackedVector2Array([from - Vector2(16, 0), from + Vector2(16, 0), mouth])
 	_count.visible = _count.text != "" and fade > 0.01
 	if _count.visible:
 		_count.modulate.a = fade
 		_count.reset_size()
-		# it stands low in the picture, on the side the subject has its room, so it never covers a face
-		_count.position = Vector2(view.x - _count.size.x - 110.0 if _room > 0.0 else 110.0, view.y - bar - _count.size.y - 30.0 + rise)
+		_count.position = count_rect().position          # always the same place, and it does not move
 	_narrator.visible = _narrator.text != "" and fade > 0.01
 	if _narrator.visible:
 		_narrator.modulate.a = fade

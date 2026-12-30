@@ -8,6 +8,7 @@ extends RefCounted
 ## piece.gd). What the player does with each piece is in README.md.
 
 const Look := preload("res://look/look.gd")
+const Stack := preload("res://look/stack/stack.gd")
 const Cloth := preload("res://look/anim/cloth.gd")
 const Piece := preload("res://look/town/piece.gd")
 const Structure := preload("res://look/town/structure.gd")
@@ -287,14 +288,27 @@ static func lamp(h := 2.0) -> Node3D:
 	Look.cyl(p, Vector3(0.46, 0.18, 0.46), Vector3(0.5, 0.09, 0.5), NAVY)
 	Look.cyl(p, Vector3(0.3, 0.14, 0.3), Vector3(0.5, 0.25, 0.5), NAVY, {"line": 0.0})
 	Look.cyl(p, Vector3(0.14, h - 1.1, 0.14), Vector3(0.5, 0.32 + (h - 1.1) * 0.5, 0.5), NAVY)
-	Look.box(p, Vector3(0.36, 0.08, 0.36), Vector3(0.5, h - 0.74, 0.5), NAVY, {"line": 0.0})
-	Look.box(p, Vector3(0.5, 0.52, 0.5), Vector3(0.5, h - 0.44, 0.5), Color("fdeeb5"), {"lamp": true})
-	for x: float in [0.25, 0.75]:
-		for z: float in [0.25, 0.75]:
-			Look.bar(p, Vector3(x, h - 0.7, z), Vector3(x, h - 0.18, z), 0.05, NAVY, {"line": 0.0, "square": true, "edges": 0})
-	Look.box(p, Vector3(0.78, 0.18, 0.78), Vector3(0.5, h - 0.09, 0.5), NAVY, {"top": 0.1})
+	Look.box(p, Vector3(0.26, 0.08, 0.26), Vector3(0.5, h - 0.74, 0.5), NAVY, {"line": 0.0})
+	Look.box(p, Vector3(0.34, 0.56, 0.34), Vector3(0.5, h - 0.42, 0.5), Color("fdeeb5"), {"lamp": true})
+	Look.box(p, Vector3(0.54, 0.14, 0.54), Vector3(0.5, h - 0.07, 0.5), NAVY, {"top": 0.09})
 	Piece.block(p, 0.11, 0.89, 0, h, 0.11, 0.89)
 	return p
+
+
+## A thing the stack kit has, drawn by the stack kit so a fixed one and a loose one are the same thing. Its foot
+## is at `at`; it is stretched in height alone so its top is `high` above the foot (0 leaves its own height).
+## Fixed scenery does not run its springs, and a fixed crate or barrel wears the strap: strap means it stays.
+static func stacked(parent: Node3D, kind: String, at: Vector3, high := 0.0, fixed := true) -> Node3D:
+	var holder := Node3D.new()
+	holder.position = at
+	var s := Stack.make(kind, {"strapped": true}) if fixed and kind in ["crate", "barrel"] else Stack.make(kind)
+	if high > 0.0:
+		holder.scale.y = high / (Stack.bake(kind)["body"] as AABB).end.y
+	holder.add_child(s)
+	if fixed:
+		holder.process_mode = Node.PROCESS_MODE_DISABLED
+	parent.add_child(holder)
+	return holder
 
 
 ## A stack of crates filling `w` by `d` by `h` tiles: a way up from the ground.
@@ -303,9 +317,9 @@ static func crates(w: int, d: int, h: int) -> Node3D:
 	for x in w:
 		for z in d:
 			for y in h:
-				var top := y == h - 1
-				Look.slab(p, x + 0.03, x + 0.97, y, y + (1.0 if top else 0.97), z + 0.03, z + 0.97, Look.WOOD,
-					{"top": 0.12, "pattern": "planks", "size": Vector2(0.235, 0.235), "pattern_ink": 0.45} if top else {"pattern": "planks", "size": Vector2(0.235, 0.235), "pattern_ink": 0.45})
+				var c := stacked(p, "crate", Vector3(x + 0.5, y, z + 0.5), 1.0)
+				if y > 0:                                   # only the lowest of a stack lays a shade
+					(c.get_child(0).get_node("shade") as Node3D).visible = false
 	Piece.block(p, 0, w, 0, h, 0, d)
 	return p
 
@@ -316,10 +330,9 @@ static func barrels(w: int, d: int, h: int) -> Node3D:
 	for x in w:
 		for z in d:
 			for y in h:
-				var c := Vector3(x + 0.5, y + 0.5, z + 0.5)
-				Look.cyl(p, Vector3(0.9, 1.0, 0.9), c, Look.WOOD, {"top": 0.11} if y == h - 1 else {})
-				for by: float in [-0.24, 0.24]:
-					Look.cyl(p, Vector3(0.94, 0.08, 0.94), c + Vector3(0, by, 0), Look.METAL, {"line": 0.0})
+				var c := stacked(p, "barrel", Vector3(x + 0.5, y, z + 0.5), 1.0)
+				if y > 0:                                   # only the lowest of a stack lays a shade
+					(c.get_child(0).get_node("shade") as Node3D).visible = false
 	Piece.block(p, 0, w, 0, h, 0, d)
 	return p
 
@@ -436,7 +449,10 @@ static func wire(w: float, d: float) -> Node3D:
 	var p := Piece.make("Wire", "narrow")
 	var a := Vector3(0.5, -0.03, 0.5)
 	var b := Vector3(w - 0.5, -0.03, d - 0.5)
-	Look.bar(p, a, b, 0.06, Look.INK, {"line": 0.0, "square": true, "edges": 0})
+	Look.bar(p, a + Vector3(0, -0.075, 0), b + Vector3(0, -0.075, 0), 0.13, Look.INK, {"line": 0.0, "square": true, "edges": 0})
+	Look.bar(p, a + Vector3(0, -0.005, 0), b + Vector3(0, -0.005, 0), 0.07, Look.PAPER, {"line": 0.0, "square": true, "edges": 0, "top": 0.2})
+	for e: Vector3 in [a, b]:
+		Look.cyl(p, Vector3(0.2, 0.6, 0.2), e + Vector3(0, -0.1, 0), Look.MARIGOLD, {"line": 1.6})
 	for e: Vector3 in [a, b]:
 		Look.cyl(p, Vector3(0.16, 0.2, 0.16), e + Vector3(0, -0.06, 0), Look.PAPER)
 	var sparks := Node3D.new()
@@ -477,6 +493,7 @@ static func rail(w: float, d: float, pipe := false) -> Node3D:
 			Look.bar(p, c.lerp(a, 0.02) + Vector3(0, -0.07, 0), c.lerp(b, 0.02) + Vector3(0, -0.07, 0), 0.2, NAVY, {"line": 0.0})
 	else:
 		Look.bar(p, a + Vector3(0, -0.04, 0), b + Vector3(0, -0.04, 0), 0.08, NAVY, {"line": 0.0, "square": true, "edges": 0})
+		Look.bar(p, a + Vector3(0, -0.015, 0), b + Vector3(0, -0.015, 0), 0.03, Look.PAPER, {"line": 0.0, "square": true, "edges": 0})
 		var n := maxi(1, int((b - a).length() / 1.0))
 		for i in n + 1:
 			var c := a.lerp(b, float(i) / n)
@@ -507,10 +524,41 @@ static func downpipe(h: float) -> Node3D:
 	return p
 
 
+## One tile of parapet or railing, `h` high over the roof it stands on, with an arm toward each neighbour in
+## `arms`. A railing is thin iron posts under a cream rail, so what is behind it stays visible; a parapet is a
+## low plain wall under a cream cap. Either top is walked.
+static func barrier(arms: Array[Vector2i], h: float, iron: bool) -> Node3D:
+	var p := Piece.make("Railing" if iron else "Parapet", "narrow")
+	var ends := arms.duplicate()
+	if ends.is_empty():
+		ends = [Vector2i(-1, 0), Vector2i(1, 0)]
+	elif ends.size() == 1:
+		ends.append(-ends[0])
+	var half := 0.13 if iron else 0.27
+	for e: Vector2i in ends:
+		var x0 := 0.5 - half if e.x >= 0 else 0.0
+		var x1 := 0.5 + half if e.x <= 0 else 1.0
+		var z0 := 0.5 - half if e.y >= 0 else 0.0
+		var z1 := 0.5 + half if e.y <= 0 else 1.0
+		if iron:
+			Look.slab(p, x0, x1, h - 0.09, h, z0, z1, Look.PAPER, {"line": 0.0, "edges": 0, "top": 0.2})       # no outline: tiles join into one rail
+			Look.slab(p, x0, x1, h - 0.15, h - 0.09, z0, z1, NAVY, {"line": 0.0, "edges": 0})
+			for t: float in [0.25]:
+				var at := Vector2(0.5, 0.5) + Vector2(e) * t
+				Look.bar(p, Vector3(at.x, 0, at.y), Vector3(at.x, h - 0.1, at.y), 0.08, NAVY, {"line": 0.0, "square": true, "edges": 0})
+		else:
+			Look.slab(p, x0, x1, 0, h - 0.14, z0, z1, Color("d9c3b4"), {"line": 1.4, "pattern": "blocks", "size": Vector2(1.0, 0.5), "pattern_ink": 0.18})
+			Look.slab(p, x0 - 0.04, x1 + 0.04, h - 0.14, h, z0 - 0.04, z1 + 0.04, Look.PAPER, {"line": 1.6, "top": 0.4})
+	Piece.block(p, 0, 1, 0, h, 0, 1, "narrow")
+	return p
+
+
 ## A plank between two tops: a bridge.
 static func plank(w: float, d: float) -> Node3D:
 	var p := Piece.make("Plank")
-	Look.slab(p, 0.02, w - 0.02, -0.12, 0, 0.1, d - 0.1, Look.WOOD, {"top": 0.07, "pattern": "planks", "size": Vector2(0.4, 0.4), "pattern_ink": 0.4})
+	var in_x := 0.6 if w > 2.0 and w >= d else 0.02            # its end tiles lie on the roofs it joins
+	var in_z := 0.6 if d > 2.0 and d > w else 0.1
+	Look.slab(p, in_x, w - in_x, -0.12, 0, in_z, d - in_z, Look.WOOD, {"top": 0.07, "pattern": "planks", "size": Vector2(0.4, 0.4), "pattern_ink": 0.4})
 	Piece.top(p, 0, w, 0.1, d - 0.1, 0.0)
 	return p
 
@@ -564,8 +612,11 @@ static func arcade(w: float, d: float, h: float) -> Node3D:
 
 # ---------- gates ----------
 
-## A gate that shows its weight: `length` wide along x from its origin, 2.2 high. Light gates are planks; from
-## 4 they carry iron bands; from 7 they are iron. One marigold stud for each point of weight runs across it.
+## A gate that shows its weight: `length` wide along x from its origin and GATE_H high, too tall to jump.
+## Light gates are planks; from 4 they carry iron bands; from 7 they are iron. The weight is painted on both
+## faces at the middle. The top is all points, so it never reads as a place to stand.
+const GATE_H := 4.0       # as levels/collide GATE_UP
+
 static func gate(length: float, weight: int, shop := false) -> Node3D:
 	if shop:
 		return shutter(length, weight)
@@ -575,27 +626,31 @@ static func gate(length: float, weight: int, shop := false) -> Node3D:
 	leaf.name = "Leaf"
 	p.add_child(leaf)
 	var iron := weight >= 7
-	var body: Color = NAVY if iron else Look.WOOD
 	for x: float in [0.0, length]:
-		Look.slab(p, x - 0.14, x + 0.14, 0, 2.36, -0.14, 0.14, Look.STONE if not iron else NAVY)
-	if iron:
-		var bars := int(length / 0.26)
-		for i in bars:
-			var x := 0.2 + (length - 0.4) * (i + 0.5) / bars
-			Look.bar(leaf, Vector3(x, 0.05, 0), Vector3(x, 2.15, 0), 0.09, NAVY, {"line": 0.0, "square": true, "edges": 0})
-	else:
-		Look.slab(leaf, 0.14, length - 0.14, 0.06, 2.1, -0.06, 0.06, body, {"pattern": "planks", "size": Vector2(0.3, 0.3), "pattern_ink": 0.45})
-	var bands := clampi(weight / 2, 1, 4) if weight >= 4 or iron else 0
+		Look.slab(p, x - 0.16, x + 0.16, 0, GATE_H + 0.15, -0.16, 0.16, Look.STONE if not iron else NAVY)
+		Look.ball(p, Vector3(0.34, 0.34, 0.34), Vector3(x, GATE_H + 0.3, 0), Look.STONE if not iron else NAVY)
+	var points := maxi(2, int((length - 0.28) / 0.3))
+	var step := (length - 0.28) / points
+	for i in points:
+		var x := 0.14 + step * (i + 0.5)
+		if iron:
+			Look.bar(leaf, Vector3(x, 0.05, 0), Vector3(x, GATE_H - 0.3, 0), 0.09, NAVY, {"line": 0.0, "square": true, "edges": 0})
+		Look.prism(leaf, Vector3(0.18 if iron else step, 0.3, 0.1), Vector3(x, GATE_H - 0.15, 0), NAVY if iron else Look.WOOD)
+	if not iron:
+		Look.slab(leaf, 0.14, length - 0.14, 0.06, GATE_H - 0.3, -0.06, 0.06, Look.WOOD, {"pattern": "planks", "size": Vector2(0.3, 0.3), "pattern_ink": 0.45})
+	var bands := clampi(weight / 2, 2, 4) if weight >= 4 else 2
 	for i in bands:
-		var y := 0.3 + 1.7 * (i + 0.5) / bands
-		Look.slab(leaf, 0.1, length - 0.1, y - 0.09, y + 0.09, -0.1, 0.1, NAVY)
-	if bands == 0:
-		for y: float in [0.45, 1.75]:
-			Look.slab(leaf, 0.14, length - 0.14, y - 0.07, y + 0.07, -0.09, 0.09, Look.WOOD_DARK)
-	for i in mini(weight, 12):                          # the weight, countable
-		var x := 0.3 + (length - 0.6) * (i + 0.5) / mini(weight, 12)
-		Look.box(leaf, Vector3(0.11, 0.11, 0.06), Vector3(x, 1.1, 0.12), Look.MARIGOLD, {"line": 0.0})
-	Piece.solid(p, 0, length, 0, 2.2, -0.1, 0.1)
+		var y := 0.35 + (GATE_H - 1.0) * i / (bands - 1)
+		Look.slab(leaf, 0.1, length - 0.1, y - 0.09, y + 0.09, -0.1, 0.1, NAVY if weight >= 4 else Look.WOOD_DARK)
+	var tall := 0.9
+	var half := minf(length * 0.5 - 0.12, 0.85 if weight >= 10 else 0.55)
+	Look.slab(leaf, length * 0.5 - half, length * 0.5 + half, 1.45, 1.75 + tall, -0.12, 0.12, NAVY)
+	for side: float in [1.0, -1.0]:
+		var n := number(weight, false, tall)
+		n.position = Vector3(length * 0.5, 1.6, 0.13 * side)
+		n.rotation.y = 0.0 if side > 0 else PI
+		leaf.add_child(n)
+	Piece.solid(p, 0, length, 0, GATE_H, -0.1, 0.1)
 	return p
 
 
@@ -754,14 +809,15 @@ static func machine(what: String, w: int, d: int, h: float) -> Node3D:
 	var body: Color = {"dryer": Look.PAPER, "vending": Look.TEAL, "fan": Look.STONE, "winch": NAVY, "bell": Look.WOOD}.get(what, Look.PAPER)
 	for x in w:
 		for z in d:
-			Look.slab(p, x + 0.03, x + 0.97, 0, h, z + 0.05, z + 0.95, body, {"top": 0.12})
+			if what == "dryer":                         # the stack kit's washer, one to a tile of height
+				for y in int(h):
+					var c := stacked(p, "washer", Vector3(x + 0.5, y, z + 0.5), 1.0)
+					if y > 0:
+						(c.get_child(0).get_node("shade") as Node3D).visible = false
+			else:
+				Look.slab(p, x + 0.03, x + 0.97, 0, h, z + 0.05, z + 0.95, body, {"top": 0.12})
 			var f := Vector3(x + 0.5, 0, z + 0.95)
-			if what == "dryer":                         # the round door, with water behind the glass
-				Look.bar(p, f + Vector3(0, h * 0.42, -0.02), f + Vector3(0, h * 0.42, 0.05), 0.62, Look.STONE)
-				Look.bar(p, f + Vector3(0, h * 0.42, 0.0), f + Vector3(0, h * 0.42, 0.08), 0.44, Look.GLASS, {"line": 0.0})
-				Look.bar(p, f + Vector3(-0.05, h * 0.42 - 0.07, 0.02), f + Vector3(-0.05, h * 0.42 - 0.07, 0.1), 0.24, WATER, {"line": 0.0, "edges": 0})
-				Look.slab(p, x + 0.1, x + 0.9, h * 0.76, h * 0.9, z + 0.95, z + 0.99, Look.STONE, {"line": 0.0})
-			elif what == "vending":
+			if what == "vending":
 				Look.slab(p, x + 0.12, x + 0.62, h * 0.35, h * 0.9, z + 0.95, z + 0.99, Look.GLASS, {"lamp": Color("fff3d9")})
 				Look.slab(p, x + 0.14, x + 0.6, h * 0.1, h * 0.22, z + 0.95, z + 0.99, NAVY, {"line": 0.0})
 			elif what == "fan":
@@ -864,6 +920,14 @@ static func hide(w: float, d: float, note := "", seed_value := 1) -> Node3D:
 	return p
 
 
+## The stack kit's kind for a loose thing with this note, or "" when the kit has none (a jar, a float, a tile, a box).
+static func stack_kind(note: String) -> String:
+	for other: String in ["jar", "bottle", "float", "tile", "box", "crate"]:
+		if other in note and not "can" in note:
+			return ""
+	return "tin" if "can" in note else "pot"
+
+
 ## A loose thing: bat it off its ledge onto a dog. It sits a little crooked and rocks when nudged (props_loose.gd).
 ## The note picks it: a pot, a jar, a can, a float, a tile, a fish box or a crate.
 static func loose(note := "", seed_value := 1) -> Node3D:
@@ -879,13 +943,14 @@ static func loose(note := "", seed_value := 1) -> Node3D:
 	body.add_child(p.tilt)
 	var t: Node3D = p.tilt
 	var rng := rng_of(seed_value)
+	var same := stack_kind(note)
+	if same != "":
+		stacked(t, same, Vector3.ZERO, 0.0, false)
+		return p
 	if "jar" in note or "bottle" in note:
 		Look.cyl(t, Vector3(0.3, 0.42, 0.3), Vector3(0, 0.21, 0), Look.TEAL)
 		Look.cyl(t, Vector3(0.14, 0.16, 0.14), Vector3(0, 0.5, 0), Look.TEAL)
 		Look.cyl(t, Vector3(0.18, 0.06, 0.18), Vector3(0, 0.6, 0), Look.WOOD, {"line": 0.0})
-	elif "can" in note:
-		Look.cyl(t, Vector3(0.3, 0.4, 0.3), Vector3(0, 0.2, 0), Look.METAL)
-		Look.cyl(t, Vector3(0.31, 0.16, 0.31), Vector3(0, 0.2, 0), Look.MARIGOLD, {"line": 0.0, "edges": 0})
 	elif "float" in note:
 		Look.ball(t, Vector3(0.44, 0.44, 0.44), Vector3(0, 0.22, 0), Look.MARIGOLD, {"line": 2.0})
 		Look.cyl(t, Vector3(0.45, 0.1, 0.45), Vector3(0, 0.22, 0), Look.TEAL, {"line": 0.0, "edges": 0})
@@ -893,12 +958,6 @@ static func loose(note := "", seed_value := 1) -> Node3D:
 		Look.box(t, Vector3(0.5, 0.08, 0.4), Vector3(0, 0.04, 0), Look.BRICK)
 	elif "box" in note or "crate" in note:
 		Look.box(t, Vector3(0.6, 0.36, 0.44), Vector3(0, 0.18, 0), Look.WOOD, {"pattern": "planks", "size": Vector2(0.2, 0.2), "pattern_ink": 0.4})
-	else:                                               # a pot of flowers
-		Look.cyl(t, Vector3(0.34, 0.3, 0.34), Vector3(0, 0.15, 0), Look.BRICK)
-		Look.cyl(t, Vector3(0.42, 0.08, 0.42), Vector3(0, 0.3, 0), Look.BRICK)
-		Look.ball(t, Vector3(0.5, 0.36, 0.5), Vector3(0, 0.46, 0), Look.LEAF, {"line": 1.8})
-		for k in 3:
-			Look.ball(t, Vector3(0.17, 0.15, 0.17), Vector3(-0.14 + 0.14 * k, 0.62 + 0.04 * (k % 2), 0.05 * (k - 1)), Look.MARIGOLD if rng.randf() < 0.7 else Look.PAPER, {"line": 1.6})
 	return p
 
 
@@ -947,7 +1006,7 @@ static func kerb(w: float, d: float) -> Node3D:
 ## The fish tin: it shows the month. set_tin(tin, 1.0) is full, the first morning; 0.0 is empty, the last day.
 ## Batted off its ledge it rings in the lane.
 static func tin() -> Node3D:
-	var p := loose("can")
+	var p := loose("tile")                              # the home tin keeps its own drawing: it shows how full it is
 	p.name = "Tin"
 	for c in p.tilt.get_children():
 		c.queue_free()

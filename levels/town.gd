@@ -1,6 +1,6 @@
 extends RefCounted
 ## The town as data. Reads the place files, paints them onto one grid and answers questions
-## about any tile. Nothing here draws. See docs/levels/format.md for the file format.
+## about any tile. Nothing here draws. See docs/README.md for the file format.
 ##
 ## Axes: x runs east along the shore, z runs south toward the sea and the camera, y is up.
 ## One tile is one metre. Tile (x, z) covers x..x+1 and z..z+1.
@@ -33,6 +33,7 @@ const BLOCKS := {
 	"chimney": ["surface", "cover from a crow, and one more step up"],
 	"tower": ["surface", "the highest tops in town: a lookout"],
 	"wall": ["narrow", "a wall top: a tightrope that holds a walking cat and shakes off a running one"],
+	"railing": ["narrow", "iron posts and a top rail: a cat jumps onto it and walks it, and the lane behind stays in view"],
 	"boat": ["surface", "a deck over the water that catches a bad jump"],
 	"cabin": ["surface", "a step up from a deck"],
 	"fountain": ["surface", "a rim to stand on in open ground, out of a terrier's reach"],

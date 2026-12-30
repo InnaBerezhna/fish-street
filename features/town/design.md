@@ -42,6 +42,8 @@ The maps, the routes, every thing in them and the checks that prove them are in 
 | Wet or broken | wet tin, cracked tiles, rotten planks | slides or gives way |
 | Opening | cat flaps, gaps in fences, drains | lets a cat through and stops a dog |
 
+[ASSUMPTION] for the owner to approve or change: a crate or barrel that cannot be pushed wears two straps, a loose one wears none, and stacked crates are always strapped.
+
 ### Places the story needs
 
 These come from the original design. Where each one stands is in [docs/levels](../../docs/levels/README.md).
@@ -61,13 +63,19 @@ These come from the original design. Where each one stands is in [docs/levels](.
 
 - [ASSUMPTION] Ruling 1. A roof is never level with a lane beside it. Every roof costs at least one jump.
 - [ASSUMPTION] Ruling 2. No layer runs through a valley unbroken. Every lane and every roof row is cut, each at a different column, and there are north to south alleys.
-- [ASSUMPTION] Ruling 3. Home to every leader's post takes at least 20 seconds by the quickest way, and the quickest way is at least 1.4 times the straight line at the median.
+- [ASSUMPTION] Ruling 3. The quickest way from home to a leader's post is at least 1.4 times the straight line at the median. About 20 seconds is an aim and not a floor.
 - [ASSUMPTION] Ruling 4. A dog's round turns at least one corner. No round is a plain east to west line, and two neighbouring rounds are never parallel.
 - [ASSUMPTION] Ruling 5. Thing names in the level data (`yard-1`, `fm-4`, the sleeping places, the ways out, the cut-scene marks) stay as they are, because other code finds them by name. A thing may move freely and is not renamed.
 - [ASSUMPTION] Ruling 6. Each of these may move inside its place and never out of it: home (the laundromat roof and the old cat's hollow) in the Laundry; the kitten's hole and the road out in Road End; the fish shop with its shutter and the big tomcat's wall behind it in the Fish Market; the grey cat's perch by the water and the sea wall in the Harbour Square.
-- [ASSUMPTION] Ruling 7. A leader's post is kept far from the sleeping places (ruling 9 says how far). This is reached by making the ways wind and by moving a leader's post inside its place or onto the rock between two places, never by moving a cat's place. Each played day has two or more posts the seed can deal, not all in one place, and the dealt post makes one cat near and another far (30 seconds or more).
+- [ASSUMPTION] Ruling 7. A leader's post is kept far from the sleeping places (ruling 9 says how far). This is reached by making the ways wind and by moving a leader's post inside its place or onto the rock between two places, never by moving a cat's place. Each played day has two or more posts the seed can deal, not all in one place, and the dealt post makes one cat near and another far.
 - [ASSUMPTION] Ruling 8. A wall that would hide ground the player needs to see is a see-through railing (iron posts and a top rail). It blocks walking like a wall of the same height, a cat jumps onto it and walks it, and a dog sees through it.
-- [ASSUMPTION] Ruling 9. A leader's post is legal with the fish if the quickest way to the nearest open sleeping place takes 12 seconds or more, or crosses two different troubles the player has to answer (a dog's line of sight, a jump the fish makes harder, a gate that needs a number). The best place for a fight is never given up to meet a number. Every played day has at least two legal posts for the seed to choose from.
+- [ASSUMPTION] Ruling 9. A way home with the fish passes if it takes 12 seconds or more, or crosses two different troubles the player has to answer (a dog's line of sight, a jump the fish makes harder, a gate that needs a number). A leader's post is legal if at most one sleeping place fails that test, and that place is the day's near cat. The near cat is not the same on two of the three played days. Every played day has two legal posts for the seed to choose from. A hidden way home exists from every legal post and costs at least a third more than the quick way. The best place for a fight is never given up to meet a number.
+- [ASSUMPTION] Ruling 10. The quay door between the Laundry and the Fish Market stands open on day 1, so that the old cat's round can be walked. From day 2 it is shut and weighs 4.
+- [ASSUMPTION] Ruling 11. Every spur and rib between two places has three unequal ways across: a plain ground way held by a dog; a hard roof way (a timed jump, a wire, a cracked strip or a bird), harder or shut with the fish, so that a player who never touches the ground can cross the whole town; and a short shut way (a gate with a number, or a hidden way that costs a third more time). The seed deals which one is cheap this month.
+- [ASSUMPTION] Ruling 12. A gate is drawn 4 tiles high, too tall to look jumpable, with its number (or the "?" of rule 19) painted large on both faces.
+- [ASSUMPTION] for the owner to approve or change. Ruling 13: from the second day, one of the day's own dogs looks across the quick way home with the fish, so the trip home has a choice in it. It is the switch `watch_home` in the deal's rules and it is on: with it, a dog watches that way on the second and third day of every one of 500 months, where before it did on about two days in three. It does not apply on the first day. It is half of the choice: a hidden way home nearly always exists, but it is almost as quick as the watched one, so going unseen costs little. Making the hidden way cost more is the first thing to try (see "The dog that watches the way home" in [docs/levels/deal.md](../../docs/levels/deal.md)).
+
+"Out of a dog's sight" means outside the cone the game gives that kind of dog and not through a wall, taken along its round. [ASSUMPTION] for the owner to approve or change.
 
 ## Numbers
 
@@ -78,16 +86,25 @@ These come from the original design. Where each one stands is in [docs/levels](.
 | Longest straight run on dog ground, at any angle | 16 or less | tiles | Does any lane still feel like a corridor? |
 | Lane width | 2 to 6, mostly 3 to 4 | tiles | 2 at a cut, and 6 only where a lane opens into a yard or the square. Wide enough for a dog and a cat to pass? |
 | Something to use on each route | every 8 to 12 | tiles | |
-| Home to each leader's post, by the quickest way with no dogs | at least 20 | seconds | A first grey-box town took 6 seconds and felt far too small. |
+| A way home with the fish | 12 or more, or two different troubles (ruling 9) | seconds | A first grey-box town took 6 seconds to the leader and felt far too small. |
 
 ## Open questions
 
 - The owner has not yet ruled on the terraced hill (rule 20).
-- How many separate places does the town have, and does the player ever leave one screen for another, or is it one continuous map?
 - What a first grey-box of the hill town taught: it was too small, it was still three straight streets joined by steps, steps and lanes looked alike, and the open sea along the whole front drowned careless cats. The maps in docs/levels answer each of these.
+
+## The shape and the state of the maps
+
+The town ships as the strip, four places in a row. A fold into two rows was tried twice and lost. A zigzag coast ties the strip on the measures, but it hides more ground and is longer, so it ships as an optional layout. The shape is the first map task of the jam, and it comes after ship 1: play the strip first, and try the coast only if the straight town is felt in play. It is in no ship's list because the strip is checked and ships. [the shape page](../../docs/levels/shape.md) has the numbers.
+
+On the maps as they stand the level checks pass 19 of 20 and the acceptance table passes 12 of 15. [The maps page](../../docs/levels/README.md) has the open problems in full. The three:
+
+- The `sleeps` check is red: from the leader's posts a hidden way home nearly always exists, but it seldom costs more than the quick way. The third red row of the table is the one that needs every check green.
+- The longest straight run in the Square is 16.5 tiles against 16. It is allowed, because the Square is the one open place. [ASSUMPTION] for the owner to approve or change.
+- One dog post in the Fish Market has only easy perches, traded for hidden ways home.
 
 ## History
 
-- 2026-12-30: the layout rulings written in. A roof is no longer level with the lane behind it, and home to a leader is at least 20 seconds.
+- 2026-12-30: the layout rulings written in. A roof is no longer level with the lane behind it, and the ways are made to wind.
 - 2026-12-30: designed. Replaces the single straight street of the first grey-box, which the owner turned down as too wide and too straight.
 - 2026-12-30: after a cold read. Four sleeping spots, three open on any one day. A weight shows once Tux knows it.

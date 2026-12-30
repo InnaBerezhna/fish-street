@@ -13,6 +13,8 @@ The first grey-box street had three kinds of dog (terrier, hound, leader) and it
 1. Every dog has a number over its head. The number is how hard a hit it takes to flatten it.
 2. Dogs see what is low and in front of them. A soft yellow shape on the ground shows where. A cat at 1.3 tiles up or higher is not seen.
 3. A dog notices a low cat within 1.6 tiles whichever way it faces, and within 0.8 tiles if the cat is sneaking or standing still.
+
+"Out of a dog's sight" means outside the cone the game gives that kind of dog and not through a wall, taken along its round. [ASSUMPTION] for the owner to approve or change.
 4. A dog that notices a cat shows "!" for 0.45 seconds and then chases. It crouches for 0.35 seconds before it bites. A bite costs a heart and starts a fight as Caught.
 5. A dog that loses the cat for 7 seconds walks back to its round.
 6. Dogs come to noise: a crash is heard within 8 tiles and a Yowl within 9.
@@ -32,6 +34,8 @@ The first grey-box street had three kinds of dog (terrier, hound, leader) and it
 
 10. Each of the four common kinds is the lesson for one move: the terrier for Yowl, the hound for Bat, the whippet for Pounce, the bulldog for Claw.
 11. The first day has terriers and hounds. The whippet arrives on the second day and the bulldog on the third. [ASSUMPTION]
+
+[ASSUMPTION] Day 1 has two dogs in each valley and each day adds one (2, 3, 4, and 5 on the last day). A valley is one of the town's four places, counted with the dogs that live in it. The numbers are what the deal fills each valley up to, and two things go over them. On day 1 the home valley holds the same three gentle dogs in every month, two terriers and a sleeping hound, so the quick ground way from home meets about three dogs that day. And a find's watcher or the day's new kind of dog can put one or two more in a valley (see "The numbers" in [the deal's page](../../docs/levels/deal.md)). On day 1 the first dog on the quick ground way from the laundromat is a terrier that walks, with a ledge of height 2 or more within three tiles of its round (see [regression and the seed](../regression-and-seed/design.md)).
 
 ### The leader's trait
 
@@ -79,7 +83,7 @@ The table of kinds owns the dogs' numbers, weak points, shrugs and reach. Shared
 
 - [ASSUMPTION] Whippet and bulldog are new and unplayed. Their names are working names.
 - [ASSUMPTION] Six leader traits. The list should stay short enough to learn in a few runs.
-- The table of kinds has no run speed, no length or angle of sight and no bite distance for any dog, and no reach in a fight for the terrier, the whippet and the leader. These come with the level work's measures.
+- The table of kinds has no run speed and no bite distance for any dog (the sight cones are in the level data's measures), and no reach in a fight for the terrier, the whippet and the leader. These come with the level work's measures.
 - Do dogs need more than one move each in a fight? One shown move per kind keeps the fight readable, and the mix of kinds makes the puzzle.
 - One dog wears a collar, because the dogs were pets too. Which one, and does it matter in play?
 

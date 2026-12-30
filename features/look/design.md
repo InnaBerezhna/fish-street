@@ -28,7 +28,7 @@ The owner asked for two techniques by name, procedural animation and sprite stac
 | Look-ahead | Rays run ahead of the body. The animal braces just before it lands, panics when a fall is longer than a normal hop, squints just before a wall, rises from a flat puddle when it appears and when the morning comes again, and fidgets and blinks when it stands still, sometimes twice. Eyes and face squash about a third as much as the body. | The player reads a fall before it ends: a brace means safe, a panic means it will hurt. |
 | Sprite stacks | Things are piles of flat slices made in code, so a flat drawing reads as a solid toy that can turn. Each pile leans, wobbles, twists and squashes on the same springs. | A thing that wobbles when a cat lands near it is loose: it can be pushed or batted. |
 
-The first version of the springs, the soft body and the look-ahead passed 20 checks of 20 on Jolt on 30 December 2026, before it came into this repository: a body with the look layer moved exactly like a body without it. The sprite stacks were not built yet on that date.
+The first version of the springs, the soft body and the look-ahead passed 20 checks of 20 on Jolt on 30 December 2026, before it came into this repository: a body with the look layer moved exactly like a body without it. The sprite stacks were built later the same night and are in `look/stack/`.
 
 ## Rules
 
@@ -81,7 +81,7 @@ The first version of the springs, the soft body and the look-ahead passed 20 che
 ## Open questions
 
 - [ASSUMPTION] Numbers over dogs use a heavy system font. A font drawn in code, or one font file with a free licence, would look better and would break rule 1.
-- Is the cat a soft-body mesh or a sprite stack? Research says stacks suit rigid things better than animals that bend. Both are built in the flat style and shown side by side, and the owner chooses.
+- Is the cat a soft-body mesh or a sprite stack? Research says stacks suit rigid things better than animals that bend. [ASSUMPTION] for the owner to approve or change: animals are flat soft bodies on springs (`look/animals/`) and rigid things are sprite stacks (`look/stack/`). The pictures in `docs/look-two/kit/` show both.
 - How much of the painted look's mood should come across: the warm dusk light, terracotta roofs, the worn blue band at the foot of the walls, ivy from cracks?
 
 ## History

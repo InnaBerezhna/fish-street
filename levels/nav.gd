@@ -225,6 +225,8 @@ func _edges_from(a: int) -> void:
 				var ceil_b := _ceiling(b)
 				if ceil_b < 9999 and not (ay < ceil_b and gap <= 2.0):
 					continue                                   # nothing drops through a roof: under cloth is reached from the side
+				if absi(dx) == 1 and absi(dz) == 1 and _wall(town.idx(ax + dx, az), maxi(ay, n_y[b])) and _wall(town.idx(ax, az + dz), maxi(ay, n_y[b])):
+					continue                                   # no cat slips between two walls that touch at a corner
 				if not _clear(ax, az, x, z, ay, n_y[b]):
 					continue
 				var frow: Array = _tf[clampi(dh, -40, 3)]
@@ -389,6 +391,8 @@ func hidden(a: int) -> bool:
 			continue
 		var c := t.cell[j]
 		if c != TownScript.SEA and c != TownScript.VOID and p.y < t.top[j]:
+			if c == TownScript.BLOCK and t.bnames[t.btype[j]] in ["railing", "post"]:
+				continue          # ruling 8: a railing is see-through, and a lamp post is as thin as a leg
 			return true
 		if t.thin.has(j):
 			for th: Dictionary in t.thin[j]:

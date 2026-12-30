@@ -57,7 +57,7 @@ static func median(a: Array) -> float:
 
 ## Plays one bot over a run of seeds and adds everything up.
 func tally(bot: Dictionary, R: Dictionary, seeds: int, first_seed: int = 1, salt: int = 0) -> Dictionary:
-	var t := {"n": seeds, "out": 0, "road": 0, "wall": 0, "shutter": 0, "kitten": 0, "corner": 0, "gave up": 0,
+	var t := {"n": seeds, "after_won": 0, "after_met": 0, "out": 0, "road": 0, "wall": 0, "shutter": 0, "kitten": 0, "corner": 0, "gave up": 0,
 		"deaths": 0, "blanks": 0, "mornings": 0, "minutes": 0.0, "score": 0.0, "g0": 0, "g1": 0, "g2": 0,
 		"dd": [0, 0, 0, 0], "dt": [0, 0, 0, 0], "no_death": 0, "first_min": [], "first_day": [0, 0, 0, 0],
 		"steps_lost": 0, "bites": 0, "fights": 0, "fights_won": 0, "with": 0, "finds": 0, "lessons": 0,
@@ -88,6 +88,8 @@ func tally(bot: Dictionary, R: Dictionary, seeds: int, first_seed: int = 1, salt
 			t["at"][k] = int(t["at"].get(k, 0)) + int(r["death_at"][k])
 		t["steps_lost"] += int(r["steps_lost"])
 		t["bites"] += int(r["bites"])
+		t["after_won"] += int(r["after_won"])
+		t["after_met"] += int(r["after_met"])
 		t["fights"] += int(r["fights"])
 		t["fights_won"] += int(r["fights_won"])
 		t["finds"] += int(r["row"].size())
@@ -109,8 +111,8 @@ func q1() -> void:
 	say("## 1. The first minutes, and the rise from the first day to the last")
 	say("")
 	var seeds: int = n(600)
-	for setname: String in ["notes", "lab"]:
-		var R: Dictionary = Rules.lab() if setname == "lab" else Rules.notes()
+	for setname: String in (["notes", "lab"] if base["set"] in ["notes", "lab"] else [base["set"]]):
+		var R: Dictionary = Rules.named(setname)
 		say("Rule set: %s. %d seeds for each row. \"First-time\" is the bot that does the obvious thing and knows no weak point." % [setname, seeds])
 		say("")
 		var rows: Array = []
@@ -206,8 +208,8 @@ func q5() -> void:
 	say("Loops and dead numbers, measured:")
 	say("")
 	var lrows: Array = []
-	for setname: String in ["notes", "lab"]:
-		var R: Dictionary = Rules.lab() if setname == "lab" else Rules.notes()
+	for setname: String in (["notes", "lab"] if base["set"] in ["notes", "lab"] else [base["set"]]):
+		var R: Dictionary = Rules.named(setname)
 		for hit: int in [0, 1]:
 			var w := 0
 			var hearts := 0
@@ -579,3 +581,109 @@ func q8() -> void:
 	for r: Array in rows:
 		out_rows.append(r[1])
 	table(["Number", "In the notes", "Tried", "Moves", "First-time 0.3: got out, deaths", "Roofs 0.6", "Fighter 0.6", "Sneak 0.6"], out_rows)
+
+
+# ---------------------------------------------------------------- the targets ([ASSUMPTION] for the owner to approve or change)
+
+## Plays what each target needs and returns [measure, target, value text, passed, miss in points].
+func targets(R: Dictionary, seeds: int) -> Array:
+	var rows: Array = []
+	var first: Dictionary = tally(Bots.make("first", 0.3), R, seeds)
+	var g0: float = 100.0 * first["g0"] / seeds
+	var g1: float = 100.0 * first["g1"] / seeds
+	rows.append(_row("T1 first-time: first terrier flat in one jump", "60% or more", g0, 60, 100))
+	rows.append(_row("T2 first-time: first fight won", "85 to 95%", g1, 85, 95))
+	var dd: Array = []
+	for d in 3:
+		dd.append(100.0 * first["dd"][d] / maxf(1.0, first["dt"][d]))
+	rows.append(_row("T3 first-time: a day 1 morning ends in a death", "10 to 25%", dd[0], 10, 25))
+	rows.append(_row("T4a first-time: a day 2 morning ends in a death", "40 to 65%", dd[1], 40, 65))
+	rows.append(_row("T4b first-time: a day 3 morning ends in a death", "40 to 65%", dd[2], 40, 65))
+	rows.append(_row("T12 first-time: minutes for a month", "35 to 60", first["minutes"] / seeds, 35, 60, ""))
+	var lead := 0
+	var all_deaths := 0
+	var after_w := 0
+	var after_t := 0
+	for skill: float in [0.6, 0.9]:
+		var no_death := 0
+		var each: Array = []
+		for taste: String in ["fighter", "roofs", "sneak"]:
+			var t: Dictionary = tally(Bots.make(taste, skill), R, seeds)
+			no_death += int(t["no_death"])
+			each.append("%s %s" % [taste, pct(t["no_death"], seeds)])
+			for k: String in t["at"]:
+				if k.ends_with("the leader") or k.ends_with("the road"):
+					lead += int(t["at"][k])
+			all_deaths += int(t["deaths"])
+			after_w += int(t["after_won"])
+			after_t += int(t["after_met"])
+		var cap: int = 35 if skill < 0.7 else 50
+		var row: Array = _row("T5 skill %.1f, deal unknown: months with no death" % skill, "%d%% or less" % cap, 100.0 * no_death / (3.0 * seeds), 0, cap)
+		row[2] += " (%s)" % ", ".join(each)
+		rows.append(row)
+	rows.append(_row("T6 skilled: deaths that come at a leader", "50% or more", 100.0 * lead / maxf(1.0, all_deaths), 50, 100))
+	rows.append(_row("T7 skilled: wins that leader when he next meets it", "80% or more", 100.0 * after_w / maxf(1.0, after_t), 80, 100))
+	var out_blind := 0.0
+	var out_read := 0.0
+	for taste: String in ["fighter", "roofs", "sneak"]:
+		out_blind += float(tally(Bots.make(taste, 0.6, "favoured", {"planner": false}), R, seeds)["out"])
+		out_read += float(tally(Bots.make(taste, 0.6), R, seeds)["out"])
+	rows.append(_row("T8 build made without reading the mark: gets out", "45 to 65%", 100.0 * out_blind / (3.0 * seeds), 45, 65))
+	rows.append(_row("T9 build made after reading the mark: gets out", "90% or more", 100.0 * out_read / (3.0 * seeds), 90, 100))
+	# single plans
+	var plans: Array = [["all tomcat", Bots.make("fighter", 0.6, "plan:TTT")], ["all grey", Bots.make("fighter", 0.6, "plan:GGG")],
+		["Hit finds", Bots.make("fighter", 0.6, "favoured", {"way": "road"})], ["Leap finds", Bots.make("fighter", 0.6, "favoured", {"way": "wall"})],
+		["Push finds", Bots.make("fighter", 0.6, "favoured", {"way": "shutter"})],
+		["roofs only", Bots.make("roofs", 0.6)], ["ground only", Bots.make("sneak", 0.6)]]
+	var outs: Array = []
+	for p: Array in plans:
+		outs.append(100.0 * tally(p[1], R, seeds)["out"] / seeds)
+	var worst := -100.0
+	var worst_name := ""
+	for i in outs.size():
+		var others := 0.0
+		for j in outs.size():
+			if i != j:
+				others += outs[j]
+		var lift: float = outs[i] - others / (outs.size() - 1)
+		if lift > worst:
+			worst = lift
+			worst_name = plans[i][0]
+	var r10: Array = _row("T10 best single plan over the average of the others", "15 points or less", worst, -100, 15, " points")
+	r10[2] += " (%s)" % worst_name
+	rows.append(r10)
+	# each cat's line gets out where the other two do not
+	var alone := {"TTT": 0, "GGG": 0, "OKK": 0}
+	for s in range(1, seeds + 1):
+		var got := {}
+		for p: String in alone:
+			got[p] = play(s, Bots.make("fighter", 0.6, "plan:" + p), R)["out"]
+		for p: String in alone:
+			var others_out := false
+			for q: String in alone:
+				if q != p and got[q]:
+					others_out = true
+			if got[p] and not others_out:
+				alone[p] += 1
+	for p: Array in [["TTT", "the tomcat's"], ["GGG", "the grey cat's"], ["OKK", "the kitten's"]]:
+		rows.append(_row("T11 %s line gets out alone on this share of seeds" % p[1], "15% or more", 100.0 * alone[p[0]] / seeds, 15, 100))
+	return rows
+
+
+static func _row(measure: String, target: String, v: float, lo: float, hi: float, unit: String = "%") -> Array:
+	var miss: float = maxf(0.0, maxf(lo - v, v - hi))
+	return [measure, target, "%d%s" % [int(round(v)), unit], miss < 0.5, miss]
+
+
+func q0() -> void:
+	say("## 0. The targets, passed or failed")
+	say("")
+	var seeds: int = n(600)
+	var shown: Array = []
+	var passed := 0
+	for r: Array in targets(base, seeds):
+		passed += 1 if r[3] else 0
+		shown.append([r[0], r[1], r[2], "pass" if r[3] else "FAIL"])
+	say("Rule set: %s, %d seeds. %d of %d pass. Every \"gets out\" figure is a ceiling: the scripted players choose better than a person does." % [base["set"], seeds, passed, shown.size()])
+	say("")
+	table(["Measure", "Target", "Measured", ""], shown)

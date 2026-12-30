@@ -8,6 +8,8 @@ extends RefCounted
 ## The seed changes how the town looks and nothing else: house widths and colours, windows, shutters, cloth
 ## colours and washing. Every top a cat or a dog can stand on comes from the level data and stays where the
 ## data puts it (selftest.gd proves that). The dresser adds no collision.
+## o = {"skip": ["loose", "crate", "barrel"]} leaves those types undrawn, for a game that stands a physics body
+## there instead; out["skipped"] lists each as {type, at (north-west corner on its floor), size, note}.
 ## It returns {"node": Node3D, "town": the level data, "at": Callable(x, z) -> Vector3, "numbers": {tag: Node3D},
 ## "gates": [Node3D], "cloth": [Node3D], "loose": [Node3D]} so the game can reach the parts that move.
 
@@ -22,6 +24,8 @@ const GROUNDS := ["sea", "cliff", "lane", "yard", "gate", "opening", "under", "l
 
 # the ground
 const SQUARE := Color("f5e7c6")
+const ROOF_TONES: Array[Color] = [Color("a9b4c9"), Color("d5cfe8"), Color("f0cfa8")]     # slate, lavender, warm tile
+const TERRACE_FRONTS: Array[Color] = [Color("d8c9a8"), Color("f0c9b0"), Color("f2e6cc"), Color("f7dcae")]
 const GRASS := Color("bfe0a0")
 const BEACH := Color("e6d2a4")
 const ROCK := Color("8a8fb8")
@@ -44,9 +48,9 @@ const BODY := {
 	"ledge": [Color("f2e6cc"), 0, Color("c8ced6"), 0],
 	"counter": [Color("c99a5b"), 2, Color("e3bb80"), 2],
 	"chimney": [Color("d9765a"), 0, Color("ecab8c"), 0],
-	"wall": [Color("c8ced6"), 1, Color("d5d9e4"), 0],
+	"wall": [Color("e2a88a"), 1, Color("f0c9b0"), 0],
 	"cabin": [Color("fff3d9"), 0, Color("18b5a4"), 0],
-	"tin": [Color("f2e6cc"), 0, Color("a9d8d2"), 3],
+	"tin": [Color("f2e6cc"), 0, Color("a9d8d2"), 5],
 	"seawall": [Color("c8ced6"), 1, Color("d5d9e4"), 0],
 	"smoker": [Color("9a6f42"), 2, Color("c99a5b"), 2],
 }
@@ -69,18 +73,48 @@ static func dress(town: TownScript, seed_value := 1, o: Dictionary = {}) -> Dict
 	var s := Structure.new(town.w, town.d)
 	var styles := {}
 	_ground(town, s)
-	var boxes := Loader.boxes(town)
-	var lots := _blocks(town, s, boxes, styles, seed_value)
+	var boxes := _boxes(town)
+	var lots := _blocks(town, s, boxes, styles, seed_value, root)
 	var made := s.build()
 	root.add_child(made["node"])
+	_doors(root, town)
 	_fronts(root, town, s, made["runs"], styles, seed_value)
 	_stairs(root, town)
 	_sea(root, town)
-	_pieces(root, town, boxes, seed_value)
+	var skip: Array = o.get("skip", [])
+	out["skipped"] = []
+	out["skip"] = skip
+	_pieces(root, town, boxes, seed_value, skip, out)
 	_things(root, town, s, styles, seed_value, out)
 	_gates(root, boxes, out)
+	_pale_edges(root)
 	out["lots"] = lots
 	return out
+
+
+# The loader stops on a block type it does not know yet, so such a type is borrowed a name while the boxes are made.
+static func _boxes(town: TownScript) -> Array:
+	var names := town.bnames.duplicate()
+	for k in names.size():
+		if not TownScript.BLOCKS.has(names[k]):
+			town.bnames[k] = "ledge"
+	var boxes := Loader.boxes(town)
+	town.bnames = names
+	for b: Dictionary in boxes:
+		var i := town.idx(int(b["x0"]), int(b["z0"]))
+		if not b["thin"] and TownScript.BLOCKS.has(b["what"]) and town.cell[i] == TownScript.BLOCK:
+			b["what"] = town.block_name(i)
+	return boxes
+
+
+# Switches on the look shader's cap_pale for every piece of the town that wears a cream edge.
+static func _pale_edges(node: Node) -> void:
+	if node is MeshInstance3D:
+		var m := (node as MeshInstance3D).material_override as ShaderMaterial
+		if m != null and m.get_shader_parameter("cap") != null and float(m.get_shader_parameter("cap")) > 0.0:
+			m.set_shader_parameter("cap_pale", 1.0)
+	for c in node.get_children():
+		_pale_edges(c)
 
 
 # ---------- the ground ----------
@@ -99,7 +133,7 @@ static func _ground(town: TownScript, s: Structure) -> void:
 		s.walls[i] = 1
 		s.lot[i] = LOT_LANE
 		s.top_col[i] = Look.SAND
-		s.base_col[i] = Look.BANK
+		s.base_col[i] = TERRACE_FRONTS[((i % town.w) / 6 + town.ground[i]) % TERRACE_FRONTS.size()]
 		s.base_pat[i] = 3
 		match c:
 			TownScript.STAIRS:
@@ -201,7 +235,7 @@ static func _yards(town: TownScript, s: Structure) -> void:
 
 # ---------- houses and other blocks ----------
 
-static func _blocks(town: TownScript, s: Structure, boxes: Array, styles: Dictionary, seed_value: int) -> int:
+static func _blocks(town: TownScript, s: Structure, boxes: Array, styles: Dictionary, seed_value: int, root: Node3D) -> int:
 	var next := 100
 	var order: Array = []                                  # houses first: a ledge takes the colour of the house behind it
 	for b: Dictionary in boxes:
@@ -241,7 +275,7 @@ static func _blocks(town: TownScript, s: Structure, boxes: Array, styles: Dictio
 							s.top[i] = float(b["y1"])
 							s.lot[i] = next
 							s.edge[i] = 2
-							s.top_col[i] = st["roof"]
+							s.top_col[i] = ROOF_TONES[next % ROOF_TONES.size()]
 							s.top_pat[i] = 0
 							s.wall_col[i] = st["wall"]
 							s.wall_pat[i] = int(st.get("pat", 0))
@@ -249,6 +283,8 @@ static func _blocks(town: TownScript, s: Structure, boxes: Array, styles: Dictio
 							s.band_h[i] = st["band_h"]
 					next += 1
 					x += wide
+		elif (what == "wall" or what == "railing") and _barrier(root, town, s, styles, b):
+			pass
 		elif BODY.has(what) or not Kit.has_piece(what):
 			var look: Array = BODY.get(what, [Look.BANK, 0, Look.STONE, 0])
 			var wall: Color = look[0]
@@ -270,7 +306,47 @@ static func _blocks(town: TownScript, s: Structure, boxes: Array, styles: Dictio
 					s.wall_pat[i] = int(look[1])
 					s.band_h[i] = 0.0
 			next += 1
+			if what == "chimney":                           # a dark cap with a cream edge: the cat stands on it
+				Look.slab(root, x0 - 0.08, x1 + 0.08, float(b["y1"]) - 0.22, float(b["y1"]) + 0.004, z0 - 0.08, z1 + 0.08, Color("5f6078"), {"top": 0.16})
 	return next
+
+
+# A parapet or a railing beside a roof: the roof runs on under it, and it stands thin on the roof's edge, so
+# it weighs less than a house. False when no roof touches it (then it is drawn as a plain wall).
+static func _barrier(root: Node3D, town: TownScript, s: Structure, styles: Dictionary, b: Dictionary) -> bool:
+	var roof := -1
+	var tiles: Array[Vector2i] = []
+	for z in range(int(b["z0"]), int(b["z1"])):
+		for x in range(int(b["x0"]), int(b["x1"])):
+			tiles.append(Vector2i(x, z))
+			for k in 4:
+				var q: Vector2i = Vector2i(x, z) + Structure.DIRS[k]
+				if town.inside(q.x, q.y) and styles.has(s.lot[town.idx(q.x, q.y)]) and s.top[town.idx(q.x, q.y)] < float(b["y1"]):
+					roof = town.idx(q.x, q.y)
+	if roof < 0 and b["what"] == "wall":
+		return false
+	for t: Vector2i in tiles:
+		var i := town.idx(t.x, t.y)
+		var floor_y := maxf(float(b["y1"]) - 2.0, s.ground[i])
+		s.top[i] = floor_y
+		if roof >= 0:
+			s.lot[i] = s.lot[roof]
+			s.edge[i] = 2
+			s.top_col[i] = s.top_col[roof]
+			s.top_pat[i] = s.top_pat[roof]
+			s.wall_col[i] = s.wall_col[roof]
+			s.wall_pat[i] = s.wall_pat[roof]
+			s.band_col[i] = s.band_col[roof]
+			s.band_h[i] = s.band_h[roof]
+		var arms: Array[Vector2i] = []
+		for k in 4:
+			var q: Vector2i = t + Structure.DIRS[k]
+			if town.inside(q.x, q.y) and town.block_name(town.idx(q.x, q.y)) in ["wall", "railing"] and town.top[town.idx(q.x, q.y)] == int(b["y1"]):
+				arms.append(Structure.DIRS[k])
+		var p := Kit.barrier(arms, float(b["y1"]) - floor_y, b["what"] == "railing")
+		p.position = Vector3(t.x, floor_y, t.y)
+		root.add_child(p)
+	return true
 
 
 static func _fronts(root: Node3D, town: TownScript, s: Structure, runs: Array, styles: Dictionary, seed_value: int) -> void:
@@ -278,6 +354,14 @@ static func _fronts(root: Node3D, town: TownScript, s: Structure, runs: Array, s
 		var dir := int(r["dir"])
 		if dir == 0:
 			continue
+		if not r["block"] and int(r["lot"]) == LOT_ROCK and float(r["y1"]) - float(r["y0"]) >= 3.0:
+			_rock_face(root, town, r, seed_value)
+			continue
+		var front: Vector2i = (r["tile"] as Vector2i) + Structure.DIRS[dir]
+		if not r["block"] and float(r["y1"]) <= 4.0 and town.inside(front.x, front.y) and town.cell[town.idx(front.x, front.y)] == TownScript.SEA:
+			continue                                        # a low wall standing in the sea stays plain quay stone
+		if not r["block"] and float(r["len"]) >= 2.0 and float(r["y1"]) - float(r["y0"]) >= 3.0:
+			_terrace_front(root, town, r, seed_value)
 		if not r["block"] and int(r["pat"]) == 3 and float(r["len"]) >= 3.0 and float(r["y1"]) - float(r["y0"]) >= 3.0:
 			var a: Vector3 = r["a"]                         # ivy over the lip of a terrace wall, here and there
 			var pick := Kit.rng_of(seed_value * 31 + int(a.x) * 13 + int(a.z) * 7 + dir)
@@ -295,20 +379,144 @@ static func _fronts(root: Node3D, town: TownScript, s: Structure, runs: Array, s
 		var along := Vector2i(int((r["along"] as Vector3).x), int((r["along"] as Vector3).z))
 		var rng := Kit.rng_of(seed_value * 977 + int(r["lot"]) * 5 + dir)
 		var foot := s.ground[town.idx(tile.x, tile.y)]
-		var blocked := func(u: float, ya: float, yb: float) -> bool:
-			var t := tile + n2 + along * int(floor(u))
-			if not town.inside(t.x, t.y):
-				return false
-			var i := town.idx(t.x, t.y)
-			if town.cell[i] != TownScript.SEA and float(town.top[i]) > ya + 0.3:
-				return true
-			for e: Dictionary in town.thin.get(i, []):
-				if float(e["y"]) > ya - 0.3 and float(e["y"]) < yb + 0.5:
-					return true
-			return false
+		var blocked := _blocked(town, tile + n2, along)
 		var mid := tile + n2 + along * int(float(r["len"]) * 0.5)
 		var walk := town.inside(mid.x, mid.y) and town.cell[town.idx(mid.x, mid.y)] == TownScript.LANE and absf(float(town.ground[town.idx(mid.x, mid.y)]) - foot) < 0.01
 		Kit.front(root, r, styles[r["lot"]], rng, {"foot": foot, "door": walk and float(r["y0"]) <= foot + 0.01, "blocked": blocked})
+
+
+# Says whether something stands before a wall at u tiles along it, between the heights ya and yb.
+static func _blocked(town: TownScript, first: Vector2i, along: Vector2i) -> Callable:
+	return func(u: float, ya: float, yb: float) -> bool:
+		var t := first + along * int(floor(u))
+		if not town.inside(t.x, t.y):
+			return false
+		var i := town.idx(t.x, t.y)
+		if town.cell[i] != TownScript.SEA and float(town.top[i]) > ya + 0.3:
+			return true
+		for e: Dictionary in town.thin.get(i, []):
+			if float(e["y"]) > ya - 0.3 and float(e["y"]) < yb + 0.5:
+				return true
+		return false
+
+
+# A terrace wall is painted as the fronts of the houses cut into the hill: windows, doors and drain pipes.
+# All of it is flat paint with no cream top, so none of it reads as a place to stand.
+static func _terrace_front(root: Node3D, town: TownScript, r: Dictionary, seed_value: int) -> void:
+	var a: Vector3 = r["a"]
+	var tile: Vector2i = r["tile"]
+	var n2: Vector2i = Structure.DIRS[int(r["dir"])]
+	var along := Vector2i(int((r["along"] as Vector3).x), int((r["along"] as Vector3).z))
+	var rng := Kit.rng_of(seed_value * 53 + int(a.x) * 11 + int(a.z) * 3 + int(r["dir"]))
+	var blocked := _blocked(town, tile + n2, along)
+	var f := Kit._on(root, Vector3(a.x, 0, a.z), r["along"], r["n"])
+	f.name = "Terrace"
+	var foot: float = r["y0"]
+	var high: float = float(r["y1"]) - foot
+	var st := {}
+	var u := 1.0
+	var k := 0
+	while u < float(r["len"]) - 0.8:
+		if k % 3 == 0:
+			st = Kit.style(rng)
+		var roll := rng.randf()
+		for fl in int(high / 2.0):
+			var fy := foot + fl * 2.0
+			if blocked.call(u, fy + 0.1, fy + 1.9):
+				continue
+			if fl == 0 and roll < 0.3:
+				Kit.door(f, u, fy, st)
+			else:
+				Kit.window(f, u, fy + 0.62, st, rng.randf() < float(st["lit"]))
+				if rng.randf() < float(st["boxes"]):
+					Kit.flower_box(f, u, fy + 0.62, rng)
+		if k % 3 == 2 and not blocked.call(u + 0.9, foot + 0.1, foot + high):
+			var p := Kit.downpipe(high)
+			p.position = Vector3(u + 0.9, foot, 0.0)
+			f.add_child(p)
+		u += 1.9 if k % 3 != 2 else 2.4
+		k += 1
+
+
+# A tall rock face is the back of the hill town: small arched windows and ivy, a column to each tile, chosen by
+# where the tile is so that a face cut into several runs still reads as one. No pipes: a pipe means a way up.
+static func _rock_face(root: Node3D, town: TownScript, r: Dictionary, seed_value: int) -> void:
+	var a: Vector3 = r["a"]
+	var along3: Vector3 = r["along"]
+	var along := Vector2i(int(along3.x), int(along3.z))
+	var blocked := _blocked(town, (r["tile"] as Vector2i) + Structure.DIRS[int(r["dir"])], along)
+	var f := Kit._on(root, Vector3(a.x, 0, a.z), along3, r["n"])
+	f.name = "RockFace"
+	var y0 := maxf(float(r["y0"]), 0.0)
+	var y1: float = r["y1"]
+	for i in int(r["len"]):
+		var c := int(roundf(a.dot(along3))) + i
+		var rng := Kit.rng_of(seed_value * 61 + c * 13 + int(roundf(a.dot(r["n"]))) * 7 + int(r["dir"]))
+		var u := i + 0.5
+		var k := posmod(c, 4)
+		if k == 1:
+			var drop := (y1 - y0) * rng.randf_range(0.35, 0.7)
+			if not blocked.call(u, y1 - drop, y1):
+				Kit.ivy(f, u, y1 - 0.05, 0.95, drop, rng)
+			continue
+		var v := y0 + (1.0 if k != 2 else 2.1)
+		while v + 1.3 < y1:
+			if rng.randf() < 0.75 and not blocked.call(u, v, v + 1.1):
+				var glass := {"line": 0.0, "lamp": rng.randf() < 0.2}
+				var flat := {"rot": Vector3(PI * 0.5, 0, 0), "edges": 0, "shadow": false}
+				Look.cyl(f, Vector3(0.66, 0.05, 0.66), Vector3(u, v + 0.62, 0.025), Look.PAPER, flat)
+				Look.box(f, Vector3(0.66, 0.62, 0.06), Vector3(u, v + 0.31, 0.03), Look.PAPER)
+				Look.cyl(f, Vector3(0.48, 0.02, 0.48), Vector3(u, v + 0.62, 0.062), Look.GLASS, flat.merged(glass))
+				Look.box(f, Vector3(0.48, 0.56, 0.02), Vector3(u, v + 0.34, 0.07), Look.GLASS, glass)
+				Look.box(f, Vector3(0.8, 0.09, 0.16), Vector3(u, v + 0.02, 0.08), Look.PAPER)
+			v += 2.4
+
+
+# ---------- parapets and their cats' doors ----------
+
+static func _is_parapet(town: TownScript, x: int, z: int, above: int) -> bool:
+	return town.inside(x, z) and town.block_name(town.idx(x, z)) in ["wall", "railing"] and town.top[town.idx(x, z)] > above
+
+
+# A gap of one to three tiles in a parapet is a cat's door: a teal sill and a teal face on each side of it.
+static func _doors(root: Node3D, town: TownScript) -> void:
+	var holder := Node3D.new()
+	holder.name = "CatDoors"
+	root.add_child(holder)
+	for z in town.d:
+		for x in town.w:
+			var i := town.idx(x, z)
+			if not town.standable(i) or town.block_name(i) in ["wall", "railing"]:
+				continue
+			var y := town.top[i]
+			for along: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
+				if not _is_parapet(town, x - along.x, z - along.y, y):
+					continue
+				var wide := 0
+				for n in [1, 2, 3]:
+					var q: Vector2i = Vector2i(x, z) + along * n
+					if _is_parapet(town, q.x, q.y, y):
+						wide = n
+						break
+					if not town.inside(q.x, q.y) or town.top[town.idx(q.x, q.y)] != y:
+						break
+				if wide == 0:
+					continue
+				var size := Vector2(wide, 1) if along.x == 1 else Vector2(1, wide)
+				var out := Vector2i(along.y, along.x)          # across the parapet: the sill reaches a tile out on both sides
+				var lo := Vector2(x, z)
+				var hi := Vector2(x, z) + size
+				for side: int in [-1, 1]:
+					var q: Vector2i = Vector2i(x, z) + out * side
+					if town.inside(q.x, q.y) and town.top[town.idx(q.x, q.y)] == y:
+						if side < 0:
+							lo -= Vector2(out)
+						else:
+							hi += Vector2(out)
+				Look.slab(holder, lo.x + 0.08, hi.x - 0.08, y, y + 0.008, lo.y + 0.08, hi.y - 0.08, Look.TEAL, {"line": 1.0, "shadow": false})
+				for end: int in [0, wide]:
+					var c := Vector3(x, y + 0.18, z) + (Vector3(end, 0, 0.5) if along.x == 1 else Vector3(0.5, 0, end))
+					Look.box(holder, Vector3(0.1, 0.36, 1.02) if along.x == 1 else Vector3(1.02, 0.36, 0.1), c, Look.TEAL)
 
 
 # ---------- stairs, sea ----------
@@ -350,7 +558,7 @@ static func _sea(root: Node3D, town: TownScript) -> void:
 
 # ---------- pieces that stand on the ground ----------
 
-static func _pieces(root: Node3D, town: TownScript, boxes: Array, seed_value: int) -> void:
+static func _pieces(root: Node3D, town: TownScript, boxes: Array, seed_value: int, skip: Array, out: Dictionary) -> void:
 	for b: Dictionary in boxes:
 		var what: String = b["what"]
 		if b["thin"] or what in GROUNDS or what in HOUSES or BODY.has(what) or not Kit.has_piece(what):
@@ -358,6 +566,9 @@ static func _pieces(root: Node3D, town: TownScript, boxes: Array, seed_value: in
 		var w := int(b["x1"]) - int(b["x0"])
 		var d := int(b["z1"]) - int(b["z0"])
 		var h := float(b["y1"]) - float(b["y0"])
+		if what in skip:                                # the game stands a body of its own there
+			(out["skipped"] as Array).append({"type": what, "at": Vector3(float(b["x0"]), float(b["y0"]), float(b["z0"])), "size": Vector3(w, h, d), "note": ""})
+			continue
 		var p := Kit.piece(what, w, d, h, seed_value + int(b["x0"]) * 3 + int(b["z0"]) * 11)
 		p.position = Vector3(float(b["x0"]), float(b["y0"]), float(b["z0"]))
 		root.add_child(p)
@@ -373,6 +584,9 @@ static func _things(root: Node3D, town: TownScript, s: Structure, styles: Dictio
 		var i := town.idx(int(x), int(z))
 		var sd := seed_value + int(x) * 7 + int(z) * 13
 		var p: Node3D = null
+		if t in (out.get("skip", []) as Array) and (t != "loose" or Kit.stack_kind(String(th.get("note", ""))) != ""):
+			(out["skipped"] as Array).append({"type": t, "at": Vector3(x, float(town.top[i]), z), "size": Vector3(w, 0, d), "note": String(th.get("note", ""))})
+			continue
 		match t:
 			"awning":
 				p = Kit.awning(w, d, float(th["y"]) - float(town.ground[i]), sd)

@@ -43,7 +43,6 @@ uniform vec3 tooth_colour : source_color = vec3(1.0, 0.953, 0.851);
 
 instance uniform float keep : instance_index(0) = 0.0;    // 1 keeps this object in full colour during the freeze
 instance uniform float flash : instance_index(1) = 0.0;   // 1 turns this object paper white for a hit frame
-instance uniform float veil : instance_index(2) = 0.0;    // 1 leaves only a pattern of dots
 
 varying vec3 lpos;
 varying vec3 lnrm;
@@ -65,9 +64,6 @@ float seg(vec2 p, vec2 a, vec2 b) {                       // the distance from p
 
 void fragment() {
 	float k = VIEWPORT_SIZE.y / 720.0;
-	if (veil > 0.0 && length(fract(FRAGCOORD.xy / (6.0 * k)) - 0.5) > mix(0.75, 0.3, veil)) {
-		discard;
-	}
 	float fy = fwidth(lpos.y);
 	vec3 col = mix(base2, base, smoothstep(sock - fy, sock + fy, lpos.y));
 

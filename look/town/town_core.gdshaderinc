@@ -16,6 +16,7 @@ varying vec3 wpos;
 varying vec3 vcol;
 varying flat vec4 c0;
 varying flat vec4 c1;
+varying float cream_on;                                          // 1 on a cream edge: it stays pale in shade and at dusk
 
 vec3 to_linear(vec3 c) {                                         // vertex colours arrive as written, not as light
 	return mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045)));
@@ -43,5 +44,5 @@ void light() {
 	float fn = clamp(fwidth(facing), 0.0005, 0.2);
 	float fa = clamp(fwidth(ATTENUATION), 0.002, 0.5);
 	float lit = smoothstep(0.2 - fn, 0.2 + fn, facing) * smoothstep(0.5 - fa, 0.5 + fa, ATTENUATION);
-	DIFFUSE_LIGHT += mix(shade, lit_tint, lit);
+	DIFFUSE_LIGHT += mix(mix(shade, vec3(0.76, 0.78, 0.92), cream_on), lit_tint, lit);
 }

@@ -24,15 +24,16 @@ uniform vec3 blot_size[8];
 uniform float blot_pick[8];                                // 0 paints base2, 1 paints base3
 uniform float cap = 0.0;                                   // metres of cream along the top edge of a box or a cylinder: "a cat can stand here"
 uniform vec3 cap_colour : source_color = vec3(1.0, 0.953, 0.851);
+uniform float cap_pale = 0.0;                              // 1 keeps the cream edge pale in shade and at dusk (the town switches it on)
 instance uniform float keep : instance_index(0) = 0.0;     // 1 keeps this object in full colour during the freeze
 instance uniform float flash : instance_index(1) = 0.0;    // 1 turns this object paper white for a hit frame
-instance uniform float veil : instance_index(2) = 0.0;     // 1 leaves only a pattern of dots, so a cat behind it still shows
 
 varying vec3 lpos;
 varying vec3 lnrm;
 varying vec3 wpos;
 varying vec3 wnrm;
 varying flat vec3 scl;                                     // the size of the node, so widths can be given in metres
+varying float cream_on;                                    // how much of this pixel is the cream edge
 
 float line_px(float dist, float fw, float width) {         // 1 on a line `width` pixels wide, 0 off it
 	return 1.0 - smoothstep(width - 0.5, width + 0.5, dist / max(fw, 0.000001));
@@ -42,9 +43,7 @@ void fragment() {
 	vec3 col = base;
 	float k = VIEWPORT_SIZE.y / 720.0;
 	float mark = 0.0;                                      // how much ink this pixel gets
-	if (veil > 0.0 && length(fract(FRAGCOORD.xy / (6.0 * k)) - 0.5) > mix(0.75, 0.3, veil)) {
-		discard;
-	}
+	cream_on = 0.0;
 
 	if (pattern > 0) {
 		vec3 an = abs(wnrm);
@@ -105,6 +104,7 @@ void fragment() {
 		float fw = max(fwidth(d), 0.000001);
 		float on = 1.0 - smoothstep(cap - fw, cap + fw, d);
 		col = mix(col, cap_colour, on);
+		cream_on = on;
 		mark = max(mark * (1.0 - on), side * line_px(abs(d - cap), fw, 0.6 * k));      // a thin ink line under the lip, so it shows on a cream wall too
 	}
 
@@ -141,6 +141,6 @@ void light() {
 	float fn = clamp(fwidth(facing), 0.0005, 0.2);
 	float fa = clamp(fwidth(ATTENUATION), 0.002, 0.5);
 	float lit = smoothstep(0.2 - fn, 0.2 + fn, facing) * smoothstep(0.5 - fa, 0.5 + fa, ATTENUATION);
-	vec3 two = mix(shade, lit_tint, lit);
+	vec3 two = mix(mix(shade, vec3(0.76, 0.78, 0.92), cream_on * cap_pale), lit_tint, lit);
 	DIFFUSE_LIGHT += mix(two, vec3(1.0), max(glow, flash));
 }

@@ -22,7 +22,83 @@ static func pages() -> Array:
 		{"name": "dogs-poses", "build": _dog_poses, "cam": {"from": Vector3(0, 1.3, 43.0), "to": Vector3(0, 1.3, 0)}, "fov": 17.0, "paper": true, "wait": 0.8},
 		{"name": "kitten-sizes", "build": _kitten_sizes, "cam": {"from": Vector3(0, 0.5, 10.4), "to": Vector3(0, 0.5, 0)}, "fov": 12.0, "paper": true, "wait": 0.6},
 		{"name": "fish-close", "build": _fish, "cam": {"from": Vector3(0, 0.0, 6.0), "to": Vector3(0, 0.0, 0)}, "fov": 12.0, "paper": true, "wait": 0.5},
-	] + _close_pages()
+		{"name": "birds-game", "build": _birds_game, "cam": [Vector3(0, 0, 0), 1.0], "wait": 0.6},
+		{"name": "still", "build": _still, "cam": {"from": Vector3(0, 4.2, 9.5), "to": Vector3(0, 0.2, 0)}, "fov": 21.0, "paper": true, "wait": 0.8},
+		{"name": "five-cats", "build": _five_cats, "cam": {"from": Vector3(0, 0.55, 12.0), "to": Vector3(0, 0.55, 0)}, "fov": 17.0, "paper": true, "wait": 0.8},
+		{"name": "five-cats-game", "build": _five_cats_game, "cam": [Vector3(0, 0, 0), 1.0], "wait": 0.8},
+		{"name": "five-dogs", "build": _five_dogs, "cam": {"from": Vector3(0, 0.9, 30.0), "to": Vector3(0, 0.9, 0)}, "fov": 17.0, "paper": true, "wait": 0.8},
+		{"name": "five-dogs-game", "build": _five_dogs_game, "cam": [Vector3(0, 0, 0), 1.0], "wait": 0.8},
+	] + _close_pages() + _state_pages()
+
+
+# Every state a dog can show, four to a row, named: the pictures the player's one-glance reading is checked on.
+# [label, pose held, lasting state, action held, how far into the action]
+const DOG_STATES := [["stand", "", "", "", 0.0], ["walk", "walk", "", "", 0.0], ["sniff", "", "eat", "", 0.0], ["noticed", "", "alert", "", 0.0],
+	["chase", "run", "chase", "", 0.0], ["wind-up", "", "", "bite", 0.25], ["bite", "", "", "bite", 0.52], ["bark", "", "", "yowl", 0.5],
+	["hurt", "", "", "hurt", 0.4], ["on its back", "", "back", "", 0.0], ["flat", "", "flat", "", 0.0], ["asleep", "", "asleep", "", 0.0]]
+
+
+# The width and height of one cell of a dog's state page, and how far back the camera stands.
+static func _cell(kind: String) -> Vector3:
+	var l := _close_layout(kind)
+	var w: float = float(Animal.spec_of(kind)["long"]) * 1.5
+	var h: float = float(l["tall"]) * 1.3
+	return Vector3(w, h, maxf(3.0 * h, 4.0 * w * 9.0 / 16.0) * 1.03 / (2.0 * tan(deg_to_rad(6.0))))
+
+
+# The cats the player meets, the same way, five to a row.
+const CAT_STATES := [["stand", "", "", "", 0.0], ["walk", "walk", "", "", 0.0], ["run", "run", "", "", 0.0], ["sit", "sit", "", "", 0.0], ["sneak", "crouch", "sneak", "", 0.0],
+	["jump", "jump", "", "", 0.0], ["pounce", "", "", "pounce", 0.5], ["claw", "", "", "claw", 0.5], ["bat", "", "", "bat", 0.5], ["yowl", "", "", "yowl", 0.5],
+	["hurt", "", "", "hurt", 0.4], ["carry", "walk", "", "", 0.0], ["eat", "", "eat", "", 0.0], ["noticed", "", "alert", "", 0.0], ["catnip", "", "catnip", "", 0.0],
+	["asleep", "", "asleep", "", 0.0], ["still", "", "still", "", 0.0], ["on its back", "", "back", "", 0.0], ["flat", "", "flat", "", 0.0], ["gives up", "", "giveup", "", 0.0], ["bite", "", "", "bite", 0.5]]
+const STATE_CATS := ["tux", "kitten", "tom", "grey", "old"]
+
+
+static func _state_pages() -> Array:
+	var list := []
+	for k: String in Animal.DOGS + STATE_CATS:
+		var c := _cell(k)
+		var cat := STATE_CATS.has(k)
+		if cat:                                          # seven to a row, three rows
+			c.z = maxf(3.9 * c.y, 8.9 * c.x * 9.0 / 16.0) / (2.0 * tan(deg_to_rad(6.0)))
+		else:
+			c.z *= 1.28
+		list.append({"name": k + "-states", "build": _states.bind(k), "cam": {"from": Vector3(0, c.y * 1.62, c.z), "to": Vector3(0, c.y * 1.62, 0)}, "fov": 12.0, "paper": true, "wait": 0.9})
+	return list
+
+
+static func _states(root: Node3D, kind: String) -> void:
+	var c := _cell(kind)
+	var cat := STATE_CATS.has(kind)
+	var states: Array = CAT_STATES if cat else DOG_STATES
+	var cols := 7 if cat else 4
+	for i in states.size():
+		var e: Array = states[i]
+		var at := Vector3((i % cols - (cols - 1) * 0.5) * c.x * 1.25, (2 - i / cols) * c.y * 1.3, 0)
+		var a := place(root, kind, at, 0.0, e[1], e[2], e[3], e[4])
+		a.shadow_on_ground = 0.0
+		if cat and e[2] == "back":                       # rolled over, the head hangs below the feet line
+			a.position.y += c.y * 0.22
+		if cat and (e[1] == "jump" or e[3] == "pounce"):
+			a.position.y += c.y * 0.15
+			a.feel.airborne = true
+			a.feel.ground_gap = 0.3
+		a.feel._physics_process(1.0 / 60.0)
+		a.feel.carry = e[0] == "carry"
+		a.feel.set_physics_process(false)
+		if e[1] != "":
+			a.feel.phase = 0.3
+			a.feel.speed = 6.0 if e[1] == "run" else 1.5
+		var tag := Label3D.new()
+		tag.text = e[0]
+		tag.font_size = 48
+		tag.pixel_size = c.y * 0.0017
+		tag.modulate = Look.INK
+		tag.outline_size = 0
+		tag.position = at + Vector3(0, -c.y * 0.22, 0.5)
+		tag.no_depth_test = true                        # a head hanging low (on its back) must not hide the label
+		tag.render_priority = 10
+		root.add_child(tag)
 
 
 # One close page for every other animal and bird: side, front and three quarters on, each about 500 pixels tall.
@@ -45,7 +121,7 @@ static func _close_layout(kind: String) -> Dictionary:
 	var body: Vector3 = sp["body"]
 	var neck: Vector2 = sp["neck"]
 	var hs: Vector3 = sp["head"]
-	var nose := neck.x + hs.x * 0.5 + (float((sp["snout"] as Vector3).x) * 0.8 if sp.has("snout") else 0.0)
+	var nose := neck.x + hs.x * 0.5 + (float((sp["snout"] as Vector3).x) * 0.8 if sp.has("snout") else 0.0) + float(sp.get("box", 0.0))
 	var back := mid.x - body.x * 0.5
 	var size := float(sp["long"]) / (nose - back)
 	var tall := (neck.y + hs.y * 0.5 + (0.2 if sp["cat"] else 0.1)) * size
@@ -77,6 +153,18 @@ static func _kitten_sizes(root: Node3D) -> void:
 		var a := place(root, k, Vector3(x + long * 0.55, 0, 0), 0.0, "stand", "", "", 0.6, "calm")
 		a.shadow_on_ground = 0.0
 		x += long + 0.25
+
+
+## Each bird at game size on the town ground: perched, taking off, diving (columns), the pigeon, crow and gull (rows).
+static func _birds_game(root: Node3D) -> void:
+	Look.slab(root, -60, 60, -1, 0, -40, 30, Look.SAND, {"line": 0.0, "edges": 0})
+	for i in Bird.KINDS.size():
+		Look.box(root, Vector3(9, 0.3, 0.5), Vector3(0, 0.15, -2.0 + i * 1.7), Look.WALL, {"top": true})
+		for n in 3:
+			var b := Bird.make(Bird.KINDS[i])
+			b.position = Vector3(-2.8 + n * 2.8, 0.3 + [0.0, 0.0, 0.5][n], -2.0 + i * 1.7)
+			root.add_child(b)
+			b.hold(["perch", "startle", "dive"][n], [0.3, 0.1, 0.3][n])
 
 
 static func _bird_close(root: Node3D, kind: String) -> void:
@@ -277,3 +365,53 @@ static func _scars(root: Node3D) -> void:
 		var a := place(root, "tux", Vector3(-2.1 + i * 1.4, 0, 0), -PI * 0.42, "", "", "", 0.6, "calm")
 		a.shadow_on_ground = 0.0
 		a.set_scar(Animal.SCARS[i])
+
+
+const FIVE_CATS := ["tux", "kitten", "old", "grey", "tom"]
+
+
+## The five cats side by side: the player must never take one for another.
+static func _five_cats(root: Node3D) -> void:
+	var x := -3.2
+	for k: String in FIVE_CATS:
+		var long: float = Animal.spec_of(k)["long"]
+		place(root, k, Vector3(x + long * 0.55, 0, 0), -PI * 0.2, "stand", "", "", 0.6, "calm").shadow_on_ground = 0.0
+		x += long + 0.4
+
+
+## The same five at game size, on the sand ground (near row) and on a lavender roof (far row).
+static func _five_cats_game(root: Node3D) -> void:
+	floor_slab(root)
+	Look.slab(root, -7, 7, 0, 0.02, -3.6, -0.8, Color("8a8fbc"), {"line": 0.0, "edges": 0})
+	for z: float in [1.2, -2.0]:
+		var x := -4.4
+		for k: String in FIVE_CATS:
+			var long: float = Animal.spec_of(k)["long"]
+			place(root, k, Vector3(x + long * 0.5, 0.02 if z < 0.0 else 0.0, z), -PI * 0.2, "stand", "", "", 0.6, "calm")
+			x += long + 1.0
+
+
+## Tux dead (back row) against Tux asleep (front row), side on, three quarters and nearly front: the film must never confuse the two.
+static func _still(root: Node3D) -> void:
+	for row in 2:
+		for i in 3:
+			var a := place(root, "tux", Vector3((i - 1) * 2.0, 0, -1.3 + row * 2.3), [0.0, -PI * 0.22, -PI * 0.4][i], "", ["still", "asleep"][row])
+			a.shadow_on_ground = 0.0
+
+
+static func _five_dogs(root: Node3D) -> void:
+	var x := -7.5
+	for k: String in Animal.DOGS:
+		var long: float = Animal.spec_of(k)["long"]
+		place(root, k, Vector3(x + long * 0.5, 0, 0), -PI * 0.2, "stand", "", "", 0.6, "calm").shadow_on_ground = 0.0
+		x += long + 0.8
+
+
+static func _five_dogs_game(root: Node3D) -> void:
+	floor_slab(root)
+	Look.slab(root, -60, 60, 0, 0.02, -1.6, 1.6, Look.STONE, {"line": 0.0, "edges": 0, "pattern": "paving", "size": Vector2(1.6, 1.0), "pattern_ink": 0.25})
+	var x := -7.5
+	for k: String in Animal.DOGS:
+		var long: float = Animal.spec_of(k)["long"]
+		place(root, k, Vector3(x + long * 0.5, 0.02, 0.0), -PI * 0.2, "stand", "", "", 0.6, "calm")
+		x += long + 0.8

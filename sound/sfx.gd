@@ -1,7 +1,7 @@
 extends Node
 ## Every sound effect of the game, made in code and kept as AudioStreamWAV. Autoload it as "Sound".
 ##   Sound.play("land_dog", where, amount)   one shot. where: a Vector3, or null for everywhere.
-##   Sound.hold("purr", true)                a held sound, on and off.
+##   Sound.hold("purr", true)                a held sound, on and off. A purr is also felt in the controller.
 ## Tuning a sound is changing the numbers on its line in RECIPES. README.md says how to add one.
 
 const RATE := 44100
@@ -156,7 +156,7 @@ static var RECIPES := {
 	cap_on_stone = {use = "cutscene", tier = "small", tells = "The kitten has put a bottle cap down in front of you.", of = "tin_click", times = [0.0, 0.13, 0.22, 0.28, 0.32], levels = [1.0, 0.6, 0.4, 0.25, 0.15]},
 	fish_on_stone = {use = "cutscene", tier = "small", tells = "The fish is put down: it is shared.", parts = [
 		{s = "noise", len = 0.06, lp = [1800, 400], a = 0.002}, {s = "sine", f = [160, 90], len = 0.07, vol = 0.7}, {s = "noise", len = 0.09, at = 0.02, bp = [900, 500, 1.5], vol = 0.4}]},
-	tick = {use = "cutscene", tier = "small", peak = 0.2, tells = "A number has come up: read it.", parts = [{s = "sine", f = [1500, 1200], len = 0.02}]},
+	tick = {use = "cutscene", tier = "small", peak = 0.35, tells = "A number has come up: read it.", parts = [{s = "sine", f = [1500, 1200], len = 0.02}]},
 	growl = {use = "cutscene", tier = "medium", tells = "This is the leader that stands between you and the fish.", parts = [
 		{s = "saw", f = [60, 75, 55], len = 0.9, lp = [400, 700], am = [32, 0.75], a = 0.08, curve = 0.7},
 		{s = "noise", len = 0.9, lp = [300, 300], am = [32, 0.75], a = 0.08, curve = 0.7, vol = 0.2}]},
@@ -176,7 +176,7 @@ static var RECIPES := {
 	paws_backwards = {use = "cutscene", tier = "small", tells = "The kitten is walking backwards: the month is being undone.", of = "step_kitten", rev = true, times = [0.0, 0.16, 0.32, 0.48, 0.64, 0.8]},
 	paws_on_tile = {use = "cutscene", tier = "small", tells = "Tux is walking on the roof.", of = "step_tile", times = [0.0, 0.24, 0.48, 0.72]},
 	paws_on_stone = {use = "cutscene", tier = "small", tells = "Tux is walking on the street.", of = "step_stone", times = [0.0, 0.24, 0.48, 0.72]},
-	old_paws = {use = "cutscene", tier = "small", tells = "The old cat is walking his round, slow and even.", of = "step_stone", times = [0.0, 0.55, 1.1, 1.65], levels = [0.8, 0.8, 0.8, 0.8]},
+	old_paws = {use = "cutscene", tier = "small", peak = 0.45, tells = "The old cat is walking his round, slow and even.", of = "step_stone", times = [0.0, 0.55, 1.1, 1.65], levels = [0.8, 0.8, 0.8, 0.8]},
 	heavy_paws = {use = "cutscene", tier = "small", tells = "The big tomcat is coming, slow and heavy.", of = "step_heavy", times = [0.0, 0.6, 1.2, 1.8]},
 	gate_hinges = {use = "cutscene", tier = "medium", tells = "A gate is open: that way through is yours now.", parts = [
 		{s = "saw", f = [38, 70, 45], len = 1.1, bp = [1100, 1500, 8.0], a = 0.05, curve = 0.6}, {s = "saw", f = [38, 70, 45], len = 1.1, bp = [2300, 2900, 8.0], a = 0.05, curve = 0.6, vol = 0.5}]},
@@ -194,6 +194,10 @@ static var RECIPES := {
 		times = [0.0, 0.5, 1.0, 1.5, 2.0, 2.5], levels = [0.1, 0.18, 0.3, 0.5, 0.75, 1.0]},
 	bell_going = {use = "cutscene", tier = "", peak = 0.4, tells = "The grey cat is leaving along the road, and her bell fades.", of = "grey_bell",
 		times = [0.0, 0.5, 1.0, 1.5, 2.0, 2.5], levels = [1.0, 0.75, 0.5, 0.3, 0.18, 0.1]},
+
+	# Code-made parts of the tune (bars 1 to 4 of its score), for what the eight files cannot do.
+	string_phrase = {use = "cutscene", tier = "", loop = true, peak = 0.22, tells = "One instrument has joined the music box: tomorrow is coming.", parts = strings()},
+	box_slow = {use = "cutscene", tier = "", loop = true, peak = 0.25, tells = "The music box is slowing down.", parts = slow_box()},
 }
 
 var _streams := {}          # event -> AudioStreamRandomizer, or AudioStreamWAV for a held sound
@@ -219,6 +223,33 @@ static func bell(f: float, length: float, at := 0.0) -> Array:
 		{s = "sine", f = [f * 2.76, f * 2.76], len = length * 0.45, at = at, vol = 0.3, curve = 3.0},
 		{s = "sine", f = [f * 5.4, f * 5.4], len = length * 0.25, at = at, vol = 0.18, curve = 4.0},
 	]
+
+
+## One plucked string on the chords of the tune's four bars: Dm Gm, C F, Bb Gm, A, at 100 beats a minute.
+static func strings() -> Array:
+	var out := []
+	var roots := [50, 55, 48, 53, 46, 55, 45]
+	for i in roots.size():
+		var f := 440.0 * pow(2.0, (roots[i] - 69) / 12.0)
+		var length := 2.4 if i == 6 else 1.2
+		out.append({s = "saw", f = [f, f], len = length, at = i * 1.2, lp = [1800, 350], curve = 2.5})
+		out.append({s = "tri", f = [f * 1.498, f * 1.498], len = length - 0.05, at = i * 1.2 + 0.03, vol = 0.3, curve = 3.0})
+	return out
+
+
+## The tune's first two bars on a music box a little out of tune, at 75 beats a minute. Each note is
+## [beat, semitone as MIDI counts them, length in beats].
+static func slow_box() -> Array:
+	var out := []
+	var beat := 60.0 / 75.0
+	for n: Array in [[0, 74, 0.5], [0.5, 69, 0.5], [1, 69, 0.5], [1.5, 69, 0.5], [2, 70, 0.5], [2.5, 67, 1], [3.5, 65, 0.5],
+			[4, 64, 0.75], [4.75, 65, 0.25], [5, 67, 0.5], [5.5, 64, 0.5], [6, 69, 1], [7, 65, 1]]:
+		var f := 440.0 * pow(2.0, (n[1] + 12 - 69) / 12.0) * (1.006 if out.size() % 4 == 0 else 1.0)
+		var at: float = n[0] * beat
+		var length := minf(1.4, 8.0 * beat - at)
+		out.append({s = "sine", f = [f, f], len = length, at = at, curve = 3.0})
+		out.append({s = "sine", f = [f * 2.76, f * 2.76], len = length * 0.3, at = at, vol = 0.2, curve = 4.0})
+	return out
 
 
 ## The parts of a purr: a buzz at `hz` that breathes in and out every two seconds, and its rattle.
@@ -281,10 +312,16 @@ func play(event: String, where: Variant = null, amount: float = 0.0) -> void:
 
 
 ## Turns a held sound (purr, sea) on or off, with a short fade.
-func hold(event: String, on: bool, where: Variant = null) -> void:
+func hold(event: String, on: bool, where: Variant = null, from := 0.0) -> void:
 	var p: Node = _held.get(event)
 	if on == (p != null) or not RECIPES.has(event):
 		return
+	if event.begins_with("purr"):
+		for pad in Input.get_connected_joypads():
+			if on:
+				Input.start_joy_vibration(pad, 0.25, 0.0, 0.0)   # 0 seconds: until stopped
+			else:
+				Input.stop_joy_vibration(pad)
 	if on:
 		p = AudioStreamPlayer3D.new() if where is Vector3 else AudioStreamPlayer.new()
 		add_child(p)
@@ -293,7 +330,7 @@ func hold(event: String, on: bool, where: Variant = null) -> void:
 		p.set("volume_db", -30.0)
 		if where is Vector3:
 			p.set("global_position", where)
-		p.call("play")
+		p.call("play", from)
 		_held[event] = p
 		create_tween().tween_property(p, "volume_db", 0.0, 0.3)
 	else:
@@ -489,7 +526,7 @@ static func render(event: String, vary: int) -> PackedFloat32Array:
 			if am_d > 0.0:
 				x *= 1.0 - am_d * (0.5 - 0.5 * cos(TAU * am_r * sec))
 			var env := 1.0
-			if not loop:
+			if not loop or p.has("curve"):   # a held sound made of notes fades each note
 				env = minf(sec / attack, 1.0) * (pow(1.0 - t, curve) if curve > 0.0 else minf((n - i) / (0.01 * RATE), 1.0))
 			out[start + i] += x * env * vol
 	if loop:

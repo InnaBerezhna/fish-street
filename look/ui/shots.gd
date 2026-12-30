@@ -1,7 +1,9 @@
 extends Node
 ## Takes the proof pictures of the interface kit, each over a real scene built from the look's own pieces.
+##   Godot --path . res://look/ui/shots.tscn                                     shows the screens: Left and Right page
 ##   Godot --path . res://look/ui/shots.tscn -- --out <folder>                 every picture at 1920 by 1080
 ##   ... -- --out <folder> --only fight,town --size 1280x720                   those two pictures at another size
+##   ... -- --pad                                                        every page with the controller's signs
 ## A picture is drawn in a stage of the asked size that scales the 1920 by 1080 design the way the project
 ## does ("canvas_items" with the "expand" aspect), so a wide or a small screen is tested without a window of that size.
 
@@ -22,6 +24,7 @@ var sun: DirectionalLight3D
 var world: Node3D
 var ui: Control
 var design := Vector2(1920, 1080)
+var _pad := false             # --pad: every page as a controller shows it
 var _each_frame: Array[Callable] = []
 
 
@@ -29,6 +32,7 @@ func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	var out := _arg(a, "--out", "")
 	var only := _arg(a, "--only", "")
+	_pad = a.has("--pad")
 	var px := _arg(a, "--size", "1920x1080").split("x")
 	var pixels := Vector2i(int(px[0]), int(px[1]))
 	var k := minf(pixels.x / 1920.0, pixels.y / 1080.0)
@@ -50,9 +54,18 @@ func _ready() -> void:
 	view.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(view)
 	var pages := {"first": _first, "fight": _fight, "fight-edges": _fight_edges, "banner-again": _banner.bind("again"), "banner-weak": _banner.bind("weak point"),
-		"banner-pile": _banner.bind("pile-on"), "fight-card": _banner.bind("card"), "town": _town, "marks": _marks,
+		"banner-pile": _banner.bind("pile-on"), "fight-card": _banner.bind("card"), "town": _town, "town-pad": _town.bind("rest", true), "town-look": _town.bind("look"), "town-air": _town.bind("air"), "fight-pad": _fight.bind(true), "marks": _marks,
 		"morning": _morning.bind(false), "morning-last": _morning.bind(true), "title": _title, "pause": _pause.bind(false),
-		"pause-pad": _pause.bind(true), "end": _end, "cutscene": _cutscene}
+		"pause-pad": _pause.bind(true), "end": _end, "cutscene": _cutscene, "fight-start": _banner.bind("start"), "fight-crowd": _crowd, "fight-three-dogs": _three_dogs, "pause-receipts": _pause_receipts}
+	if out == "":
+		_pages = pages
+		_names = pages.keys()
+		_names.erase("first")
+		_label = Style.label("", 24, Look.PAPER)
+		add_child(_label)
+		_label.position = Vector2(12, 4)
+		_show(maxi(0, _names.find(only)))
+		return
 	for page_name: String in pages:
 		var wanted := only == ""
 		for part in only.split(",", false):
@@ -63,18 +76,43 @@ func _ready() -> void:
 		await (pages[page_name] as Callable).call()
 		await get_tree().create_timer(0.7).timeout
 		await RenderingServer.frame_post_draw
-		if out != "":
-			DirAccess.make_dir_recursive_absolute(out)
-			var suffix := "" if pixels == Vector2i(1920, 1080) else "-%dx%d" % [pixels.x, pixels.y]
-			stage.get_texture().get_image().save_png(out.path_join(page_name + suffix + ".png"))
-	if out != "":
-		_each_frame.clear()
-		world.free()
-		ui.free()
-		Look.clear()
-		Flat.clear()
-		Style.clear()
+		DirAccess.make_dir_recursive_absolute(out)
+		var suffix := "" if pixels == Vector2i(1920, 1080) else "-%dx%d" % [pixels.x, pixels.y]
+		stage.get_texture().get_image().save_png(out.path_join(page_name + suffix + ".png"))
+	_each_frame.clear()
+	world.free()
+	ui.free()
+	Look.clear()
+	Flat.clear()
+	Style.clear()
+	get_tree().quit()
+
+
+var _pages := {}
+var _names: Array = []
+var _at := 0
+var _busy := false
+var _label: Label
+
+
+func _show(at: int) -> void:
+	_busy = true
+	_at = posmod(at, _names.size())
+	_label.text = "%d / %d  %s      Left and Right to page, Esc to close" % [_at + 1, _names.size(), _names[_at]]
+	_fresh()
+	await (_pages[_names[_at]] as Callable).call()
+	_busy = false
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if _names.is_empty():
+		return
+	if e.is_action_pressed("ui_cancel"):
 		get_tree().quit()
+	elif not _busy and e.is_action_pressed("ui_left"):
+		_show(_at - 1)
+	elif not _busy and e.is_action_pressed("ui_right"):
+		_show(_at + 1)
 
 
 func _process(_delta: float) -> void:
@@ -100,7 +138,7 @@ func _fresh() -> void:
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(ui)
 	_each_frame.clear()
-	Style.pad = false
+	Style.pad = _pad
 	Look.set_freeze(0.0)
 	Look.set_grade("noon", sun)
 
@@ -205,10 +243,11 @@ func _first() -> void:
 	_place(chips, Control.PRESET_BOTTOM_RIGHT)
 
 
-func _tag(body: Node3D, number: int, next := "", marks := "", lift := 1.5, strong := false) -> void:
+func _tag(body: Node3D, number: int, next := "", marks := "", lift := 1.5, strong := false, aimed := false) -> void:
 	var tag := Fight.DogTag.new()
 	ui.add_child(tag)
 	tag.set_dog(number, next, marks, strong)
+	tag.set_aimed(aimed)
 	tag.pin(cam, body, Vector3(0, lift, 0))
 
 
@@ -243,7 +282,7 @@ func _fight_scene() -> Dictionary:
 	feet.position = Vector3(-4.0, 0, -0.6)
 	world.add_child(feet)
 	Marks.reach(feet, 6.0)
-	_tag(hound, 4, "bite", "weak to ?", 2.1)
+	_tag(hound, 4, "bite", "weak to ?", 2.1, false, true)
 	_tag(terrier, 3, "charge", "weak to YOWL", 1.6)
 	_tag(whippet, 6, "gets up", "shrugs Claw", 1.5)
 	_tag(tux, 5, "", "", 1.1)
@@ -256,14 +295,11 @@ func _fight_scene() -> Dictionary:
 	ui.add_child(hearts)
 	Style.anchor(hearts, Control.PRESET_TOP_RIGHT)
 	hearts.set_hearts(2, 3)
-	var fish := Hud.FishCount.new()
-	ui.add_child(fish)
-	Style.anchor(fish, Control.PRESET_TOP_LEFT)
-	fish.set_fish(3)
 	return {"hud": hud, "tux": tux, "hound": hound}
 
 
-func _fight() -> void:
+func _fight(pad := false) -> void:
+	Style.pad = pad or _pad
 	_fight_scene()
 
 
@@ -277,7 +313,10 @@ func _banner(what: String) -> void:
 		"weak point":
 			hud.banner.set_banner("weak point", "", "", 60.0)
 		"pile-on":
-			hud.banner.set_banner("pile-on", "every dog is flat", "pile")
+			hud.banner.set_banner("pile-on", "every dog is on its back", "pile")
+		"start":
+			hud.banner.set_banner("face-off", "", "", 60.0)
+			hud.cut_in("tux", 60.0)
 		"card":
 			hud.card.set_result(3, 11, 4, 1, 60.0)
 
@@ -311,7 +350,7 @@ func _fight_edges() -> void:
 	var tux := _animal("tux", Vector3(-4.0, 2.0, -2.5))
 	for b: Node3D in [hound, terrier, whippet, tux]:
 		b.get_child(0).set_kept(true)
-	_tag(hound, 4, "bite", "weak to ?", 2.1)
+	_tag(hound, 4, "bite", "weak to ?", 2.1, false, true)
 	_tag(terrier, 3, "charge", "weak to YOWL", 1.6)
 	_tag(whippet, 6, "bite", "shrugs Claw", 1.5)
 	_tag(tux, 5, "", "", 1.1)
@@ -323,43 +362,48 @@ func _fight_edges() -> void:
 	ui.add_child(hearts)
 	Style.anchor(hearts, Control.PRESET_TOP_RIGHT)
 	hearts.set_hearts(2, 3)
-	var fish := Hud.FishCount.new()
-	ui.add_child(fish)
-	Style.anchor(fish, Control.PRESET_TOP_LEFT)
-	fish.set_fish(3)
 
 
-## A day in the town with its whole display.
-func _town() -> void:
+## A day in the town. "rest": what is on screen when nothing is happening. "look": the look button held, with the
+## pack's way and the dogs' rounds. "air": Tux over a dog, with the landing preview and a first hint.
+func _town(mode := "rest", pad := false) -> void:
 	_square()
+	Style.pad = pad or _pad
 	Look.aim(cam, Vector3(0, 0, 0), 1.0)
 	var hound := _animal("hound", Vector3(3.2, 0, 3.0), true)
 	var terrier := _animal("terrier", Vector3(-8.0, 0, 4.4), false)
 	var leader := _animal("leader", Vector3(12.4, 2.0, -3.8), true, "sit")
-	var tux := _animal("tux", Vector3(-4.0, 2.0, -2.5))
-	Marks.sight(_under(hound, PI), Marks.arc(7.5, 1.0))
-	Marks.sight(_under(terrier), Marks.arc(5.0, 1.3))
-	Marks.landing(_under(hound), 1.0)
-	Marks.round_marks(world, PackedVector3Array([Vector3(3.2, 0, 3.0), Vector3(-6, 0, 3.0), Vector3(-6, 0, 6.4), Vector3(8.6, 0, 6.4), Vector3(8.6, 0, 3.0), Vector3(3.2, 0, 3.0)]))
-	Marks.round_marks(world, PackedVector3Array([Vector3(13.0, 2.0, -2.6), Vector3(9.6, 0, -1.4), Vector3(9.6, 0, 1.0), Vector3(-13, 0, 1.0)]), true)
-	Marks.death(_under(world).get_parent(), 0.9).position = Vector3(8.6, 0.05, 4.6)
+	var tux := _animal("tux", Vector3(3.6, 2.8, 3.0) if mode == "air" else Vector3(-4.0, 2.0, -2.5))
+	if mode == "air":
+		tux.get_child(0).feel.hold("pounce", 0.55)
+		_each_frame.append(func() -> void: tux.get_child(0).feel.feed(Vector3(0, -7, 0), false))
+	Marks.sight(_under(hound, PI), Marks.arc(7.5, 1.0))        # the dog near enough to matter
 	_tag(hound, 4, "", "", 2.1)
 	_tag(terrier, 3, "", "", 1.6)
 	_tag(leader, 12, "", "", 2.6, true)
-	var chip := Fight.PounceChip.new()
-	ui.add_child(chip)
-	chip.set_pounce(5, 4, "flat")
-	chip.pin(cam, hound, Vector3.ZERO)
-	chip.nudge = Vector2(0, 70)
 	var hud := Hud.Town.new()
 	ui.add_child(hud)
 	hud.hearts.set_hearts(2, 3, 1)
 	hud.light.set_light(2)
 	hud.days.set_days(20)
 	hud.fish.set_fish(3)
-	hud.finds.set_finds(["hit", "leap?", ""], "leap")
+	hud.build.set_build(1, 1, 2, ["hit", "leap?"], "leap", "leap")
 	hud.receipts.set_receipts(["the terrier by the steps hates a yowl", "", "the hound at the well turns left", "the crow dives after its caw", "the pack comes down the stair lane"])
-	hud.set_hint("pounce", "jump, and land on a dog to hit it")
+	hud.rest()                                                  # a while later: nothing has changed
+	if mode == "look":
+		hud.set_look(true)
+		Marks.sight(_under(terrier), Marks.arc(5.0, 1.3))
+		Marks.round_marks(world, PackedVector3Array([Vector3(3.2, 0, 3.0), Vector3(-6, 0, 3.0), Vector3(-6, 0, 6.4), Vector3(8.6, 0, 6.4), Vector3(8.6, 0, 3.0), Vector3(3.2, 0, 3.0)]))
+		Marks.round_marks(world, PackedVector3Array([Vector3(13.0, 2.0, -2.6), Vector3(9.6, 0, -1.4), Vector3(9.6, 0, 1.0), Vector3(-13, 0, 1.0)]), true)
+		Marks.death(world, 0.9).position = Vector3(8.6, 0.05, 4.6)
+	elif mode == "air":
+		Marks.landing(_under(hound), 1.0)
+		var chip := Fight.PounceChip.new()
+		ui.add_child(chip)
+		chip.set_pounce(5, 4, "flat")
+		chip.pin(cam, hound, Vector3.ZERO)
+		chip.nudge = Vector2(0, 70)
+		hud.set_hint("pounce", "land on a dog to hit it")
 
 
 ## Every mark on the ground and at the edge of town, each with its name.
@@ -414,6 +458,7 @@ func _morning(last_day: bool) -> void:
 		card.set_morning("", "less than 1%", 0, true, 11)
 	else:
 		card.set_morning("The hound at the well turns left.", "50%", 20, false, 7)
+	card.set_receipts(["the terrier by the steps hates a yowl", "", "the crow dives after its caw", "the hound at the well turns left"])
 	screens.push(card)
 	if last_day:
 		card.stay_button.grab_focus()
@@ -432,7 +477,7 @@ func _title() -> void:
 
 func _pause(pad: bool) -> void:
 	_day_behind()
-	Style.pad = pad
+	Style.pad = pad or _pad
 	var screens := Cards.Stack.new()
 	ui.add_child(screens)
 	var card := Cards.Pause.new()
@@ -448,7 +493,7 @@ func _end() -> void:
 	ui.add_child(screens)
 	var card := Cards.EndCard.new()
 	card.set_month("Tux and the kitten walked out", ["the terrier by the steps hates a yowl", "", "the hound at the well turns left", "the crow dives after its caw", "the pack comes down the stair lane", "the leader shrugs a claw"],
-		10, 14, [["of the time on roofs", "41%"], ["fights, the longest chain 4", "9"], ["times seen", "6"], ["times knocked off a roof", "3"], ["small fish dropped as bait", "5"]], "7QF2-MARL")
+		10, 14, [["of the time on roofs", "41%"], ["fights, the longest chain 4", "9"], ["times seen", "6"], ["times knocked off a roof", "3"], ["small fish dropped as bait", "5"]], "7QF2-MARL", false, ["The big tomcat would not leave the quay.", "The grey cat stayed outside the shutter."])
 	screens.push(card)
 
 
@@ -461,8 +506,68 @@ func _cutscene() -> void:
 	var film := Cutscene.Layer.new()
 	ui.add_child(film)
 	film.bars.set_bars(true, 0.0)
-	film.line.set_line("the kitten", "He always came back before the lamps.")
+	film.line.set_line("the kitten", "Which way?")
 	film.days.set_days(20, 60.0)
 	film.ring.set_held(true)
 	film.ring.advance(0.6)
 	film.ring.set_process(false)
+
+
+## Three dogs shoulder to shoulder with a hit landing on each: every label and number stays readable.
+func _crowd() -> void:
+	_square()
+	Look.aim(cam, Vector3(0, 0, 0), 0.85)
+	Look.set_freeze(1.0)
+	var bodies: Array = []
+	var kinds := ["hound", "terrier", "whippet"]
+	for i in 3:
+		var dog := _animal(kinds[i], Vector3(0.2 + i * 1.7, 0, 2.0), true, "alert")
+		dog.get_child(0).set_kept(true)
+		bodies.append(dog)
+		_tag(dog, [4, 3, 6][i], "bite", ["weak to ?", "weak to YOWL", "shrugs Claw"][i], 1.7)
+	for i in 3:
+		var hit := Fight.HitNumber.new()
+		ui.add_child(hit)
+		hit.set_hit([5, 2, 3][i], 60.0)
+		hit.pin(cam, bodies[i], Vector3(0, 1.7, 0))
+	var hud := Fight.Hud.new()
+	ui.add_child(hud)
+	_chips(hud)
+	hud.keep_off(cam, bodies)
+
+
+func _three_dogs() -> void:
+	_square()
+	Look.aim(cam, Vector3(0, 0, 0), 0.85)
+	Look.set_freeze(1.0)
+	var bodies: Array = []
+	for i in 3:
+		var dog := _animal(["hound", "terrier", "whippet"][i], Vector3(0.6 + i * 1.1, 0, 2.0), true, "alert")
+		dog.get_child(0).set_kept(true)
+		bodies.append(dog)
+		_tag(dog, [4, 3, 6][i], "bite", ["weak to ?", "weak to YOWL", "shrugs Claw"][i], 1.7, false, i == 1)
+	var hud := Fight.Hud.new()
+	ui.add_child(hud)
+	_chips(hud)
+	hud.turn.loud_steps = false
+	hud.set_end_turn("on the hound's line")
+	var hearts := Hud.Hearts.new()
+	ui.add_child(hearts)
+	Style.anchor(hearts, Control.PRESET_TOP_RIGHT)
+	hearts.set_hearts(2, 3)
+	var mate := Hud.Hearts.new()
+	ui.add_child(mate)
+	Style.anchor(mate, Control.PRESET_TOP_RIGHT, Vector2(48, 112))
+	mate.set_caption("Grey")
+	mate.set_hearts(2, 2)
+
+
+func _pause_receipts() -> void:
+	_day_behind()
+	var screens := Cards.Stack.new()
+	ui.add_child(screens)
+	var card := Cards.Pause.new()
+	card.set_receipts(["the terrier by the steps hates a yowl", "", "the hound at the well turns left", "the crow dives after its caw", "the pack comes down the stair lane"])
+	screens.push(card)
+	card.list_button.pressed.emit()
+	card.list_button.grab_focus()

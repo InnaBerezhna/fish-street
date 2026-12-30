@@ -21,7 +21,7 @@ static func play(seed_value: int, bot: Dictionary, R: Dictionary, salt: int = 0,
 		"time": {"roofs": 0.0, "ground": 0.0, "dogs": 0.0}, "first_death_min": -1.0, "first_death_day": -1,
 		"day_deaths": [0, 0, 0, 0], "day_tries": [0, 0, 0, 0], "gentle": [-1, -1, -1], "steps_lost": 0,
 		"fights": 0, "fights_won": 0, "bites": 0, "leader_bites": [-1, -1, -1], "fish_by": ["", "", ""],
-		"finds_taken": 0, "death_at": {}, "phase": "", "log": story, "ending": "", "with": "", "out": false}
+		"finds_taken": 0, "owed": -1, "after_won": 0, "after_met": 0, "death_at": {}, "phase": "", "log": story, "ending": "", "with": "", "out": false}
 	if bot["knows_kinds"]:
 		for k: String in Deal.ALL_KINDS:
 			for mv: String in Deal.MOVES:
@@ -65,6 +65,10 @@ static func _death(S: Dictionary, d: int, new_facts: int, why: String) -> void:
 	var at: String = "%d %s" % [d + 1, S["phase"]]
 	S["death_at"][at] = int(S["death_at"].get(at, 0)) + 1
 	S["day_deaths"][d] += 1
+	if S["phase"] == "the leader":                    # the road is left out: nothing can be gained on the last day
+		S["owed"] = d
+		if d < 3:
+			S["K"][d]["lead_died"] = true
 	if S["first_death_min"] < 0.0:
 		S["first_death_min"] = S["minutes"]
 		S["first_death_day"] = d
@@ -101,7 +105,7 @@ static func _result(S: Dictionary, M: Dictionary, R: Dictionary) -> Dictionary:
 		"first_death_min": S["first_death_min"], "first_death_day": S["first_death_day"], "gentle": S["gentle"],
 		"steps_lost": S["steps_lost"], "fights": S["fights"], "fights_won": S["fights_won"], "bites": S["bites"],
 		"death_at": S["death_at"], "leader_bites": S["leader_bites"], "fish_by": S["fish_by"], "finds_taken": S["finds_taken"], "two": two,
-		"mark": M["mark"], "nums": S.get("nums", {}), "last_tries": S["day_tries"][3], "last_deaths": S["day_deaths"][3]}
+		"mark": M["mark"], "after_won": S["after_won"], "after_met": S["after_met"], "mark_known": S["mark_known"], "nums": S.get("nums", {}), "last_tries": S["day_tries"][3], "last_deaths": S["day_deaths"][3]}
 
 
 # ---------------------------------------------------------------- one fight, with the day around it
@@ -227,13 +231,8 @@ static func _play_day(M: Dictionary, d: int, S: Dictionary, bot: Dictionary, R: 
 	# a bot that learns by dying spends the first morning of each day reading it
 	S["phase"] = "on purpose"
 	if bot["scout"] and tries == 1:
-		K["rounds"] = true
-		K["pack"] = true
-		K["hazards"] = true
-		for mv: String in Deal.MOVES:
-			S["known"][lkey + "|" + mv] = true
 		S["minutes"] += 3.0
-		return {"ok": false, "new": 4, "why": "on purpose, after walking the whole day to read it"}
+		return {"ok": false, "new": 0, "why": "on purpose"}      # story: a death you choose teaches nothing
 
 	S["phase"] = "the gentle start"
 	if d == 0:
@@ -253,6 +252,10 @@ static func _play_day(M: Dictionary, d: int, S: Dictionary, bot: Dictionary, R: 
 			return _lost(C)
 	S["phase"] = "the leader"
 	_take_fish(C)
+	if int(S["owed"]) == d:
+		S["owed"] = -1
+		S["after_met"] += 1
+		S["after_won"] += 0 if C["dead"] else 1
 	if C["dead"]:
 		return _lost(C)
 	var place: String = _choose_place(C)
@@ -416,7 +419,10 @@ static func _target_mark(C: Dictionary) -> String:
 	var bot: Dictionary = C["bot"]
 	var way: String = bot["way"]
 	if Deal.MARK_OF.has(way):
-		return Deal.MARK_OF[way]
+		var own: String = Deal.MARK_OF[way]
+		if not C["S"]["mark_known"] or C["M"]["mark"] != way:
+			return own
+		return _other_mark(C, own)
 	if way != "auto":
 		return ""
 	var best: String = "hit"
@@ -433,6 +439,24 @@ static func _target_mark(C: Dictionary) -> String:
 			c += 1
 		if c > bestc:
 			bestc = c
+			best = mk
+	return best
+
+
+## [A] With the print read and its own way marked, it moves to the other mark it holds most of,
+## and stays if it already holds two finds of its own.
+static func _other_mark(C: Dictionary, own: String) -> String:
+	var held := {"hit": 0, "leap": 0, "push": 0}
+	for f: Dictionary in C["S"]["row"]:
+		held[f["mark"]] += 1
+	if held[own] >= 2:
+		return own
+	var best := ""
+	var top := -1.0
+	for mk: String in ["push", "leap", "hit"]:
+		var v: float = float(held[mk]) + (0.5 if C["S"]["scar"] == mk else 0.0)
+		if mk != own and v > top:
+			top = v
 			best = mk
 	return best
 
@@ -635,6 +659,8 @@ static func _take_fish(C: Dictionary) -> void:
 	var lead: Dictionary = C["day"]["leader"]
 	var lkey: String = "L%d" % d
 	var method: String = bot["fish"]
+	if C["K"].has("lead_died"):
+		method = "bait"                    # [A] it has died to this leader: it takes the fish without the fight
 	if C["tries"] >= 5:
 		method = "bait" if method == "fight" else "fight"   # four deaths the same way: try the other way
 	if method == "bait" and not (R["bait_any_leader"] or lead["trait"] == "hungry"):
@@ -674,6 +700,10 @@ static func _take_fish(C: Dictionary) -> void:
 	if C["dead"]:
 		return
 	if out["left"]:
+		if R["left_heals"]:
+			for dg: Dictionary in dogs:
+				if int(dg["n"]) > 0:
+					dg["n"] = dg["n0"]
 		out = _fight(C, dogs, C["day"]["post"], "faceoff", int(C["day"]["post"]["perch"]), more)
 		if C["dead"]:
 			return
@@ -810,6 +840,10 @@ static func _go_home(C: Dictionary, place: String) -> bool:
 					ok = false
 			how = "beside the old cat, at his pace, straight through the pack"
 		"K":
+			if C["grey"] and not C["grey_out"]:       # story: she takes him over a gap the hounds cannot cross
+				S["time"]["roofs"] += 1.5
+				_say(S, "   The way home: the grey cat takes him over the gap to the kitten's hole, without a fight. Hearts %d." % C["hearts"])
+				return true
 			S["time"]["ground"] += 1.5
 			var loud3: bool = _pass_group(C, groups[0], quiet)
 			if C["dead"]:
@@ -875,7 +909,7 @@ static func _play_last(M: Dictionary, S: Dictionary, bot: Dictionary, R: Diction
 		if bot["scout"] and tries == 1 and not S["known"].has(lkey + "|yowl"):
 			for mv: String in Deal.MOVES:
 				S["known"][lkey + "|" + mv] = true
-			_death(S, 3, 4, "on purpose, to read the last leader")
+			_death(S, 3, 0, "on purpose")
 			continue
 		var C := {"M": M, "d": 3, "S": S, "bot": bot, "R": R, "rng": rng, "K": S["K"][3], "tries": tries,
 			"max_hearts": max_hearts, "hearts": maxi(1, max_hearts - int(S["fear"])), "steps": 0, "tom": tom, "grey": grey,
@@ -884,6 +918,7 @@ static func _play_last(M: Dictionary, S: Dictionary, bot: Dictionary, R: Diction
 		var dogs: Array = [Deal.leader(ln, M["last"]["weak"], M["last"]["shrug"], "", lkey, R)]
 		for k: String in M["road_pack"]:
 			dogs.append(Deal.dog(k, R, false, C["d"]))
+		dogs[0]["stands"] = not R["last_down"]
 		var known0: int = S["known"].size()
 		var arena := {"perch": 0, "loose": 0, "loose_h": 0, "cloth": -1, "wall": 0.2, "crate": false}
 		var out: Dictionary = _fight(C, dogs, arena, "faceoff", 0)

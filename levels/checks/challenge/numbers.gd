@@ -11,6 +11,7 @@ const RIBS := [60, 120, 180]
 var home := -1
 var full: Dictionary
 var _dij := {}
+var table: Array = []             # [measure number, what, target, now, passes], one for each row of the acceptance table
 
 
 func _initialize() -> void:
@@ -33,16 +34,28 @@ func _initialize() -> void:
 	_lines_over_roofs()
 	_ribs()
 	print("NUM 11 home roof tiles one step from dog ground: %d of %d" % [home_roof_flush(home_roof()), home_roof().size()])
+	row(11, "home roof tiles one step from dog ground", "0", str(home_roof_flush(home_roof())), home_roof_flush(home_roof()) == 0)
 	_ambush()
 	var by := {}
 	for nm: String in amb.free:
 		var k := nm.get_slice("-", 0)
 		by[k] = int(by.get(k, 0)) + 1
 	print("NUM 12 posts whose every perch is free: %d of %d | by the first part of the post's name: %s" % [amb.no_skill, amb.posts, str(by)])
+	row(12, "posts whose every perch is free", "0", "%d of %d" % [amb.no_skill, amb.posts], amb.no_skill == 0)
 	_fish()
+	_hidden_ground()
 	if not ("--no-checks" in OS.get_cmdline_user_args()):
 		_checks()
+	table.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	print("TABLE | # | measure | must be | now | verdict")
+	for r: Array in table:
+		print("TABLE | %d | %s | %s | %s | %s" % [r[0], r[1], r[2], r[3], "PASS" if r[4] else "FAIL"])
+	print("TABLE %d of %d measures pass" % [table.filter(func(r: Array) -> bool: return r[4]).size(), table.size()])
 	quit(0)
+
+
+func row(n: int, what: String, target: String, now: String, ok: bool) -> void:
+	table.append([n, what, target, now, ok])
 
 
 func place_id(a: int) -> String:
@@ -80,6 +93,7 @@ func _no_jump() -> void:
 			z += 1
 			zero[id] = int(zero.get(id, 0)) + 1
 	print("NUM 1 tops reached from home with no jump: %d%% (%d of %d)%s" % [int(round(100.0 * z / maxi(n, 1))), z, n, per(zero, all)])
+	row(1, "tops reached from home with no jump", "under 25%", "%.0f%%" % (100.0 * z / n), 100.0 * z / n < 25.0)
 
 
 func _walked_roofs() -> void:
@@ -113,6 +127,7 @@ func _walked_roofs() -> void:
 				wn += 1
 				w[id] = int(w.get(id, 0)) + 1
 	print("NUM 2 roof tiles walked onto from a lane: %d%% (%d of %d)%s" % [int(round(100.0 * wn / maxi(n, 1))), wn, n, per(w, all)])
+	row(2, "roof tiles walked onto from a lane", "under 10%", "%.0f%%" % (100.0 * wn / n), 100.0 * wn / n < 10.0)
 
 
 func _leaders() -> void:
@@ -124,6 +139,10 @@ func _leaders() -> void:
 			posts[th.tag] = b
 			t += " %s %.1f s" % [th.tag, full.dist[b] / 1000.0]
 	print("NUM 3 home to each leader's post, quickest:%s" % t)
+	var lo := 1e9
+	for k: String in posts:
+		lo = minf(lo, full.dist[posts[k]] / 1000.0)
+	row(3, "home to each leader's post, quickest", "20 s or more each", t.strip_edges(), lo >= 20.0)
 	# the same ways as the long form measures: home to the posts and the ways out, each post to each sleeping place with the fish, each middle lane to the next
 	var pairs: Array = []
 	for k: String in posts:
@@ -148,6 +167,7 @@ func _leaders() -> void:
 			rs.append(from(a, pr[2]).dist[b] / 1000.0 / straight)
 	rs.sort()
 	print("NUM 4 quickest way over the straight line: median %.2f, least %.2f, most %.2f, over %d ways" % [rs[rs.size() / 2], rs[0], rs[-1], rs.size()])
+	row(4, "quickest way over the straight line, median", "1.4 or more", "%.2f" % rs[rs.size() / 2], rs[rs.size() / 2] >= 1.4)
 
 
 func _on_lane(x: float, z: float, y: int) -> bool:
@@ -195,6 +215,9 @@ func _straight() -> void:
 		t += " | %s %.1f (through %s)" % [id, best[id], where[id]]
 	print("NUM 5 longest straight run on dog ground at any angle: %.1f tiles%s" % [top, t])
 	print("NUM 6 lane tiles on a straight of 20 or more:%s" % per(over, all).substr(2))
+	row(5, "longest straight run on dog ground", "16 tiles or less", "%.1f tiles" % top, top <= 16.0)
+	var pct := 100.0 * int(over.get("town", 0)) / int(all.town)
+	row(6, "lane tiles on a straight of 20 or more", "under 10%", "%.0f%%" % pct, pct < 10.0)
 
 
 func _slabs() -> void:
@@ -241,9 +264,12 @@ func _slabs() -> void:
 			var pl: Dictionary = town.places[pi]
 			txt += " | %s %d tiles x %d..%d z %d..%d" % [id, sz, x0 - int(pl.ox), x1 - int(pl.ox), z0 - int(pl.oz), z1 - int(pl.oz)]
 	print("NUM 7 roof slabs of 40 tiles or more: %d %s%s" % [total, str(big), txt])
+	row(7, "roof slabs of 40 tiles or more", "at most 1 a place", "%d %s" % [total, str(big)], big.values().all(func(v: int) -> bool: return v <= 1))
 
 
 func _lines_over_roofs() -> void:
+	var all_ok := true
+	var now := ""
 	for pi in 4:
 		var pl: Dictionary = town.places[pi]
 		var ok := PackedByteArray()
@@ -270,19 +296,42 @@ func _lines_over_roofs() -> void:
 				best = b
 		if best < 0:
 			print("NUM 8 the roof line through %s: none that stays off dog ground" % pl.id)
+			all_ok = false
+			now += " | %s none" % pl.id
 			continue
 		var s := stats(nav.path(r.prev, best), false, false)
+		var way := nav.path(r.prev, best)
+		var jumps := PackedStringArray()
+		for k in range(1, way.size()):
+			var e := edge(way[k - 1], way[k])
+			if real_jump(way[k - 1], way[k], e[1]):
+				var c0 := xz(way[k - 1]) - Vector2i(int(pl.ox), int(pl.oz))
+				var c1 := xz(way[k]) - Vector2i(int(pl.ox), int(pl.oz))
+				jumps.append("%d,%d>%d,%d%s" % [c0.x, c0.y, c1.x, c1.y, " timed" if e[1] & TIMED else ""])
+		var end := xz(way[way.size() - 1]) - Vector2i(int(pl.ox), int(pl.oz))
+		var start := xz(way[0]) - Vector2i(int(pl.ox), int(pl.oz))
+		print("TABLE | 8.%s | roof line %d,%d to %d,%d (place tiles), jumps: %s" % [pl.id, start.x, start.y, end.x, end.y, "; ".join(jumps)])
 		var r2 := dij(west, {"ok": ok2})
 		var best2 := -1
 		for b: int in east:
 			if r2.dist[b] >= 0 and (best2 < 0 or r2.dist[b] < r2.dist[best2]):
 				best2 = b
+		var cost := -1 if best2 < 0 else int(r2.dist[best2] - r.dist[best])
+		var good: bool = s.jumps >= 8 and s.timed >= 3 and (best2 < 0 or cost >= 1000)
+		all_ok = all_ok and good
+		now += " | %s %d jumps, %d timed, hazard %s %s" % [pl.id, s.jumps, s.timed, "forced" if best2 < 0 else "%.1f s" % (cost / 1000.0), "ok" if good else "SHORT"]
 		print("NUM 8 the roof line through %s: %.1f s, %d jumps, %d timed, %d hard, %d hazards on it | to keep off every hazard: %s" % [
 			pl.id, s.ms / 1000.0, s.jumps, s.timed, s.hard, s.hazard.size(),
 			"no roof line, so a hazard is forced" if best2 < 0 else "%+.1f s" % ((r2.dist[best2] - r.dist[best]) / 1000.0)])
 
+	row(8, "the roof line through each place", "8+ jumps, 3+ timed, a hazard that costs 1 s", now.substr(3), all_ok)
+
 
 func _ribs() -> void:
+	var two := true
+	var shut := true
+	var now9 := ""
+	var now10 := ""
 	for bx: int in RIBS:
 		var rows := {}
 		var tops := {}
@@ -312,6 +361,9 @@ func _ribs() -> void:
 		for k: String in tops:
 			layers[k.get_slice(" y", 0)] = true
 		print("NUM 9 crossings at the rib at town x=%d: %d on the ground (%s ) and %d off it, on other layers (%s)" % [bx, nd, doors, layers.size(), ", ".join(tops.keys())])
+		var ways := int(nd > 0) + layers.size()
+		two = two and ways >= 2
+		now9 += " x%d %d" % [bx, ways]
 		var ok := PackedByteArray()
 		ok.resize(N)
 		ok.fill(1)
@@ -328,6 +380,10 @@ func _ribs() -> void:
 				if r.dist[a] >= 0:
 					far += 1
 		print("NUM 10 tops beyond the rib at town x=%d reached from home with its ground door shut: %d%% (%d of %d)" % [bx, int(round(100.0 * far / maxi(far_all, 1))), far, far_all])
+		shut = shut and 100.0 * far / maxi(far_all, 1) > 90.0
+		now10 += " x%d %.0f%%" % [bx, 100.0 * far / maxi(far_all, 1)]
+	row(9, "ways over each rib, on different layers", "2 or more", now9.strip_edges(), two)
+	row(10, "tops past a rib reached with its ground door shut", "over 90%", now10.strip_edges(), shut)
 
 
 func _fish() -> void:
@@ -345,6 +401,28 @@ func _fish() -> void:
 				if d >= 0.0 and (least < 0.0 or d < least):
 					least = d
 	print("NUM 13 any leader's post to any sleeping place, with the fish: %.1f s at the least%s" % [least, t])
+	_ruling9()
+
+
+# Ruling 9, counted by check_lib itself (post_table, near_cats, floor_why), so the table and the level check cannot drift apart
+func _ruling9() -> void:
+	var lib := Lib.new()
+	lib.setup(town, nav, 20)
+	var table9: Dictionary = lib.post_table()
+	var bad := PackedStringArray()
+	for tag: String in table9:
+		var t: Dictionary = table9[tag]
+		var txt := PackedStringArray()
+		for who: String in t.quick:
+			txt.append("%s %.1fs %s" % [who, t.quick[who] / 1000.0, "+".join(PackedStringArray(t.troubles[who]))])
+		var near := PackedStringArray()
+		for day in 3:
+			var why: String = lib.floor_why(day, tag)
+			near.append("day %d near: %s" % [day + 1, ",".join(PackedStringArray(lib.near_cats(day, tag)))])
+			if why != "" and not tag in bad:
+				bad.append(tag)
+		print("TABLE | 13.%s | %s | %s" % [tag, "; ".join(txt), "; ".join(near)])
+	row(13, "leaders' posts legal with the fish (ruling 9: 12 s or two troubles, one near cat allowed)", "every post, every day", "%d of %d legal%s" % [table9.size() - bad.size(), table9.size(), "" if bad.is_empty() else ", not: " + ", ".join(bad)], bad.is_empty())
 
 
 func _checks() -> void:
@@ -358,3 +436,34 @@ func _checks() -> void:
 		else:
 			bad += " " + name
 	print("NUM 14 the level checks: %d of %d pass | failing:%s" % [passed, lib.CHECKS.size() + 1, bad if bad != "" else " none"])
+	row(14, "the level checks", "all pass", "%d of %d, failing:%s" % [passed, lib.CHECKS.size() + 1, bad if bad != "" else " none"], bad == "")
+
+
+func _hidden_ground() -> void:       # ground the game camera cannot see; a railing is posts and a rail, so it hides nothing
+	var n := 0
+	var h := 0
+	var by := {}
+	for a in N:
+		if nav.n_class[a] != 0:
+			continue
+		n += 1
+		var i := nav.n_cell[a]
+		var eye := Vector3(i % town.w + 0.5, nav.n_y[a] + 0.35, i / town.w + 0.5)
+		var cam := Vector3(eye.x, nav.n_y[a] + M.CAM_AIM + M.CAM_UP, eye.z + M.CAM_BACK)
+		for s in range(1, 96):
+			var p := eye.lerp(cam, s / 96.0)
+			if not town.inside(int(p.x), int(p.z)):
+				break
+			var j := town.idx(int(p.x), int(p.z))
+			if j == i or town.block_name(j) in ["railing", "post"]:
+				continue
+			var c := town.cell[j]
+			var shut := c != TownScript.SEA and c != TownScript.VOID and p.y < town.top[j]
+			for th: Dictionary in town.thin.get(j, []):
+				shut = shut or (th.type != "wire" and th.type != "rail" and p.y < float(th.y) and p.y > float(th.y) - 0.25)
+			if shut:
+				h += 1
+				by[place_id(a)] = int(by.get(place_id(a), 0)) + 1
+				break
+	print("NUM 15 ground hidden from the camera, railings seen through (rule: 4%% or less): %.1f%% (%d of %d) %s" % [100.0 * h / maxi(n, 1), h, n, str(by)])
+	row(15, "ground hidden from the camera, railings see-through (ruling 8)", "4% or less", "%.1f%% %s" % [100.0 * h / maxi(n, 1), str(by)], 100.0 * h / maxi(n, 1) <= 4.0)

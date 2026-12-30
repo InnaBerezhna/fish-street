@@ -65,6 +65,9 @@ These rules are [ASSUMPTION]s:
 - Beat 9 is the frame of beat 1, the same camera, so the viewer knows the place where he died.
 - The three pale numerals are one still frame.
 - Beats 11 and 12 hand over to play.
+- Everything Tux remembers is drawn see-through pale: the shape where he lay, the three numbers, and the leader, the wall and the shutter they belong to.
+- The torn ear is shown in a close shot, because it is faint at game size.
+- The leader of the first day is a different dog from the leader of the last day.
 
 ### Beats that depend on the month
 

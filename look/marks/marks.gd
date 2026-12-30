@@ -151,8 +151,8 @@ static func death(parent: Node3D, wide := 0.9) -> MeshInstance3D:
 	return _put(f, parent, Color.WHITE, 2, null)
 
 
-## One of the three numbers at the edge of town (the road 20, the wall 9, the shutter 7). Faded, it is a pale
-## ink ghost. Lit, it is marigold with an ink line and a teal block: the month's mark, shown by the old cat.
+## One of the three numbers at the edge of town (the road 20, the wall 9, the shutter 7). Faded, it is a see-through
+## cream number with a thin ink line. Lit, it is marigold with an ink line and a teal block: the month's mark, shown by the old cat.
 ## The player measures the build against it from the first morning. `cap` is the height of a digit in metres.
 static func way_number(parent: Node3D, value: int, lit := false, cap := 2.2) -> Node3D:
 	var n := Node3D.new()
@@ -161,5 +161,5 @@ static func way_number(parent: Node3D, value: int, lit := false, cap := 2.2) -> 
 		Flat.text(n, str(value), cap, Look.TEAL, Vector2(cap * 0.07, -cap * 0.07), Look.TEAL, 1)
 		Flat.text(n, str(value), cap, Look.MARIGOLD, Vector2.ZERO, Look.INK, 2)
 	else:
-		Flat.text(n, str(value), cap, Color(Look.INK, FADED), Vector2.ZERO, Color(Look.INK, 0.0), 1)
+		Flat.text(n, str(value), cap, Color(Look.PAPER, 0.8), Vector2.ZERO, Color(Look.INK, 0.55), 1)
 	return n

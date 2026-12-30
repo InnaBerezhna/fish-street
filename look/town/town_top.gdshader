@@ -60,6 +60,12 @@ void fragment() {
 		float g = wpos.x / 0.5;
 		float fw = fwidth(g);
 		mark = 0.55 * line_px(0.5 - abs(fract(g) - 0.5), fw, 0.6 * k) * smoothstep(4.0, 9.0, 1.0 / fw);
+	} else if (pattern == 5) {          // tin: close corrugations and two slanted gleams, so it reads as slick
+		float g = wpos.x / 0.25;
+		float fw = fwidth(g);
+		mark = 0.45 * line_px(0.5 - abs(fract(g) - 0.5), fw, 0.5 * k) * smoothstep(3.0, 7.0, 1.0 / fw);
+		float s = fract((wpos.x + wpos.z) / 2.6);
+		col = mix(col, vec3(1.0), 0.75 * max(step(abs(s - 0.35), 0.07), step(abs(s - 0.52), 0.025)));
 	} else if (pattern == 4) {          // wet sand: long pale licks of water, far apart
 		vec2 g = wpos.xz / vec2(3.2, 0.9);
 		g.x += 0.5 * mod(floor(g.y), 2.0) + 0.3 * sin(TIME * 0.5 + floor(g.y));
@@ -71,6 +77,7 @@ void fragment() {
 	float fd = max(fwidth(drop), 0.000001);
 	float on = 1.0 - smoothstep(cap - fd, cap + fd, drop);
 	col = mix(col, cream, on);
+	cream_on = on;
 	mark = mark * (1.0 - on);
 	mark = max(mark, 0.55 * line_px(abs(drop - cap), fd, 0.5 * k));              // the thin line inside the cream edge
 	mark = max(mark, edge_ink);

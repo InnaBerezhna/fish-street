@@ -11,9 +11,8 @@ extends RefCounted
 
 const Look := preload("res://look/look.gd")
 const Style := preload("res://look/ui/style.gd")
-const Fight := preload("res://look/ui/fight.gd")
 
-const DAYS := {30: "THIRTY DAYS LEFT", 20: "TWENTY DAYS LEFT", 10: "TEN DAYS LEFT", 0: "THE LAST DAY"}
+const DAYS := {30: "Thirty days left", 20: "Twenty days left", 10: "Ten days left", 0: "The last day"}
 
 
 ## The two bars at the top and the bottom. While they are in, the player watches; when they slide out, the
@@ -119,19 +118,38 @@ class CatLine extends VBoxContainer:
 		_words.text = words
 
 
-## The card with the count of days left, shown at the end of a cut-scene with tomorrow's leader.
-## The player learns how much of the month is gone.
-class DaysCard extends Fight.Banner:
+## The count of days left, shown at the end of a cut-scene with tomorrow's leader: small, still and low, the
+## quietest words in the game. The player learns how much of the month is gone.
+class DaysCard extends Label:
+	var _tween: Tween
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		add_theme_font_override("font", Style.text_font())
+		add_theme_font_size_override("font_size", 30)
+		add_theme_color_override("font_color", Look.PAPER)
+		add_theme_color_override("font_outline_color", Look.INK)
+		add_theme_constant_override("outline_size", 6)
+		visible = false
+
 	## 30, 20, 10, or 0 for the last day.
 	func set_days(days: int, seconds := 3.0) -> void:
-		big = 84
-		set_banner(DAYS.get(days, "%d DAYS LEFT" % days), "", "", seconds)
+		text = DAYS.get(days, "%d days left" % days)
+		visible = true
+		if is_inside_tree():
+			if _tween != null:
+				_tween.kill()
+			_tween = create_tween()
+			_tween.tween_interval(seconds)
+			_tween.tween_callback(hide)
 
 
 ## Everything a cut-scene shows, laid out, with the one input a cut-scene takes.
 class Layer extends Control:
 	signal skipped
 	signal tapped
+	signal last_frame_done
 	var bars := Bars.new()
 	var ring := SkipRing.new()
 	var line := CatLine.new()
@@ -141,7 +159,7 @@ class Layer extends Control:
 		set_anchors_preset(Control.PRESET_FULL_RECT)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(bars)
-		for pair: Array in [[line, Control.PRESET_CENTER_BOTTOM, 132.0], [days, Control.PRESET_CENTER_TOP, 150.0]]:
+		for pair: Array in [[line, Control.PRESET_CENTER_BOTTOM, 132.0], [days, Control.PRESET_CENTER_BOTTOM, 250.0]]:
 			var box := CenterContainer.new()
 			box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			add_child(box)
@@ -151,8 +169,19 @@ class Layer extends Control:
 		Style.anchor(ring, Control.PRESET_BOTTOM_RIGHT, Vector2(48, 24))
 		ring.skipped.connect(func() -> void: skipped.emit())
 
+	## The story's last frame: no words, no ring, no input. The end card pushed while it is up waits, and shows
+	## when the frame has had its `seconds`.
+	func hold_last_frame(seconds := 6.0) -> void:
+		line.set_line("", "")
+		days.hide()
+		ring.set_held(false)
+		add_to_group("last_frame")
+		await get_tree().create_timer(seconds).timeout
+		remove_from_group("last_frame")
+		last_frame_done.emit()
+
 	func _unhandled_input(e: InputEvent) -> void:
-		if not is_visible_in_tree() or bars.amount <= 0.0:
+		if not is_visible_in_tree() or bars.amount <= 0.0 or is_in_group("last_frame"):
 			return
 		var is_pause: bool = (e is InputEventKey and e.keycode == KEY_ESCAPE and not e.echo) or (e is InputEventJoypadButton and e.button_index == JOY_BUTTON_START)
 		if not is_pause:

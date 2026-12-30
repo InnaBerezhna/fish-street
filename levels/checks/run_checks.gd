@@ -1,8 +1,8 @@
 extends SceneTree
 ## The level checks. Each prints one line of numbers and PASS or FAIL. The run exits 1 if any fails.
 ##   godot --headless --path . --script res://levels/checks/run_checks.gd
-##   ... -- --places the_yard,greys_roofs     only these places
-##   ... -- --ascii the_yard                  also print the place as text
+##   ... -- --places laundry,fish_market     only these places
+##   ... -- --ascii laundry                  also print the place as text
 ##   ... -- --only reach,lanes                only these checks
 ##   ... -- --seeds 20                        how many seeds the dealt checks try (default 20)
 

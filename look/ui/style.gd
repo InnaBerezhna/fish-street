@@ -9,7 +9,7 @@ extends RefCounted
 const Look := preload("res://look/look.gd")
 
 const SKEW := 0.28            # every panel leans the same way
-const SMALL := 26             # the smallest text that carries play
+const SMALL := 28             # the smallest text that carries play: 18 pixels and more on a 720p screen
 const BODY := 32
 const BIG := 48
 const HUGE := 128
@@ -22,7 +22,7 @@ const NAMES := {
 	"pounce": ["A", "Space"], "claw": ["X", "J"], "bat": ["Y", "K"], "yowl": ["B", "L"],
 	"sneak": ["LB", "Shift"], "tag": ["LB", "Q"], "end": ["RB", "E"], "pile": ["LB+RB", "Enter"],
 	"bait": ["RT", "F"], "tap": ["RS", "T"], "pause": ["Start", "Esc"], "again": ["Back", "R"],
-	"accept": ["A", "Enter"], "back": ["B", "Esc"],
+	"accept": ["A", "Enter"], "back": ["B", "Esc"], "look": ["LT", "Tab"],
 }
 
 static var pad := false       # true while the last input came from a controller (see device.gd)
@@ -128,33 +128,86 @@ static func width(words: String, size: int, f: Font = null) -> float:
 	return (font() if f == null else f).get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 
 
-## How wide the badge of a button name is: a round one for a single letter, a cap for a longer name.
+# On a controller no button wears a letter or a maker's sign: the four face buttons are a diamond of four dots with
+# the one to press filled, shoulders and triggers a pair of bars with one filled, a stick a ring with a dot.
+const FACE_DOTS := {"A": Vector2(0, 1), "B": Vector2(1, 0), "X": Vector2(-1, 0), "Y": Vector2(0, -1)}
+const PAD_KINDS := {"A": "diamond", "B": "diamond", "X": "diamond", "Y": "diamond", "LB": "bar", "RB": "bar", "LB+RB": "bar",
+	"LT": "trigger", "RT": "trigger", "stick": "stick", "RS": "stick", "Start": "menu", "Back": "view"}
+
+static var drawn: Variant = null      # a test sets an Array here to collect the kind of every badge drawn
+
+
+## What a button is drawn as now: "cap" for a keycap, or one of the pad's shapes.
+static func glyph(button_name: String) -> String:
+	return PAD_KINDS.get(button_name, "cap") if pad else "cap"
+
+
+## How wide the badge of a button is.
 static func badge_width(button_name: String, high := 44.0) -> float:
-	return high if button_name.length() == 1 else width(button_name, int(high * 0.5)) + high * 0.6
+	match glyph(button_name):
+		"cap":
+			return high if button_name.length() == 1 else width(button_name, maxi(27, int(high * 0.5))) + high * 0.6
+		"diamond", "stick":
+			return high
+	return high * 1.4
 
 
-## Draws the badge of a button: a marigold disc for a controller's face button, a cream key cap for anything else.
+## Draws the badge of a button: a cream keycap for a key, an ink chip with a cream shape for a pad button.
 ## `at` is the middle of its left edge. Returns its width.
 static func draw_badge(ci: CanvasItem, at: Vector2, button_name: String, high := 44.0, alpha := 1.0) -> float:
+	var kind := glyph(button_name)
 	var w := badge_width(button_name, high)
 	var ink := Color(Look.INK, alpha)
-	if button_name.length() == 1 and pad:
-		ci.draw_circle(at + Vector2(w * 0.5, 0), high * 0.5, ink)
-		ci.draw_circle(at + Vector2(w * 0.5, 0), high * 0.5 - 3.0, Color(Look.MARIGOLD, alpha))
-	else:
-		var cap := StyleBoxFlat.new()
-		cap.bg_color = Color(Look.PAPER, alpha)
-		cap.border_color = ink
-		cap.set_border_width_all(3)
-		cap.border_width_bottom = 7                       # the lip of a key
-		cap.set_corner_radius_all(9)
-		cap.anti_aliasing = true
-		cap.draw(ci.get_canvas_item(), Rect2(at - Vector2(0, high * 0.5), Vector2(w, high)))
-	var size := int(high * 0.58) if button_name.length() == 1 else int(high * 0.5)
-	var f := font()
-	var tw := width(button_name, size)
-	var lift := 0.0 if button_name.length() == 1 and pad else -2.0
-	ci.draw_string(f, at + Vector2((w - tw) * 0.5 - 1.0, f.get_ascent(size) * 0.36 + lift), button_name, HORIZONTAL_ALIGNMENT_LEFT, -1, size, ink)
+	var cream := Color(Look.PAPER, alpha)
+	var lit := Color(Look.MARIGOLD, alpha)
+	if drawn != null:
+		(drawn as Array).append(kind)
+	var box := StyleBoxFlat.new()
+	box.anti_aliasing = true
+	box.set_corner_radius_all(9)
+	if kind == "cap":
+		box.bg_color = cream
+		box.border_color = ink
+		box.set_border_width_all(3)
+		box.border_width_bottom = 7                       # the lip of a key
+		box.draw(ci.get_canvas_item(), Rect2(at - Vector2(0, high * 0.5), Vector2(w, high)))
+		var size := maxi(27, int(high * (0.58 if button_name.length() == 1 else 0.5)))
+		var f := font()
+		ci.draw_string(f, at + Vector2((w - width(button_name, size)) * 0.5 - 1.0, f.get_ascent(size) * 0.36 - 2.0), button_name, HORIZONTAL_ALIGNMENT_LEFT, -1, size, ink)
+		return w
+	box.bg_color = ink
+	box.border_color = cream
+	box.set_border_width_all(2)
+	box.set_corner_radius_all(int(high * 0.5))
+	box.draw(ci.get_canvas_item(), Rect2(at - Vector2(0, high * 0.5), Vector2(w, high)))
+	var c := at + Vector2(w * 0.5, 0)
+	match kind:
+		"diamond":
+			for key: String in FACE_DOTS:
+				var p := c + (FACE_DOTS[key] as Vector2) * high * 0.26
+				if key == button_name:
+					ci.draw_circle(p, high * 0.15, lit)
+				else:
+					ci.draw_circle(p, high * 0.07, cream)
+		"bar", "trigger":                                  # left and right; a trigger's bars are taller
+			var bar := Vector2(high * 0.42, high * (0.2 if kind == "bar" else 0.52))
+			for side in [-1.0, 1.0]:
+				var r := Rect2(c + Vector2(side * high * 0.3, 0) - bar * 0.5, bar)
+				if button_name == "LB+RB" or button_name.begins_with("L") == (side < 0.0):
+					ci.draw_rect(r, lit)
+				else:
+					ci.draw_rect(r, cream, false, 2.0)
+		"stick":
+			ci.draw_arc(c, high * 0.3, 0.0, TAU, 24, cream, 2.5, true)
+			ci.draw_circle(c, high * 0.13, lit)
+			if button_name == "RS":                       # pressed in: a second ring
+				ci.draw_arc(c, high * 0.2, 0.0, TAU, 24, lit, 2.0, true)
+		"menu":
+			for i in 3:
+				ci.draw_rect(Rect2(c + Vector2(-high * 0.28, (i - 1) * high * 0.2 - 2.0), Vector2(high * 0.56, 4)), cream)
+		"view":
+			for o in [-0.1, 0.1]:
+				ci.draw_rect(Rect2(c + Vector2(-high * 0.24, -high * 0.2) + Vector2(high, high) * o, Vector2(high * 0.44, high * 0.34)), cream, false, 2.0)
 	return w
 
 

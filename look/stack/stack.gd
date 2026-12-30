@@ -64,12 +64,13 @@ const PAINT := 2
 static var KINDS := {
 	"crate": {
 		"use": "Tux jumps onto it as a step of one tile; the big tomcat bats it and it rolls into a line of dogs for 4.",
-		"pal": [WOOD, WOOD_DARK, INK], "feel": [5.5, 0.45], "lid": 0.4, "weight": 4.0, "bounce": 0.15,
+		"pal": [WOOD, WOOD_DARK, INK, CREAM], "feel": [5.5, 0.45], "lid": 0.4, "weight": 4.0, "bounce": 0.15,
 		"solids": [
-			slab(0, 0.0, 0.9, 0.45, 0.45, {"corner": 0.03, "line": 2}),
-			slab(1, 0.13, 0.77, 0.32, 0.6, {"op": PAINT, "corner": 0.02}),
-			slab(1, 0.13, 0.77, 0.6, 0.32, {"op": PAINT, "corner": 0.02}),
-			slab(1, 0.5, 1.0, 0.32, 0.32, {"op": PAINT, "corner": 0.02}),
+			slab(0, 0.0, 1.0, 0.45, 0.45, {"corner": 0.03, "line": 2}),       # one tile high, as the town's step
+			slab(1, 0.14, 0.86, 0.32, 0.6, {"op": PAINT, "corner": 0.02}),
+			slab(1, 0.14, 0.86, 0.6, 0.32, {"op": PAINT, "corner": 0.02}),
+			slab(3, 0.92, 1.1, 0.6, 0.6, {"op": PAINT}),                              # the town's cream rim: a cat can stand here
+			slab(1, 0.6, 1.1, 0.32, 0.32, {"op": PAINT, "corner": 0.02}),
 		],
 	},
 	"pot": {
@@ -92,20 +93,24 @@ static var KINDS := {
 	},
 	"barrel": {
 		"use": "The big tomcat, or Tux with a Push of 4, bats it; it rolls along the ground and hits every dog in a line of 5 tiles for 4.",
-		"pal": [WOOD, METAL, WOOD_DARK, INK], "feel": [4.5, 0.4], "lid": 0.4, "weight": 4.0, "bounce": 0.2,
+		"pal": [WOOD, METAL, WOOD_DARK, INK, CREAM], "feel": [4.5, 0.4], "lid": 0.4, "weight": 4.0, "bounce": 0.2,
 		"solids": [
 			slab(0, 0.0, 1.0, 0.34, 0.34, {"oval": true, "bulge": 0.2, "edge": 0.045, "line": 3}),
 			slab(2, 0.93, 1.2, 0.245, 0.245, {"op": CUT, "oval": true}),
 			slab(1, 0.17, 0.26, 0.6, 0.6, {"op": PAINT}),
 			slab(1, 0.74, 0.83, 0.6, 0.6, {"op": PAINT}),
+			slab(4, 0.945, 1.1, 0.6, 0.6, {"op": PAINT}),                             # the cream rim round its hollow lid
 		],
 	},
 	"washer": {
+		"weight": 6.0,         # ours, not the design's: it stands in a home and must not fly off when a cat lands on it
 		"use": "A machine: Tux paws it on, it rattles, and the noise pulls dogs to it and off his way. It stands in the laundromat that is home.",
-		"pal": [ENAMEL, INK, TEAL, STONE, LEAF], "feel": [7.0, 0.22], "lid": 0.0,
+		"pal": [ENAMEL, INK, TEAL, STONE, LEAF, CREAM], "feel": [7.0, 0.22], "lid": 0.0,
 		"solids": [
 			slab(0, 0.0, 1.0, 0.45, 0.42, {"corner": 0.05, "line": 1}),
 			slab(3, 0.8, 0.93, 0.6, 0.6, {"op": PAINT}),
+			slab(5, 0.94, 1.1, 0.6, 0.6, {"op": PAINT}),                              # the cream rim, round a white lid
+			slab(0, 0.94, 1.1, 0.32, 0.29, {"op": PAINT}),
 			ball(1, Vector3(0, 0.42, 0.405), Vector3(0.29, 0.29, 0.07)),
 			ball(2, Vector3(0, 0.42, 0.45), Vector3(0.2, 0.2, 0.12), PAINT),
 			ball(0, Vector3(-0.06, 0.48, 0.5), Vector3(0.06, 0.045, 0.1), PAINT),
@@ -135,6 +140,7 @@ static var KINDS := {
 		],
 	},
 	"boat": {
+		"weight": 8.0,         # ours too: a hull a cat hides in stays where it lies
 		"use": "Hollow: Tux lies low inside the hull and a dog walking past does not see him; pulled up on the quay it is also a step.",
 		"pal": [WOOD, TEAL, WOOD_DARK, INK], "feel": [1.3, 0.2], "lid": 0.3,
 		"solids": [
@@ -610,8 +616,8 @@ static func _box(lo: Vector3, hi: Vector3) -> ArrayMesh:
 # ---------- one pile ----------
 
 ## A new pile of the given kind. Add it under a visual node.
-static func make(kind: String) -> MeshInstance3D:
-	var made := bake(kind)
+static func make(kind: String, o := {}) -> MeshInstance3D:
+	var made := bake(_strapped(kind) if o.get("strapped", false) else kind)
 	var s: MeshInstance3D = new()
 	s.kind = kind
 	s.tall = made["tall"]
@@ -643,6 +649,19 @@ static func make(kind: String) -> MeshInstance3D:
 	s._top = Spring.new(hz * 0.8, damp)
 	s._squash = Spring.new(hz * 1.2, damp)
 	return s
+
+
+## The fixed one of a crate or a barrel: the same size and cream rim with two ink straps, so the player knows it
+## will not move. Baked once, as a kind of its own.
+static func _strapped(kind: String) -> String:
+	var key := kind + " strapped"
+	if not KINDS.has(key):
+		var def: Dictionary = KINDS[kind].duplicate(true)
+		var ink: int = def["pal"].find(INK)
+		for y: float in ([0.2, 0.66] if kind == "crate" else [0.15, 0.72]):     # the barrel's cover its metal hoops
+			def["solids"].append(slab(ink, y, y + 0.12, 0.6, 0.6, {"op": PAINT}))
+		KINDS[key] = def
+	return key
 
 
 ## A loose thing: a rigid body on layer 4 ("loose things") with colliders made from the kind's solids, and the pile
@@ -712,6 +731,8 @@ static func body(kind: String) -> RigidBody3D:
 		col.shape = shape
 		col.transform = at
 		b.add_child(col)
+	if def.get("fixed", false) or def.get("hung", false):      # the lamp in the ground, the bell on its hook: they stop a cat and never fall
+		b.freeze = true
 	var look := make(kind)
 	look.name = "look"
 	look.limber = 0.2                       # a hint of give on a hit; 0 makes the look as rigid as the collider

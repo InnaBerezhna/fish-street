@@ -74,9 +74,9 @@ The owner's ruling on 30 December 2026: the game needs music and sound effects, 
 - **Music with a local music tool.** On a machine that has the ACE Music command line tool, a Claude Code session can make the music itself; the `acemusic` skill there says how. Ask the owner before the first run of a session, because the tool loads large models and other local models may be using the memory. Describe style, instruments, mood, tempo and key, say "instrumental, no vocals", fix the seed, and save as Ogg Vorbis. Give every state the same tempo and key in its description. This was checked once on 30 December 2026: a 40-second instrumental asked for at 100 beats a minute in D minor came back in about a minute as a 48 kHz Ogg Vorbis file, planned at exactly that tempo and key, and Godot 4.8 loaded it with `AudioStreamOggVorbis.load_from_file()` and took a loop, a tempo and a beat count. Nobody has listened to it.
 
   ```
-  acemusic run "instrumental, no vocals, [style, instruments, mood], 100 BPM, D minor" --duration 40 --seed 7 -o audio/music/[name].ogg --json
+  acemusic run "instrumental, no vocals, [style, instruments, mood], 100 BPM, D minor" --duration 40 --seed 7 -o sound/music/[name].ogg --json
   ```
-- **Files.** Finished music goes in `audio/music/` as `.ogg` and is committed, so every machine can play it. For each file, keep the description, the seed and the tool's name in `audio/music/README.md`. Music made by a model counts as AI-made content if the game is ever published.
+- **Files.** Eight loops on one tune are already made and committed in `sound/music/` as `.ogg`, and `sound/README.md` says how each was made. New music goes in the same folder, with its description, its seed and the tool's name added to that page. Music made by a model counts as AI-made content if the game is ever published.
 - **Loops.** A made track has a beginning and an end. Set the tempo, the beat count and the loop point on the imported Ogg file so that it loops on a bar, and let the game change state on the next bar.
 - **A machine without the music tool** plays the committed files. If there are none yet, the game runs silent on the Music bus, and nothing else changes.
 - **Better effects later.** A code-made sound can be replaced by a recorded one at any time by giving the same event name a file. Any file brought in from outside needs its licence written down beside it.
@@ -90,7 +90,7 @@ The owner's ruling on 30 December 2026: the game needs music and sound effects, 
 | Tempo of every state | 100 | beats a minute | A first guess. One tempo for all states matters more than which. |
 | Music duck under a large sound | about 6 dB for 0.5 | seconds | |
 | Purr | a hum near 25 | cycles a second | Can it be felt in the controller as well as heard? |
-| Sound files in the first build | 0 | | |
+| Sound files in the first build | 8 | music loops | Every sound effect is made in code and has no file. |
 
 ## Edge cases
 

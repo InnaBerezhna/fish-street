@@ -62,7 +62,7 @@ static func dog(kind: String, R: Dictionary, gentle: bool = false, day: int = -1
 	var n: int = int(R["dog_n"][kind])
 	if not gentle:
 		n = int(round(n * float(R["dog_scale"]) * (float(R["day_scale"][day]) if day >= 0 else 1.0)))
-	return {"kind": kind, "key": kind, "n": n, "weak": WEAK[kind], "shrug": SHRUG[kind], "trait": "",
+	return {"kind": kind, "key": kind, "n": n, "n0": n, "weak": WEAK[kind], "shrug": SHRUG[kind], "trait": "",
 		"back": 0, "cover": false, "eat": false, "bell": 0, "skip": false, "leader": false, "first_hit": true, "baited": false}
 
 
@@ -71,6 +71,7 @@ static func leader(n: int, weak: String, shrug: String, trait_name: String, key:
 	d["kind"] = "leader"
 	d["key"] = key
 	d["n"] = int(round(n * float(R["dog_scale"]))) + (int(R["old_plus"]) if trait_name == "old" else 0)
+	d["n0"] = d["n"]
 	d["weak"] = weak
 	d["shrug"] = shrug
 	d["trait"] = trait_name

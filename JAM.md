@@ -18,13 +18,49 @@ The aim, in the owner's words: "the game jam must result in a ready game". So th
 
 You drop on dogs from the roofs to get a kitten out of town, while each night you keep one cat and lose the others.
 
+## What is already made, and what the jam builds
+
+The night before the jam, the parts that take time and are not the game itself were made and checked: how everything looks, the town, the month's deal, the sounds, the cut-scene player and the story's scripts. They are kits. A kit draws, deals or plays what it is asked to, and it has no game in it. The jam builds the game on top of the kits. Nothing in a kit has to be made again to finish the game. One kit needs additions, the cut-scene player, and its row says which. Change a kit only when play asks for it.
+
+| Already made | Where | The game calls it like this | What the jam adds |
+|---|---|---|---|
+| Every cat, dog and bird with all its states, and the big fish | `look/animals/` | `Animal.make("tux")` as a child of the body. It runs, jumps and lands by watching that body. `animal.feel.state = "sneak"` sets a lasting state, `animal.feel.act("claw")` plays one action, and `animal.crouch()` goes at the press of a jump | The cat's controller and the dogs' minds, which decide the state |
+| Springs, soft bodies and the look-ahead that make an animal feel alive | `look/anim/` | Part of every animal already. Give each animal a ray once (`animal.feel.ray`, see `look/anim/README.md`), or it does not brace before a landing | Tuning by eye |
+| Things built from stacked slices: crates, pots, barrels, the tin | `look/stack/` | `Stack.make("crate")`. A fixed one wears two straps (`{"strapped": true}`), a loose one wears none | The loose bodies, and what happens when one is pushed or batted |
+| Houses, roofs, awnings, gates, lamps: the town's dress | `look/town/` | `Dress.place("laundry", seed)` | Nothing. It follows the level data |
+| The town as data: four places, the ways through them, the checks | `levels/`, `docs/levels/README.md` | `town.load_places()` | Tuning from play, on machine B |
+| Solid ground for the whole town | `levels/collide/` | `Collide.build(town, self)` | The cat's body stands on it |
+| The month: one seed deals the opening, three days and the last day | `levels/deal.gd`, `docs/levels/deal.md` | `Deal.month(seed, town)`, then `Deal.apply(town, month.stages[1])` | The day reads its stage, and a death writes its fact into the month |
+| The interface for the street, the fight and the cards, with prompts for keys or a pad | `look/ui/` | `Hud.Town.new()`, `Fight.Hud.new()` | The game feeds it its numbers |
+| Marks on the ground, five ready effects, and the flat outline of an animal behind a wall | `look/marks/`, `look/fx/` | `Fx.land(parent, where, height)`, `Fx.hit`, `Fx.hurt`, `Fx.pick`, `Fx.splash`; `Ghost.on(animal)`; the marks are in `look/marks/README.md` | When each one shows |
+| Sound effects made in code and eight music loops on one tune | `sound/` | `Sound.play("land_dog", where, 4)`, `Music.set_state("fight")`; `sound/cutscene_link.gd` plays a cut-scene's sounds | One call per event, judged by ear |
+| The cut-scene player, with the first cut-scene as data | `cutscene/` | `director.play(scene, month, world)`, and it sends `finished` | Scripts 02 to 06 turned into data files. They need about ten things the director cannot do yet, such as a cat lying against another, a head that turns, and a gate that swings: the list is in `cutscene/README.md`. The game also writes one small `world.gd` that hands the director its own cats, marks and camera, as `cutscene/demo/` does |
+| The scripts of all six cut-scenes | `docs/cutscenes/` | | |
+| A model that plays whole months, and what it found | `balance/`, `docs/balance.md` | | The numbers to watch in the first playtests |
+| A showroom that loads every kit in one scene, a town walk, and the first cut-scene on the dressed town | `sampler/` | See "Running things" in the README | Nothing. It proves the kits work together. It is not the game, so do not grow it into the game |
+
+The short names in the third column are constants, and a script gets each with one `preload` line: `Animal` is `res://look/animals/animal.gd`, `Stack` is `res://look/stack/stack.gd`, `Dress` is `res://look/town/dress.gd`, `Ghost` is `res://look/town/ghost.gd`, `Fx` is `res://look/fx/fx.gd`, `Hud` is `res://look/ui/hud.gd`, `Fight` is `res://look/ui/fight.gd`, `Collide` is `res://levels/collide/collide.gd`, `Deal` is `res://levels/deal.gd`, and `town` is `preload("res://levels/town.gd").new()`. `Sound` and `Music` are autoloads and need no line. `sampler/sampler.gd` shows all of them working in one scene.
+
+**What the jam builds, in this order.** Each line is a part of the game that no kit holds.
+
+1. The cat: movement that feels right, with the kit's Tux on the town's solid ground. The town walk shows how the two join. The movement itself is written fresh from the movement note.
+2. Landing on a dog, and the fight, from the fight note.
+3. The dogs' minds: what they see and hear, their rounds, the pack.
+4. The day: the steps of light, the big fish, the way home, dusk.
+5. Death and the return: the receipt, and the facts that stay true for the month.
+6. The month: the deal, three days, the nights and what they give, the last day and the three ways out.
+7. The cut-scenes between the days.
+8. Sound on every event, and the large feel tier.
+
+**How a cut-scene gets into the game.** A cut-scene here is a list of beats, kept as data. It is not a video file. At the end of a day the game hands the director the scene's data and the month's facts. The director moves the game's own cats and the game's own camera in the game's own town, and when it sends `finished` the game gives the controls back. The first one is made and plays after the opening death. The director draws its own bars, spoken lines and days-left words, and it reads pause and skip itself. `look/ui/cutscene.gd` draws the same things as a separate layer, for a screen the director does not run; never show both at once. For the other five, the scripts are written, and each becomes a data file in `cutscene/scenes/` in the format that `cutscene/README.md` explains. Any film file in a report is only a recording for review.
+
 ## Three versions of done
 
 | | What it is | Notes it carries out | Tag |
 |---|---|---|---|
 | **Ship 1: one day** | The opening death, the cut-scene "A month back", and the first day whole: movement, landing on dogs, the fight with Tux and the big tomcat, three steps of light, one find, the old cat's round, the leader and the big fish, the way home to a sleeping place, deaths that write receipts, the dusk frame, an end card, restart. | movement, fight, dogs (terrier, hound, leader), the-day, part of town, feel (small and medium), interface | `ship-1` |
-| **Ship 2: the month** | Three days and three dusks, the cut-scenes between them, the nights and what they give, the finds and the three numbers, the kitten's lessons, the seed, and the last day with its three ways out and "stay". | dusk-and-bonds, cutscenes, build, regression-and-seed, the-end, cats (all five), the rest of town | `ship-2` |
-| **Ship 3: the finish** | Sound and music, the large feel tier, the look polished to the bar, the mark, the leader's traits, the day without you, tuning from play. | sound, look, feel, quality bar | `ship-final` |
+| **Ship 2: the month** | Three days and three dusks, the cut-scenes between them, the nights and what they give, the finds and the three numbers, the kitten's lessons, the seed, and the last day with its three ways out and "stay". Until ship 3, "stay" ends on its card alone. | dusk-and-bonds, cutscenes, build, regression-and-seed, the-end, cats (all five), the rest of town | `ship-2` |
+| **Ship 3: the finish** | Sound and music, the large feel tier, the look polished to the bar, the mark, the leader's traits, the day without you (the cut-scene that plays after "stay"), tuning from play. | sound, look, feel, quality bar | `ship-final` |
 
 Ship 1 is the design's milestones M1 and M2. Ship 2 is M3 and the rules of M4. Ship 3 is the rest of M4.
 
@@ -129,7 +165,9 @@ Before any code:
 3. Tell me in ten lines what you will build in this block and what I will be able to play at the end of it.
 
 Then build it. Rules:
+- Read "What is already made, and what the jam builds" in JAM.md first. Build on the kits and make nothing in them again.
 - Use the look kit in look/ for everything on screen. Do not draw new animals.
+- The town comes from levels/ (the places, the solid ground from levels/collide, the month from levels/deal.gd). Do not build a second town.
 - Take every number from the feature notes. If a note is silent or two notes disagree, stop and ask me.
 - The game must run from a cold start after every commit.
 - Do the movement, the fight flow and the camera yourself. Use sub-agents only as JAM.md says.
@@ -226,9 +264,9 @@ Do not add, rename or restructure anything. When three months in a row reach an 
 - [ ] Godot 4.8 is on both machines, and the project opens in the editor on both.
 - [ ] Both machines have cloned the repository and can push.
 - [ ] A controller is plugged in on the machine that plays.
-- [ ] The look gallery and the level viewer start on both machines.
+- [ ] The look gallery, the showroom and the town walk start on both machines (the commands are in the README).
 - [ ] If a build for other people is wanted: Godot's export templates are installed, and one export has been made and started once.
-- [ ] If music is wanted from the first day: the music tool starts on the machine that has it.
+- [ ] Music: eight loops on one tune are already in `sound/music/`. Start the music tool on the machine that has it only if a new tune is wanted.
 - [ ] The blanks in this file and in design.md are filled, or left open on purpose.
 
 ## Cut log

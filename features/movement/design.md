@@ -11,7 +11,7 @@ The run, the jump and the forgiving timings below were played in a grey-box stre
 ### Running and jumping
 
 1. The cat runs in any direction on the ground plane. The camera does not turn with it (see [camera](../camera/design.md)).
-2. A full jump rises 3 tiles. Letting go of jump early cuts the rise, so a tap is a short hop.
+2. A held jump rises 3 tiles. Letting go of jump early cuts the rise, and a quick tap rises between 0.6 and 0.8 of a tile, depending on when the button is let go (measured in `levels/collide/README.md`, which also asks how the cut should be applied). The animal has a short crouch before take off, which the controller triggers. [ASSUMPTION] for the owner to approve or change.
 3. A jump pressed up to 0.1 seconds after walking off an edge still counts. A jump pressed up to 0.12 seconds before landing fires on landing.
 4. **Claw catch.** A cat that falls up to 0.45 tiles short of a ledge catches the edge and pulls itself up in 0.18 seconds.
 5. The cat walks up anything 0.35 tiles high or lower without a jump.
@@ -51,7 +51,7 @@ The run, the jump and the forgiving timings below were played in a grey-box stre
 | Gravity, rising | 32 | tiles per second squared | |
 | Gravity, falling | 1.5 times rising | | Does the fall feel heavy without feeling fast? |
 | Full jump | 3 (2.94 measured) | tiles | |
-| Short hop | 0.45 of the rise kept | | |
+| A tap jump | about 0.75 | tiles | [ASSUMPTION] for the owner to approve or change |
 | Running jump on the flat | 5.9 | tiles | |
 | Late jump off an edge | 0.1 | seconds | |
 | Early jump before landing | 0.12 | seconds | |

@@ -33,20 +33,30 @@ You are a young cat. The dogs kill you on the last day, and you wake a month ear
 | Path | What it holds |
 |---|---|
 | `design.md`, `story.md` | The design on one page and the story |
-| `JAM.md` | The plan for the jam and the prompts |
+| `JAM.md` | The plan for the jam: what is already made, what the jam builds and in which order, and the prompts |
 | `features/` | One note per feature: its rules, its numbers, its open questions |
-| `levels/` | The town as data (four places), a loader that builds it as grey boxes, a viewer and the checks. The layout is being rebuilt: 8 of its 20 checks fail in this first drop, and `docs/levels/` is not written yet |
-| `balance/` | A model that plays a whole month with scripted players, about 550 months a second. `docs/balance.md`, the tuned numbers, is not written yet |
-| `docs/look-two/`, `look/` | The look's target pictures and the code that draws the look: the animals (`look/animals/`), the sprite-stack things (`look/stack/`), the town's pieces (`look/town/`), the marks on the ground (`look/marks/`), the interface (`look/ui/`), the springs and soft bodies (`look/anim/`) and the effects (`look/fx/`) |
+| `levels/` | The town as data (four places and the hill wall), the loader, the cat's measures (`metrics.gd`), the way-finder (`nav.gd`), the deal that fills a month from a seed (`deal.gd`), the solid ground for physics (`collide/`), a viewer and the checks. `docs/levels/README.md` explains the town and `docs/levels/deal.md` the deal |
+| `balance/`, `docs/balance.md` | A model that plays a whole month with scripted players, and what it found: which targets pass, which do not, and what to try first |
+| `look/`, `docs/look-two/` | The code that draws the look, and the look's target pictures. Each folder has its own page: the animals (`look/animals/`), the springs, soft bodies and look-ahead (`look/anim/`), the sprite-stack things (`look/stack/`), the town's pieces and dressing (`look/town/`), the marks (`look/marks/`), the effects (`look/fx/`) and the interface (`look/ui/`). Start at `look/README.md` |
 | `cutscene/`, `docs/cutscenes/` | The cut-scene player, which plays a list of beats in the game's own town, with the first cut-scene as data; and the scripts of all six cut-scenes with the format they are written in |
-| `sound/` | Sound effects made in code (`sfx.gd`), the music player (`music.gd`), eight music loops built on one tune, and an audition scene. `Sound` and `Music` are autoloads (see `features/sound/design.md`) |
+| `sound/` | Sound effects made in code (`sfx.gd`), the music player (`music.gd`), music loops built on one tune, the link that plays a cut-scene's sounds (`cutscene_link.gd`) and an audition scene. `Sound` and `Music` are autoloads |
+| `sampler/` | The showroom: one scene in which the kits meet, the first cut-scene played on the dressed town, and a walk through the town with solid ground. It is not the game, and the game is not built from it |
 | `docs/tech.md` | The Godot technology list |
 | `docs/quality-bar.md` | The bar |
 | `addons/godot_ai/` | The editor plugin for the Godot AI MCP server |
 | `.claude/skills/` | Game development skills for Claude Code, installed for this project only |
-| `project.godot` | A Godot 4.8 project with no main scene yet. Physics is Jolt, and `Sound` and `Music` are autoloads |
+| `project.godot` | A Godot 4.8 project. Physics is Jolt, and `Sound` and `Music` are autoloads. There is no game scene yet: the jam makes it |
 
-**The kits are a first drop.** They were written the night before the jam and pass their own tests. Nobody has played any of it, and nobody has heard the music or the effects. The cats, the sprite-stack things and the interface are the furthest along. The dogs, the birds, the town's dressing and the town's layout are still being reworked, and a later commit replaces them.
+**The kits were written the night before the jam.** Each passes its own test, and the tests were run again from inside this repository. Nobody has played any of it, and nobody has heard the music or the effects. Judge everything by eye, by ear and by hand in the first hour, and change what does not hold. `JAM.md` says what each kit is for and what the jam adds to it.
+
+**Four results are red on the first run, and each is known.**
+
+- `levels/checks/run_checks.gd` ends with `RESULT failed=1`. The check `sleeps` asks that a way home with the fish out of every dog's sight costs at least a third more than the quick way, and it rarely does. `docs/levels/README.md` says why under "What is still open", and what to try first.
+- `levels/checks/challenge/numbers.gd` passes 12 of 15 rows. The three red rows are the open square's long run on dog ground, one dog post in the Fish Market whose perches are all easy, and the row that needs every level check green.
+- `balance/tune.gd` passes 7 of 16 targets with the default rules on 100 seeds, and 6 on the 600 seeds of `docs/balance.md`. The model finds that a skilled player dies too rarely and that the three cats' lines do not yet differ enough from seed to seed. `docs/balance.md` says what to count in the first playtests.
+- `levels/layout.gd` builds the optional coast shape of the town and ends with `RESULT failed=3`. `docs/levels/shape.md` explains the coast and why the strip is the default.
+
+Everything else ends green: the deal's twelve checks on 500 seeds, the solid ground, the look, the sound, the cut-scene player and the balance model's own test.
 
 ## Working with Claude Code here
 
@@ -63,19 +73,43 @@ python3 .claude/skills/game-docs/scripts/check_docs.py . --gdd design.md
 
 ## Running things
 
-Godot 4.8 is needed. On a Mac the binary is usually `/Applications/Godot.app/Contents/MacOS/Godot`; below it is written as `godot`. Godot's exit code does not show script errors, so read the output for lines with `SCRIPT ERROR` or `ERROR`.
+Godot 4.8 is needed. On a Mac the binary is usually `/Applications/Godot.app/Contents/MacOS/Godot`; below it is written as `godot`. The first time on a machine, run `godot --headless --path . --import` once. Godot's exit code does not show script errors, so read the output for lines with `SCRIPT ERROR` or `ERROR`.
+
+To look and listen:
 
 ```
-godot --path . --editor                                               # open the project
-godot --path . res://look/gallery.tscn                                # page through the look: Left and Right, N for noon or dusk, F for the fight's freeze
-godot --path . res://sound/audition.tscn                              # hear the music states and the sound effects
-godot --path . res://cutscene/demo/demo.tscn                          # watch the first cut-scene on a stand-in stage
-godot --path . res://levels/viewer.tscn                               # look over the town as grey boxes
-godot --headless --path . --script res://look/stack/selftest.gd       # check the sprite stacks
-godot --headless --path . --script res://look/town/selftest.gd        # check the town's pieces
-godot --headless --path . --script res://levels/checks/run_checks.gd  # check the town's layout; the last line is RESULT failed=N
-godot --headless --path . --script res://sound/selftest.gd            # check the sound kit; the last line is SELFTEST PASS
-godot --headless --path . --script res://balance/run.gd -- --only 1   # play 6000 months and print the first table
+godot --path . --editor                          # open the project
+godot --path . res://sampler/sampler.tscn        # the showroom: a dressed place, the animals, the two screens, the music
+godot --path . res://sampler/walk.tscn           # walk Tux through the whole dressed town on solid ground
+godot --path . res://sampler/film.tscn           # the first cut-scene, played on the dressed town
+godot --path . res://look/gallery.tscn           # page through the look: Left and Right, N for noon or dusk, F for the fight's freeze
+godot --path . res://sound/audition.tscn         # hear the music states and the sound effects
+godot --path . res://levels/viewer.tscn          # look over the town as grey boxes
+```
+
+To check (each prints its result on the last lines):
+
+```
+godot --headless --fixed-fps 60 --path . --script res://look/animals/selftest.gd   # the animals
+godot --headless --path . --script res://look/stack/selftest.gd                    # the sprite stacks
+godot --headless --path . --script res://look/town/selftest.gd                     # the town's pieces and dressing
+godot --headless --path . --script res://look/ui/selftest.gd                       # the interface and its budget
+godot --headless --fixed-fps 60 --path . --script res://look/fx/selftest.gd        # the effects
+godot --headless --path . --script res://levels/checks/run_checks.gd               # the town's layout; the last line is RESULT failed=N
+godot --headless --path . --script res://levels/checks/deal_checks.gd              # the deal, over many seeds
+godot --headless --path . --script res://levels/collide/selftest.gd                # the solid ground
+godot --headless --path . --script res://sound/selftest.gd                         # the sound kit; the last line is SELFTEST PASS
+godot --headless --path . --script res://cutscene/selftest.gd                      # the cut-scene player and the first cut-scene
+godot --headless --path . --script res://balance/selftest.gd                       # the balance model
+```
+
+To print numbers:
+
+```
+godot --headless --path . --script res://levels/deal/show.gd -- --seed 7              # one month as the deal makes it
+godot --headless --path . --script res://levels/checks/challenge/numbers.gd | grep '^TABLE'   # the town's fifteen measures
+godot --headless --path . --script res://balance/tune.gd -- --rules story --seeds 100 # the balance targets, pass or fail
+godot --headless --path . --script res://balance/run.gd -- --only 1                   # play 3000 months and print the first table
 ```
 
 The Godot AI MCP server is registered in `.mcp.json` and talks to the editor through the plugin in `addons/godot_ai/`. It answers only while the editor is open on this project. It needs `uvx` on the path.

@@ -13,6 +13,7 @@ extends Node3D
 
 const Look := preload("res://look/look.gd")
 const Spring := preload("res://look/anim/spring.gd")
+const Animal := preload("res://look/animals/animal.gd")
 
 const KINDS: Array[String] = ["pigeon", "crow", "gull"]
 const LOOKS := {             # colours sampled from the chosen sheet; "size" scales the whole bird, a pigeon being 0.3 m tall
@@ -34,7 +35,8 @@ var _rig: Node3D
 var _body: Node3D
 var _head: Node3D
 var _head_mat: ShaderMaterial
-var _wings: Array[Node3D] = []
+var _wings: Array[Node3D] = []     # spread, for the air
+var _folded: Array[Node3D] = []    # laid along the sides, for a perch
 var _legs: Node3D
 var _clock := 0.0
 var _since := 0.0                  # seconds in this state
@@ -56,59 +58,107 @@ func _build() -> void:
 	var l: Dictionary = LOOKS[kind]
 	var coat: Color = l["coat"]
 	var tall: float = 0.3 * float(l["size"])
-	# Body, head and beak share one outline: their colour counts as nearer than their lines. The wings lie over them with their own line.
-	var one := {"flat": true, "tall": tall, "lift": 0.06, "line_lift": 0.0}
-	var over := {"flat": true, "tall": tall, "lift": 0.12, "line_lift": 0.09}
+	var ink := tall * 1.45                             # the line is as heavy for its size as the sheet's
+	# Body, neck and head share one outline: their colour counts as nearer than their lines. Wings, tail and beak have their own.
+	var one := {"flat": true, "tall": ink, "lift": 0.06, "line_lift": 0.0}
+	var over := {"flat": true, "tall": ink, "lift": 0.12, "line_lift": 0.09}
+	var paint := {"flat": true, "tall": ink, "line": 0.0, "lift": 0.14}
+	var under := {"flat": true, "tall": ink}
 	_rig = Node3D.new()
 	_rig.scale = Vector3.ONE * float(l["size"])
 	add_child(_rig)
 	_body = Node3D.new()
-	_body.position = Vector3(0, 0.13, 0)
+	_body.position = Vector3(0, 0.148, 0)
 	_rig.add_child(_body)
-	Look.ball(_body, Vector3(0.25, 0.17, 0.17), Vector3.ZERO, coat, one.merged({"colour2": l["belly"], "colour3": l["band"],
-		"blots": [[Vector3(-0.05, -0.3, 0.0), Vector3(0.5, 0.3, 0.6)], [Vector3(0.36, 0.2, 0.0), Vector3(0.16, 0.2, 0.6), 1]], "rot": Vector3(0, 0, 0.3)}))
-	Look.ball(_body, Vector3(0.16, 0.035, 0.1), Vector3(-0.15, -0.045, 0), l["tail"], {"flat": true, "tall": tall, "rot": Vector3(0, 0, 0.3)})
+	Look.ball(_body, Vector3(0.25, 0.165, 0.17), Vector3.ZERO, coat, one.merged({"colour2": l["belly"],
+		"blots": [[Vector3(0.1, -0.22, 0.0), Vector3(0.5, 0.36, 0.7)]], "rot": Vector3(0, 0, 0.42)}))
+	Look.ball(_body, Vector3(0.12, 0.13, 0.13), Vector3(0.068, 0.045, 0), l["band"], one.merged({"rot": Vector3(0, 0, 0.5)}))     # the neck: teal on the pigeon
+	# the tail: a wedge, and for the crow three feather ends
+	_part(_body, [Vector3(-0.07, 0.005, 0), Vector3(-0.23, -0.055, 0), Vector3(-0.21, -0.095, 0), Vector3(-0.07, -0.07, 0)], 0.07, l["tail"], under, "tail")
+	for i in 3:                                       # three feather ends, fanned; the crow's are longest
+		var end := Vector3(-0.245 - (0.02 if kind == "crow" else 0.0) + 0.014 * i, -0.055 - 0.028 * i, 0)
+		_part(_body, [Vector3(-0.12, -0.02 - 0.018 * i, 0), end, end + Vector3(0.028, -0.024, 0), Vector3(-0.12, -0.05 - 0.018 * i, 0)], 0.04, l["tail"], under, "tail%d" % i)
 	_head = Node3D.new()
-	_head.position = Vector3(0.085, 0.09, 0)
+	_head.position = Vector3(0.085, 0.1, 0)
 	_body.add_child(_head)
 	var mean: bool = kind != "pigeon"                 # the crow and the gull look cross
-	_head_mat = Look.flat(coat, one.merged({"face": {"eye_pos": Vector3(0.2, 0.1, 0.34), "eye_r": 0.13, "eye_ring": 0.05, "eye_colour": l["eye"], "pupil": Vector2(0.5, 0.5), "cross_eyed": 0.3,
-		"lid_top": 0.3 if mean else 0.0, "lid_slant": 0.9 if mean else 0.0, "nose": Vector2(0.0, -9.0)}}))
-	var ball := Look.ball(_head, Vector3.ONE * 0.115, Vector3.ZERO, coat, one)
+	_head_mat = Look.flat(coat, one.merged({"face": {"eye_pos": Vector3(0.2, 0.1, 0.34), "eye_r": 0.16 if kind != "gull" else 0.11, "eye_ring": 0.045,
+		"eye_colour": Look.INK if kind == "gull" else l["eye"], "pupil": Vector2(0.5, 0.56), "cross_eyed": 0.25,
+		"lid_top": 0.3 if mean else 0.0, "lid_slant": 0.8 if mean else 0.0, "nose": Vector2(0.0, -9.0)}}))
+	var ball := Look.ball(_head, Vector3.ONE * 0.128, Vector3.ZERO, coat, one)
 	ball.material_override = _head_mat
-	var bl: float = l["beak_long"]
-	Look.cone(_head, Vector3(float(l["beak_thick"]), bl, float(l["beak_thick"])), Vector3(0.045 + bl * 0.5, -0.008, 0), l["beak"], one.merged({"rot": Vector3(0, 0, -PI * 0.5)}))
+	var beak: Color = l["beak"]
+	match kind:
+		"pigeon":
+			_part(_head, [Vector3(0.05, 0.012, 0), Vector3(0.102, -0.012, 0), Vector3(0.092, -0.022, 0), Vector3(0.05, -0.028, 0)], 0.036, beak, over, "beak")
+			Look.ball(_head, Vector3(0.028, 0.018, 0.03), Vector3(0.066, 0.008, 0), Look.PAPER, over)
+		"crow":
+			_part(_head, [Vector3(0.045, 0.03, 0), Vector3(0.11, 0.024, 0), Vector3(0.152, -0.014, 0), Vector3(0.14, -0.036, 0), Vector3(0.045, -0.032, 0)], 0.052, beak, over, "beak")
+		"gull":
+			_part(_head, [Vector3(0.05, 0.018, 0), Vector3(0.125, 0.012, 0), Vector3(0.15, -0.008, 0), Vector3(0.135, -0.02, 0), Vector3(0.05, -0.025, 0)], 0.04, beak, over, "beak")
+			_part(_head, [Vector3(0.122, 0.002, 0), Vector3(0.153, -0.008, 0), Vector3(0.14, -0.032, 0)], 0.036, beak, over, "hook")
+			for s: float in [-1.0, 1.0]:                  # the gull's flat brow
+				Look.bar(_head, Vector3(0.058, 0.022, s * 0.022), Vector3(0.028, 0.038, s * 0.058), 0.012, Look.INK, paint)
+	var wing_colour: Color = l["wing"]
+	var tip: Color = l["bar"] if kind != "gull" else Color("5f6078")
 	for s: float in [-1.0, 1.0]:
+		# folded: a long drop along the side, its point over the tail
+		var side := Node3D.new()
+		side.position = Vector3(0, 0, s * 0.088)
+		_body.add_child(side)
+		_part(side, [Vector3(0.062, 0.032, 0), Vector3(-0.01, 0.052, 0), Vector3(-0.195, -0.048, 0), Vector3(-0.08, -0.07, 0), Vector3(0.035, -0.045, 0)], 0.028, wing_colour, over, "folded")
+		match kind:
+			"pigeon", "gull":                             # the dark flight feathers past the wing
+				_part(side, [Vector3(-0.085, -0.012, s * 0.012), Vector3(-0.215, -0.058, s * 0.012), Vector3(-0.095, -0.066, s * 0.012)], 0.02, tip, over, "point")
+			"crow":                                       # the sheen along its back
+				Look.bar(side, Vector3(0.035, 0.028, s * 0.02), Vector3(-0.09, -0.012, s * 0.02), 0.01, Color("8a8fa8"), paint)
+		if kind == "pigeon":                              # the two dark bars across its wing
+			for x: float in [-0.035, -0.085]:
+				Look.bar(side, Vector3(x + 0.028, 0.016 + x * 0.25, s * 0.022), Vector3(x - 0.01, -0.052 + x * 0.1, s * 0.022), 0.018, tip, paint)
+		_folded.append(side)
+		# spread: the arm of the wing, then what makes each bird: round scallops, fingers or a long point
 		var wing := Node3D.new()
 		wing.position = Vector3(0.0, 0.04, s * 0.055)
 		_body.add_child(wing)
-		var feathers := MeshInstance3D.new()
-		feathers.mesh = _wing_mesh(s)
-		feathers.material_override = Look.flat(l["wing"], over.merged({"colour2": l["bar"],
-			"blots": [[Vector3(-0.03, 0.0, s * 0.15), Vector3(0.3, 0.1, 0.011)], [Vector3(-0.03, 0.0, s * 0.19), Vector3(0.3, 0.1, 0.011)]]}))
-		wing.add_child(feathers)
+		var flat := func(x: float, z: float, y := 0.0) -> Vector3: return Vector3(x, y, s * z)
+		match kind:
+			"pigeon":
+				for i in 4:
+					_part(wing, [flat.call(0.0, 0.1), flat.call(-0.02 - 0.035 * i, 0.3 - 0.035 * i), flat.call(-0.06 - 0.03 * i, 0.27 - 0.04 * i), flat.call(-0.06, 0.08)], 0.018, l["belly"] if i < 2 else wing_colour, over, "feather%d %s" % [i, s])
+				_part(wing, [flat.call(0.03, 0.0), flat.call(0.07, 0.11), flat.call(-0.01, 0.2, 0.008), flat.call(-0.11, 0.09), flat.call(-0.045, 0.0)], 0.03, wing_colour, over, "arm %s" % s)
+			"crow":
+				for i in 5:
+					_part(wing, [flat.call(0.02 - 0.03 * i, 0.14), flat.call(0.015 - 0.055 * i, 0.38 - 0.028 * i), flat.call(-0.025 - 0.052 * i, 0.365 - 0.03 * i), flat.call(-0.04 - 0.022 * i, 0.12)], 0.016, wing_colour, over, "feather%d %s" % [i, s])
+				_part(wing, [flat.call(0.03, 0.0), flat.call(0.075, 0.12), flat.call(-0.01, 0.23, 0.008), flat.call(-0.12, 0.12), flat.call(-0.05, 0.0)], 0.032, wing_colour, over, "arm %s" % s)
+			"gull":
+				_part(wing, [flat.call(0.06, 0.16), flat.call(-0.08, 0.48), flat.call(-0.075, 0.32), flat.call(-0.05, 0.15)], 0.018, tip, over, "point %s" % s)
+				_part(wing, [flat.call(0.035, 0.0), flat.call(0.075, 0.14), flat.call(0.0, 0.31, 0.008), flat.call(-0.075, 0.15), flat.call(-0.045, 0.0)], 0.03, wing_colour, over, "arm %s" % s)
 		_wings.append(wing)
 	_legs = Node3D.new()
 	_rig.add_child(_legs)
+	var legs: Color = l["legs"]
 	for s: float in [-1.0, 1.0]:
-		Look.bar(_legs, Vector3(0.0, 0.0, s * 0.03), Vector3(0.0, 0.07, s * 0.03), 0.014, l["legs"], {"flat": true, "line": 0.0})
-		Look.ball(_legs, Vector3(0.05, 0.016, 0.03), Vector3(0.012, 0.008, s * 0.03), l["legs"], {"flat": true, "line": 0.0})       # a foot: a small flat toe pad
+		var x := 0.012 * s
+		Look.bar(_legs, Vector3(x, 0.012, s * 0.034), Vector3(x - 0.012, 0.09, s * 0.034), 0.02, legs, under)
+		var foot := Node3D.new()
+		foot.position = Vector3(x, 0.0, s * 0.034)
+		_legs.add_child(foot)
+		if kind == "gull":                               # webbed
+			Look.ball(foot, Vector3(0.08, 0.026, 0.055), Vector3(0.018, 0.012, 0), legs, under)
+		else:                                            # toes
+			for t: Array in [[0.052, 0.0, 0.0], [0.042, 0.022, 0.0], [-0.03, 0.0, 0.0]]:
+				Look.bar(foot, Vector3(0, 0.012, 0), Vector3(t[0], 0.008, t[1]), 0.017, legs, under)
 	_no_cast(self)
 	_seed = float(get_instance_id() % 97)
 	_pose(0.0)
 
 
-# A wing: its root at the origin, its tip out to the side `s`, swept back, with a feathered back edge.
-static func _wing_mesh(s: float) -> ArrayMesh:
-	return Look.blob(func(d: Vector3) -> Vector3:
-		var t := (d.y + 1.0) * 0.5
-		var r := Vector2(d.x, d.z)
-		if r.length() < 0.0001:
-			return Vector3(-0.09 * t * t, 0, s * t * 0.26)
-		r = r.normalized()
-		var chord := 0.17 * pow(1.0 - t, 0.45) * smoothstep(-0.15, 0.12, t)
-		chord *= 1.0 + 0.16 * maxf(-r.y, 0.0) * absf(sin(t * 4.0 * PI))       # four feather ends along the back edge
-		return Vector3(r.y * chord * 0.5 - 0.09 * t * t, s * r.x * 0.012, s * t * 0.26), "wing %s" % s, 48, 40)
+# A flat rounded piece with the outline of `corners`: a feather, a beak, a tail.
+func _part(parent: Node3D, corners: Array, thick: float, colour: Color, o: Dictionary, key: String) -> void:
+	var m := MeshInstance3D.new()
+	m.mesh = Animal._flap_mesh(corners, thick, "bird %s %s" % [kind, key])
+	m.material_override = Look.flat(colour, o)
+	parent.add_child(m)
 
 
 func _no_cast(n: Node) -> void:                       # a flat bird casts no sun shadow; the game draws a ring under a circling crow
@@ -202,11 +252,12 @@ func _pose(delta: float) -> void:
 			wing = -0.12 + 0.1 * sin(c * 3.0)        # it glides, with a slow beat now and then
 			span = 1.0
 		"dive":
-			pitch = -0.95
-			wing = 0.5
-			span = 0.75
+			pitch = -0.75
+			wing = -0.95                             # wings raised and swept hard back: an arrow head coming down
+			span = 0.9
 	_rig.position = at
 	_rig.rotation = Vector3(bank, turn, 0)
+	var perched := state == "perch" or state == "peck"
 	_body.rotation.z = pitch
 	_body.scale = Vector3(1.0 / sqrt(squash), squash, 1.0 / sqrt(squash))
 	_head.position = head
@@ -216,4 +267,9 @@ func _pose(delta: float) -> void:
 		var s := -1.0 if i == 0 else 1.0
 		_wings[i].rotation.x = s * wing
 		_wings[i].scale = Vector3(1, 1, span)
-	_legs.visible = state == "perch" or state == "peck"
+		_wings[i].visible = not perched
+		_wings[i].rotation.y = -s * 0.6 if state == "dive" else 0.0
+		_folded[i].visible = perched
+	_legs.visible = perched or state == "dive"
+	_legs.position = Vector3(0.05, 0.035, 0) if state == "dive" else Vector3.ZERO      # a diving bird throws its feet forward
+	_legs.rotation.z = 0.7 if state == "dive" else 0.0

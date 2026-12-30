@@ -214,6 +214,9 @@ func check_ways_up() -> Dictionary:
 		if nav.n_class[a] == 0 and depth[a] < 0:
 			none += 1
 	var notes: Array = []
+	for a in nav.n:
+		if nav.n_class[a] == 0 and depth[a] < 0 and notes.size() < 8:
+			notes.append("cut off from every way up: %s" % where(a))
 	var far: Array = []                      # every stretch that is too long, worst first
 	for a in nav.n:
 		if nav.n_class[a] == 0 and depth[a] > M.WAY_UP_EVERY / 2 and town.cell[nav.n_cell[a]] == TownScript.LANE and not _open(nav.n_cell[a]):
@@ -233,6 +236,9 @@ func check_ways_up() -> Dictionary:
 		"text": "ground-tiles-with-a-way-up=%d longest-stretch-without-one=%d (rule %d) ground-cut-off=%d" % [ups, worst * 2, M.WAY_UP_EVERY, none]}
 
 
+const FREE_STANDING := ["crate", "barrel", "bollard", "post", "cart", "fishbox", "bin", "vending", "lamp"]   # a dog goes round these: the slot beside one is not a lane
+
+
 func _square_dp(skip_open: bool) -> PackedInt32Array:
 	var w := town.w
 	var sq := PackedInt32Array()
@@ -240,7 +246,7 @@ func _square_dp(skip_open: bool) -> PackedInt32Array:
 	for z in town.d:
 		for x in w:
 			var i := z * w + x
-			if not town.is_dog_ground(i) or (skip_open and _open(i)):
+			if not (town.is_dog_ground(i) or town.block_name(i) in FREE_STANDING) or (skip_open and _open(i)):
 				continue
 			var s := 1
 			if x > 0 and z > 0 and sq[i - 1] > 0 and sq[i - w] > 0 and sq[i - w - 1] > 0 and absi(town.ground[i] - town.ground[i - 1]) <= 1 and absi(town.ground[i] - town.ground[i - w]) <= 1:
@@ -443,8 +449,13 @@ func secs(ms: int) -> String:
 
 
 const SLEEPERS := ["tomcat", "grey", "kitten", "old"]
-const FLOOR_MS := 15000            # the quickest way home with the big fish takes at least this long
-const QUIET_MS := 25000            # and the quickest way that stays out of the pack's sight at least this long
+# Ruling 9 [ASSUMPTION] for the owner to approve or change. A way home with the fish passes at FLOOR_MS or with TROUBLES different troubles on it.
+# A post is legal when at most NEAR_CATS open sleeping places fail, and when a hidden way home exists that costs QUIET_MORE times the quick way.
+const FLOOR_MS := 12000            # was 15000, with no other way to pass
+const TROUBLES := 2                # of three: a dog's line of sight, a jump the fish makes harder, a gate that wears a number
+const NEAR_CATS := 1               # the day's near cat
+const QUIET_MORE := 4.0 / 3.0      # was QUIET_MS := 25000, a fixed time
+const QUAY_DOOR := 4               # rule 10 [ASSUMPTION]: the Laundry's quay door stands open on day 1, so that day is walked with this Push
 
 var _posts := {}
 
@@ -458,35 +469,93 @@ func sleep_node(who: String) -> int:
 	return nav.base[town.idx(s[0].x, s[0].z)] if s.size() == 1 else -1
 
 
-## 1 where a cat is out of the pack's sight: not on or near the ground within 6 tiles of where the pack walks.
-func quiet_mask() -> PackedByteArray:
+## 1 where a cat is out of these dogs' sight (ruling 9 [ASSUMPTION] for the owner to approve or change): outside the cone the game gives each
+## kind (DOG.see and DOG.fov in metrics.gd), or behind something solid. Until then this was a circle of 6 tiles round the whole
+## round, with no facing and no walls. Two parts are [ASSUMPTION] for the owner to approve or change: a dog that walks looks both ways
+## along its round, because it walks back too, and a dog that sits looks along the most open side of its post, as no note gives its facing.
+## A dog that sleeps sees nothing and blocks its tile.
+func quiet_mask(dogs: Array) -> PackedByteArray:
 	var ok := PackedByteArray()
 	ok.resize(nav.n)
 	ok.fill(1)
-	for th: Dictionary in tagged("pack"):
+	for th: Dictionary in dogs:
 		var pts: Array = th.round
-		for k in pts.size():
-			var a: Vector2i = pts[k]
-			var b: Vector2i = pts[mini(k + 1, pts.size() - 1)]
-			var steps := maxi(maxi(absi(b.x - a.x), absi(b.y - a.y)), 1)
-			for s in steps + 1:
-				var c := Vector2i(a.x + (b.x - a.x) * s / steps, a.y + (b.y - a.y) * s / steps)
-				var g: int = town.ground[town.idx(c.x, c.y)]
-				for dz in range(-6, 7):
-					for dx in range(-6, 7):
-						if dx * dx + dz * dz > 36 or not town.inside(c.x + dx, c.y + dz):
-							continue
-						for n: int in nav.nodes_at(town.idx(c.x + dx, c.y + dz)):
-							if nav.n_y[n] - g <= 1 and nav.n_y[n] - g >= -2:
-								ok[n] = 0
+		if th.how == "sleep":
+			_blind(ok, [town.idx(pts[0].x, pts[0].y)], town.ground[town.idx(pts[0].x, pts[0].y)])
+			continue
+		for kind: String in _kinds_of(th):
+			if pts.size() == 1 or th.how == "guard":
+				var c: Vector2i = pts[0]
+				var best: Array = []
+				var most := -1
+				for k in 8:
+					var v := _view(c, Vector2.from_angle(k * PI / 4.0), kind)
+					var open := v.filter(func(i: int) -> bool: return town.is_dog_ground(i)).size()
+					if open > most:
+						most = open
+						best = v
+				_blind(ok, best, town.ground[town.idx(c.x, c.y)])
+				continue
+			for k in pts.size() - 1:
+				var a: Vector2i = pts[k]
+				var b: Vector2i = pts[k + 1]
+				var steps := maxi(maxi(absi(b.x - a.x), absi(b.y - a.y)), 1)
+				for s in steps + 1:
+					var c := Vector2i(a.x + (b.x - a.x) * s / steps, a.y + (b.y - a.y) * s / steps)
+					for dir: Vector2 in [Vector2(b - a), Vector2(a - b)]:
+						_blind(ok, _view(c, dir, kind), town.ground[town.idx(c.x, c.y)])
 	return ok
+
+
+func _blind(ok: PackedByteArray, tiles: Array, g: int) -> void:      # a cat on these tiles, near this height, is seen
+	for i: int in tiles:
+		for n: int in nav.nodes_at(i):
+			if nav.n_y[n] - g <= M.SIGHT_UP and nav.n_y[n] - g >= -2:
+				ok[n] = 0
+
+
+func _kinds_of(th: Dictionary) -> Array:               # the kind that was dealt, or every kind a row may hold
+	if th.has("kind") and M.DOG.has(th.kind):
+		return [th.kind]
+	return ["terrier", "whippet", "hound", "bulldog"].filter(func(k: String) -> bool: return th.kinds == "any" or k[0] in String(th.kinds))
+
+
+var _views := {}
+
+
+func _view(c: Vector2i, dir: Vector2, kind: String) -> Array:         # the tiles a dog on c sees when it faces dir
+	var key := [c, dir.normalized().snapped(Vector2(0.01, 0.01)), kind]
+	if not _views.has(key):
+		var out: Array = [town.idx(c.x, c.y)]
+		var see: float = M.DOG[kind].see
+		var r := int(see)
+		for dz in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				var to := Vector2(dx, dz)
+				if to != Vector2.ZERO and to.length() <= see and absf(dir.angle_to(to)) <= M.DOG[kind].fov and town.inside(c.x + dx, c.y + dz) and _sees(c, c + Vector2i(dx, dz)):
+					out.append(town.idx(c.x + dx, c.y + dz))
+		_views[key] = out
+	return _views[key]
+
+
+func _sees(a: Vector2i, b: Vector2i) -> bool:          # nothing solid two tiles over the dog's ground stands between
+	var g: int = town.ground[town.idx(a.x, a.y)]
+	var steps := maxi(absi(b.x - a.x), absi(b.y - a.y)) * 2
+	for s in range(1, steps):
+		var u := float(s) / steps
+		var j := town.idx(int(round(a.x + (b.x - a.x) * u)), int(round(a.y + (b.y - a.y) * u)))
+		if j == town.idx(b.x, b.y) or town.block_name(j) in ["post", "railing"]:
+			continue
+		if town.cell[j] == TownScript.CLIFF or town.gate_weight(j) > 0 or town.top[j] - g >= 2:
+			return false
+	return true
 
 
 ## For every leader's post: what stands over it, and how long each way home with the big fish takes.
 func post_table() -> Dictionary:
 	if not _posts.is_empty():
 		return _posts
-	var quiet := quiet_mask()
+	var quiet := quiet_mask(tagged("pack"))
 	for th: Dictionary in tagged("leader"):
 		var p: int = nav.base[town.idx(th.x, th.z)]
 		var cover := tagged("cover", th.tag)
@@ -495,42 +564,85 @@ func post_table() -> Dictionary:
 		var q: Dictionary = nav.search([p], {"fish": true})
 		var g: Dictionary = ground_search(nav, [p], true, true)
 		var s: Dictionary = nav.search([p], {"fish": true, "ok": mask})
-		var row := {"th": th, "perch": perch(th.x, th.z), "quick": {}, "ground": {}, "quiet": {},
+		var row := {"th": th, "perch": perch(th.x, th.z), "quick": {}, "ground": {}, "quiet": {}, "troubles": {},
 			"roofed": cover.size() == 1 and town.thin.has(town.idx(cover[0].x, cover[0].z))}
 		for who: String in SLEEPERS:
 			var a := sleep_node(who)
 			row.quick[who] = q.dist[a] if a >= 0 else -1
 			row.ground[who] = g.dist[a] if a >= 0 else -1
-			row.quiet[who] = -1
-			if a >= 0:                                      # the last step into the place itself may be seen
-				var e: PackedInt32Array = nav.radj[a]
-				for k in range(0, e.size(), 3):
-					if s.dist[e[k]] >= 0 and (e[k + 2] & NavScript.NOFISH) == 0 and (row.quiet[who] < 0 or s.dist[e[k]] + e[k + 1] < row.quiet[who]):
-						row.quiet[who] = s.dist[e[k]] + e[k + 1]
+			row.troubles[who] = troubles_on(nav.path(q.prev, a), quiet) if a >= 0 and q.dist[a] >= 0 else []
+			row.quiet[who] = _last_step(s, a) if a >= 0 else -1
 		_posts[th.tag] = row
 	return _posts
 
 
-## Why the way home from this post breaks the floor on this day, or "" when it keeps it.
+## The different troubles on a way: a dog's sight, a jump the fish makes harder, a gate.
+func troubles_on(p: PackedInt32Array, quiet: PackedByteArray) -> Array:
+	var out: Array = []
+	for k in range(1, p.size()):
+		if quiet[p[k]] == 0 and not "dog" in out:
+			out.append("dog")
+		if nav.edge_flags(p[k - 1], p[k]) & (NavScript.NORMAL | NavScript.HARD) != 0 and not "jump" in out:
+			out.append("jump")
+		if town.cell[nav.n_cell[p[k]]] == TownScript.GATE and not "gate" in out:
+			out.append("gate")
+	return out
+
+
+## The open sleeping places whose way from this post is neither long nor troubled enough.
+func near_cats(day: int, tag: String) -> Array:
+	var row: Dictionary = post_table()[tag]
+	return open_places(day).filter(func(who: String) -> bool: return row.quick[who] >= 0 and row.quick[who] < FLOOR_MS and row.troubles[who].size() < TROUBLES)
+
+
+## Why the way home from this post breaks ruling 9 on this day, or "" when it keeps it.
 func floor_why(day: int, tag: String) -> String:
 	var row: Dictionary = post_table()[tag]
-	var best := -1
-	var kinds := 0
-	for who: String in open_places(day):
-		if row.quick[who] < 0:
-			continue
-		kinds += 1
-		if row.quick[who] < FLOOR_MS:
-			return "the sleeping place of %s is %s seconds away with the fish (rule %d)" % [who, secs(row.quick[who]), FLOOR_MS / 1000]
-		if row.quiet[who] >= 0 and (best < 0 or row.quiet[who] < best):
-			best = row.quiet[who]
-	if kinds < 2:
+	if open_places(day).filter(func(who: String) -> bool: return row.quick[who] >= 0).size() < 2:
 		return "fewer than two kinds of way home are open"
-	if best < 0:
-		return "no way home stays out of the pack's sight"
-	if best < QUIET_MS:
-		return "the quickest way out of the pack's sight takes %s seconds (rule %d)" % [secs(best), QUIET_MS / 1000]
+	var near := near_cats(day, tag)
+	if near.size() > NEAR_CATS:
+		return "%s are both a doorstep away with the fish (ruling 9)" % " and ".join(near)
 	return ""
+
+
+## The hidden way home (ruling 9), judged on the dogs and the pack that seeds really deal:
+## "post, day" -> [months dealt, months with a hidden way, months where it costs a third more than the quick way].
+func hidden_ways() -> Dictionary:
+	var out := {}
+	for k in seeds:
+		var month: Dictionary = Deal.month(k + 1, town)
+		for day in 3:
+			var s: Dictionary = month.stages[day + 1]
+			var p: int = nav.base[town.idx(s.leader.x, s.leader.z)]
+			var ok := quiet_mask(s.dogs + s.pack)
+			ok[p] = 1
+			var r: Dictionary = nav.search([p], {"fish": true, "ok": ok})
+			var quick := -1
+			var best := -1
+			for who: String in open_places(day):
+				var q: int = post_table()[s.leader.post].quick[who]
+				if q >= 0 and (quick < 0 or q < quick):
+					quick = q
+				var h := _last_step(r, sleep_node(who))
+				if h >= 0 and (best < 0 or h < best):
+					best = h
+			var key := "%s, day %d" % [s.leader.post, day + 1]
+			if not out.has(key):
+				out[key] = [0, 0, 0]
+			out[key][0] += 1
+			out[key][1] += int(best >= 0)
+			out[key][2] += int(best >= 0 and best >= quick * QUIET_MORE)
+	return out
+
+
+func _last_step(r: Dictionary, a: int) -> int:         # the time to a place whose last step may be seen, or -1
+	var best := -1
+	var e: PackedInt32Array = nav.radj[a]
+	for k in range(0, e.size(), 3):
+		if r.dist[e[k]] >= 0 and (e[k + 2] & NavScript.NOFISH) == 0 and (best < 0 or r.dist[e[k]] + e[k + 1] < best):
+			best = r.dist[e[k]] + e[k + 1]
+	return best
 
 
 ## The four sleeping places: each is reached by a different kind of way, and none is a doorstep from a leader's post.
@@ -543,6 +655,8 @@ func check_sleeps() -> Dictionary:
 	var by_fish: Dictionary = nav.search(posts, {"fish": true})
 	var by_ground: Dictionary = ground_search(nav, posts, false, true)
 	var by_ground_open: Dictionary = ground_search(nav, posts, true, true)
+	var day_1 := first_day_nav()
+	var by_ground_1: Dictionary = ground_search(day_1, tagged("leader").map(func(th: Dictionary) -> int: return day_1.base[town.idx(th.x, th.z)]), true, true)
 	var dogs: Dictionary = nav.search(posts, {"forbid": NavScript.JUMP, "ok": _dog_mask()})
 	for who: String in SLEEPERS:
 		var a := sleep_node(who)
@@ -561,7 +675,7 @@ func check_sleeps() -> Dictionary:
 			why = "the way there needs no jump over a gap"
 		elif who == "kitten" and (town.cell[nav.n_cell[a]] != TownScript.OPENING or by_ground_open.dist[a] < 0):
 			why = "it is not a hole a cat walks into"
-		elif who == "old" and by_ground_open.dist[a] < 0:
+		elif who == "old" and by_ground_1.dist[day_1.base[nav.n_cell[a]]] < 0:
 			why = "the old cat cannot walk there"
 		if who == "tomcat" and why == "":                 # nothing more than one tile higher leads down into his wall
 			var group := {a: true}
@@ -602,6 +716,7 @@ func check_sleeps() -> Dictionary:
 	for day in 3:
 		var keep := 0
 		for tag: String in table:
+			notes.append("day %d, from %s: near cat %s" % [day + 1, tag, ", ".join(near_cats(day, tag)) if not near_cats(day, tag).is_empty() else "none"])
 			var why := floor_why(day, tag)
 			if why == "":
 				keep += 1
@@ -610,6 +725,11 @@ func check_sleeps() -> Dictionary:
 		if keep < 2:
 			bad += 1
 			notes.append("day %d has %d posts from which the way home keeps the floor; it needs 2" % [day + 1, keep])
+	var hidden := hidden_ways()
+	for key: String in hidden:
+		if hidden[key][2] < hidden[key][0]:
+			bad += 1
+			notes.append("%s: of %d months dealt, %d have a way home out of every dog's sight, and in %d it costs a third more than the quick way (ruling 9)" % [key, hidden[key][0], hidden[key][1], hidden[key][2]])
 	return {"ok": bad == 0, "notes": notes,
 		"text": "places=4 wrong=%d | seconds with the fish to each place: the quickest way / along the ground / out of the pack's sight%s" % [bad, text]}
 
@@ -801,8 +921,16 @@ func _flight(ax: int, az: int, bx: int, bz: int, y: int) -> bool:   # nothing be
 	return true
 
 
-## The old cat's round: three stops on the ground, joined to home by a walk with no jump.
+## The town of the first day: the quay door stands open (rule 10).
+func first_day_nav() -> NavScript:
+	var out := NavScript.new()
+	out.build(town, {"push": QUAY_DOOR})
+	return out
+
+
+## The old cat's round on the first day: three stops on the ground, joined to home by a walk with no jump.
 func check_round() -> Dictionary:
+	var nav := first_day_nav()
 	var notes: Array = []
 	var bad := 0
 	var at: Array = nodes_of(nav, tagged("sleep", "old"))
@@ -895,24 +1023,32 @@ func _tom_walk(from: Vector2i, push: int, skip_gate := -1) -> PackedInt32Array: 
 func check_gates() -> Dictionary:
 	var notes: Array = []
 	var bad := 0
-	var groups := {}                                   # weight -> tiles
+	var groups: Array = []                             # one list of tiles for each gate: touching tiles of one weight
+	var seen := {}
 	for i in town.w * town.d:
-		var w := town.gate_weight(i)
-		if w > 0:
-			if not groups.has(w):
-				groups[w] = []
-			groups[w].append(i)
+		if town.gate_weight(i) == 0 or seen.has(i):
+			continue
+		var g: Array = [i]
+		seen[i] = true
+		var head := 0
+		while head < g.size():
+			for step: int in [1, -1, town.w, -town.w]:
+				var j: int = g[head] + step
+				if j >= 0 and j < town.w * town.d and town.gate_weight(j) == town.gate_weight(i) and not seen.has(j):
+					seen[j] = true
+					g.append(j)
+			head += 1
+		groups.append(g)
 	var text := ""
-	var weights: Array = groups.keys()
-	weights.sort()
+	var weights: Array = groups.map(func(g: Array) -> int: return town.gate_weight(g[0]))
 	var wall := tagged("sleep", "tomcat")
 	var tom := _tom_walk(Vector2i(wall[0].x, wall[0].z), 6)
-	for w: int in weights:
+	for tiles: Array in groups:
+		var w := town.gate_weight(tiles[0])
 		if w >= 7:
 			text += " shutter=%d" % w
 			continue
 		# the walk between the two sides of the gate when it is shut
-		var tiles: Array = groups[w]
 		var i0: int = tiles[0]
 		var sides: Array = []
 		for dv: Vector2i in [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0)]:
@@ -923,7 +1059,7 @@ func check_gates() -> Dictionary:
 		if sides.size() >= 2:
 			var shut := _tom_walk(Vector2i(sides[0] % town.w, sides[0] / town.w), w - 1)
 			round_about = shut[sides[1]]
-		text += " gate %d: the way round=%s" % [w, ("none" if round_about < 0 else "%d tiles" % round_about)]
+		text += " gate %d at %s: the way round=%s" % [w, "town %d,%d" % [i0 % town.w, i0 / town.w], ("none" if round_about < 0 else "%d tiles" % round_about)]
 		if round_about >= 0 and round_about < 20:
 			bad += 1
 			notes.append("the gate that wears a %d saves only %d tiles" % [w, round_about])
@@ -932,7 +1068,7 @@ func check_gates() -> Dictionary:
 			notes.append("the big tomcat cannot walk to the gate that wears a %d" % w)
 	var missing := 0
 	for want: int in [4, 5, 6]:
-		if not groups.has(want):
+		if not weights.has(want):
 			missing += 1
 	var lanes := 0
 	var tom_lanes := 0

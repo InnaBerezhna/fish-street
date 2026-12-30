@@ -100,7 +100,7 @@ static func _hit(f: Dictionary, d: Dictionary, move: String, base: int) -> int:
 	var R: Dictionary = f["R"]
 	f["known"][String(d["key"]) + "|" + move] = true
 	var n: int = base
-	var ambush: bool = f["ambush"]
+	var ambush: bool = f["ambush"] and (move == "pounce" or not R["ambush_pounce_only"])
 	var shrugged: bool = d["shrug"] == move and not ambush
 	var weak: bool = d["weak"] == move or d["eat"] or ambush
 	if d["trait"] == "collared" and d["first_hit"]:
@@ -124,7 +124,8 @@ static func _hit(f: Dictionary, d: Dictionary, move: String, base: int) -> int:
 	f["first"] = false
 	if d["n"] <= 0:
 		return 2
-	if not was_back and not shrugged and (weak or n * 2 >= before):
+	var low: bool = move == "pounce" and f.get("low", false) and not R["street_downs"]
+	if not was_back and not shrugged and not low and not d.get("stands", false) and (weak or (n * 2 >= before and (not d["leader"] or R["leader_half"]))):
 		d["back"] = 2 if d["trait"] == "old" else 1
 		d["cover"] = false
 	if d["back"] > 0 and d["n"] <= int(R["kitten_left"]) and f["kit2"]:
@@ -137,7 +138,7 @@ static func _hit(f: Dictionary, d: Dictionary, move: String, base: int) -> int:
 static func _expect(f: Dictionary, d: Dictionary, move: String, base: int) -> Array:
 	var n: int = base
 	var known: bool = f["known"].has(String(d["key"]) + "|" + move)
-	var ambush: bool = f["ambush"]
+	var ambush: bool = f["ambush"] and (move == "pounce" or not f["R"]["ambush_pounce_only"])
 	var shrugged: bool = known and d["shrug"] == move and not ambush
 	var weak: bool = (known and d["weak"] == move) or d["eat"] or ambush
 	if d["trait"] == "collared" and d["first_hit"]:
@@ -149,7 +150,8 @@ static func _expect(f: Dictionary, d: Dictionary, move: String, base: int) -> Ar
 		n *= 2
 	if n >= int(d["n"]):
 		return [2, n]
-	if not was_back and not shrugged and (weak or n * 2 >= int(d["n"])):
+	var low: bool = move == "pounce" and f.get("low", false) and not f["R"]["street_downs"]
+	if not was_back and not shrugged and not low and not d.get("stands", false) and (weak or (n * 2 >= int(d["n"]) and (not d["leader"] or f["R"]["leader_half"]))):
 		return [1, n]
 	return [0, n]
 
@@ -259,7 +261,7 @@ static func _climb(f: Dictionary) -> int:
 
 static func _pounce_number(f: Dictionary, timed_cloth: bool) -> int:
 	var R: Dictionary = f["R"]
-	var n: int = int(f["th"]) + int(R["jump"])
+	var n: int = int(f["th"]) + int(R["jump"]) if int(f["th"]) > 0 else int(R["street_jump"])
 	var cloth: int = f["arena"]["cloth"]
 	if cloth >= 0 and int(f["th"]) <= cloth:
 		var c: int = cloth + int(R["jump"])
@@ -281,11 +283,15 @@ static func _pick_tux(f: Dictionary, jump: bool, paw: bool, bonus: int) -> Array
 		if d["n"] <= 0:
 			continue
 		if jump and not d["cover"]:
+			f["low"] = int(f["th"]) == 0 and not (int(f["arena"]["cloth"]) >= 0)
 			var e: Array = _expect(f, d, "pounce", _pounce_number(f, cloth_ok) + bonus)
+			f["low"] = false
 			var v: float = _value(f, d, e, "pounce")
 			if e[0] == 0:
 				v -= danger           # a Pounce that is not enough leaves him in the street
-			if v > best[0]:
+			# the chip says it will not do it, so a new player too climbs instead
+			var weak_low: bool = e[0] == 0 and int(f["th"]) == 0 and not R["street_downs"] and int(f["arena"]["perch"]) > 0
+			if v > best[0] and not weak_low:
 				best = [v, "pounce", d]
 		if not paw:
 			continue
@@ -359,13 +365,16 @@ static func _tux_go(f: Dictionary, bonus: int) -> void:
 			jump = false
 			var land: float = Rules.p(R["land_street"] if f["first"] else R["land_fight"], skill)
 			var n: int = _pounce_number(f, rng.randf() < Rules.p(R["timed_p"], skill)) + bonus + t
+			f["low"] = int(f["th"]) == 0 and int(f["arena"]["cloth"]) < 0
 			f["th"] = 0
 			f["near"] = d
 			if rng.randf() < land:
 				res = _hit(f, d, "pounce", n)
+				f["low"] = false
 				if res > 0:
 					_bounce(f, d, res)
 			else:
+				f["low"] = false
 				f["out"]["misses"] += 1
 				f["ambush"] = false       # he lands beside it and it turns round
 				f["first"] = false
@@ -407,7 +416,7 @@ static func _tux_go(f: Dictionary, bonus: int) -> void:
 				reach = maxi(reach, int(R["hound_reach"]))
 			elif d["leader"]:
 				reach = maxi(reach, int(R["ram_reach"]))
-	if up > reach or (up > int(f["th"]) and _acting(f) >= 2):
+	if up > reach or (up > int(f["th"]) and _acting(f) >= 2) or (not R["street_downs"] and int(f["th"]) == 0 and up > 0):
 		f["th"] = up
 	else:
 		f["dodge"] = true                 # he keeps his jump and springs away from the first bite
@@ -423,6 +432,10 @@ static func _bounce(f: Dictionary, from: Dictionary, res: int) -> void:
 	var thrown: int = int(R["thrown"][from["kind"]])
 	if rng.randf() < Rules.p(R["timed_p"], skill):
 		thrown += int(R["thrown_timed"])
+	if not R["chain"]:
+		var top0: int = f["arena"]["perch"]
+		f["th"] = top0 if top0 <= thrown else 0
+		return
 	var best: Array = [0.0, null]
 	var n: int = thrown + int(f["hit"]) + (int(R["catnip"]) if f["catnip_turns"] > 0 else 0)
 	for d: Dictionary in f["dogs"]:
@@ -565,7 +578,7 @@ static func _tom_go(f: Dictionary, bonus: int) -> void:
 				if d["back"] <= 0 and int(d["n"]) <= int(R["growl_max"]):
 					d["skip"] = true
 					f["known"][String(d["key"]) + "|yowl"] = true
-					if d["weak"] == "yowl":                 # it deals nothing and still counts as a Yowl
+					if d["weak"] == "yowl" and R["growl_backs"] and not d.get("stands", false):  # it deals nothing and still counts as a Yowl
 						d["back"] = 1
 						res = 1
 		else:
@@ -580,7 +593,7 @@ static func _tom_go(f: Dictionary, bonus: int) -> void:
 				paw = false
 				d["cover"] = false
 				res = _hit(f, d, "claw", int(R["tom_claw"]) + bonus)
-				if res == 0 and d["back"] <= 0 and d["shrug"] != "claw" and rng.randf() < float(f["arena"]["wall"]):
+				if res == 0 and d["back"] <= 0 and d["shrug"] != "claw" and not d.get("stands", false) and rng.randf() < float(f["arena"]["wall"]):
 					d["back"] = 2 if d["trait"] == "old" else 1
 					res = 1
 					for o: Dictionary in f["dogs"]:
@@ -680,7 +693,7 @@ static func _grey_go(f: Dictionary, bonus: int) -> void:
 			d["cover"] = false
 			if d["shrug"] != "yowl":
 				d["bell"] = int(R["bell_moves"])
-				if d["weak"] == "yowl":
+				if d["weak"] == "yowl" and not d.get("stands", false):
 					d["back"] = 1
 					res = 1
 		bonus = 0
@@ -768,12 +781,12 @@ static func _dogs_side(f: Dictionary) -> bool:
 				continue
 			if not bite:
 				continue
-			if f["dodge"]:
+			if f["dodge"] and R["dodge"]:
 				f["dodge"] = false
 				if R["dodge_costs_jump"]:
 					f["no_jump"] = true
 				continue
-			if f["tom_hp"] > 0 and not tom_took and not bitten.has("tom"):
+			if R["tom_guard"] and f["tom_hp"] > 0 and not tom_took and not bitten.has("tom"):
 				tom_took = true                        # he takes the first bite aimed at a cat beside him
 				bitten["tom"] = true
 				_tom_bitten(f)

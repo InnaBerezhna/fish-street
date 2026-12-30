@@ -1,5 +1,5 @@
 extends MultiMeshInstance3D
-## One short effect: a handful of flat shapes that fly, grow, break into dots and are gone. The builders in
+## One short effect: a handful of flat shapes that fly, grow, wear away and are gone. The builders in
 ## fx.gd make it; nothing else needs to. Every shape follows a fixed path, so the effect looks the same at
 ## any frame rate, can be held at any age for a picture with seek(), and frees itself when its life is over.
 
@@ -14,7 +14,7 @@ class Bit:
 	var t0 := 0.0
 	var t1 := 0.3
 	var grow := 0.0                # seconds it takes to travel and grow; 0 means its whole life
-	var fade_from := 0.6           # the share of its life after which it breaks into dots
+	var fade_from := 0.7           # the share of its life after which it wears away
 	var roll := 0.0
 	var pop := false               # it starts with an overshoot
 	var seed := 0.0
@@ -23,7 +23,7 @@ const GONE := Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vecto
 
 var bits: Array[Bit] = []
 var age := 0.0
-var life := 0.4
+var life := 0.0                 # the last bit()'s end
 var _colours := PackedColorArray()
 
 

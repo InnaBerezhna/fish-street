@@ -10,13 +10,13 @@ extends Node
 
 ## Poses that last until another one: the script's word -> the look kit's state.
 ## "lie" is the kit's sleeping pose with the eyes open.
-const POSES := {"sit": "sit", "stand": "", "sleep": "asleep", "lie": "asleep", "eat": "eat", "crouch": "sneak", "alert": "alert", "give_up": "giveup"}
+const POSES := {"sit": "sit", "stand": "", "sleep": "asleep", "lie": "asleep", "eat": "eat", "crouch": "sneak", "alert": "alert", "give_up": "giveup", "still": "still"}
 ## One-shot acts the look kit plays itself: the script's word -> [the kit's action, seconds].
-const SHOTS := {"tap": ["bat", 0.3], "claw": ["claw", 0.32], "pounce": ["pounce", 0.45], "meow": ["yowl", 0.7], "flinch": ["hurt", 0.45], "shake": ["hurt", 0.3]}
+const SHOTS := {"tap": ["bat", 0.3], "claw": ["claw", 0.32], "pounce": ["pounce", 0.45], "meow": ["yowl", 0.7], "flinch": ["hurt", 0.45], "shake": ["hurt", 0.3], "groom": ["bat", 0.7]}
 ## Acts that move the animal, with the seconds each takes when the script gives none (0: to the end of the beat).
-const MOVES := {"walk": 0.0, "run": 0.0, "hop": 0.55, "step": 0.7, "circle": 0.0, "sniff": 1.1, "nose": 0.9, "wiggle": 0.9}
+const MOVES := {"walk": 0.0, "run": 0.0, "hop": 0.55, "step": 0.7, "circle": 0.0, "sniff": 1.1, "nose": 0.9, "wiggle": 0.9, "push": 0.0, "press_head": 0.0, "step_short": 1.2}
 ## Acts that change something at once.
-const SETS: Array[String] = ["turn", "face", "carry", "place", "hide", "show", "wake"]
+const SETS: Array[String] = ["turn", "face", "carry", "place", "hide", "show", "wake", "open_eyes"]
 const FACES: Array[String] = ["", "calm", "alert", "squint", "focus", "angry", "hurt", "fright", "sleep"]
 
 var who := ""
@@ -129,7 +129,11 @@ func resolve(base: Dictionary, acts: Array, t: float, from: float, back: bool, s
 			continue
 		var what: String = act["do"]
 		var target = spots.call(act["to"]) if act.has("to") else (spots.call(act["around"]) if act.has("around") else null)
-		if POSES.has(what):
+		if what == "still":                             # dead: eyes shut flat. The kit's own state when it has one
+			var kit := "still" in (animal.get_script().get_script_constant_map().get("STATES", []) as Array)
+			state = "still" if kit else "asleep"
+			face = "" if kit else "squint"                # "blink" and "sleep" draw smiling arcs
+		elif POSES.has(what):
 			state = POSES[what]
 			face = "calm" if what == "lie" else ("" if face == "calm" else face)
 		elif SHOTS.has(what):
@@ -138,6 +142,10 @@ func resolve(base: Dictionary, acts: Array, t: float, from: float, back: bool, s
 		elif what == "turn":
 			if target != null:
 				facing = _flat(target - at, facing)
+		elif what == "open_eyes":
+			if state == "still":
+				state = "asleep"                             # lying, and no longer dead
+			face = "calm"
 		elif what == "face":
 			face = act.get("as", "")
 		elif what == "carry":
@@ -228,6 +236,18 @@ func _move(act: Dictionary, what: String, target, u: float, long: float, back: b
 			var reach := 0.13 if what == "sniff" else 0.17
 			var beat := pow(sin(u * TAU), 2.0) if what == "sniff" else sin(u * PI)      # twice in and out, or once and held
 			_lean = facing * reach * beat
+		"press_head":                                 # leans its head against the other and stays
+			if target != null:
+				facing = _flat(target - at, facing)
+			_lean = facing * 0.14 * smoothstep(0.0, 0.4, u)
+			state = "sneak"
+		"push":                                       # held against a thing, then eased off
+			_lean = facing * 0.16 * sin(minf(u * 2.0, 1.0) * PI * 0.5) * (1.0 - smoothstep(0.8, 1.0, u))
+			if u < 1.0:
+				state = "sneak"
+		"step_short":                                 # two uneven steps: the lame leg takes the short one
+			var by_short: float = act.get("by", 0.45)
+			at += facing * by_short * (0.7 * _soft(clampf(u / 0.55, 0.0, 1.0), 0.35) + 0.3 * _soft(clampf((u - 0.7) / 0.3, 0.0, 1.0), 0.35))
 		"wiggle":
 			_lean = side * 0.035 * sin(u * long * TAU * 5.0) * sin(u * PI)
 			if u < 1.0:

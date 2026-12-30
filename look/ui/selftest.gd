@@ -55,6 +55,11 @@ func _initialize() -> void:
 	await _marks()
 	await _screens()
 	await _holds()
+	await _promises()
+	await _budget()
+	await _cluster()
+	await _gaps()
+	await _devices()
 	await _names()
 	await _layout()
 	_rules()
@@ -124,9 +129,9 @@ func _widgets() -> void:
 	var fish := Hud.FishCount.new()
 	fish.set_fish(3, true)
 	made.append(fish)
-	var finds := Hud.Finds.new()
-	finds.set_finds(["hit", "leap?", ""], "push")
-	made.append(finds)
+	var build := Hud.Build.new()
+	build.set_build(4, 0, 2, ["hit", "hit", "leap?"], "push", "leap")
+	made.append(build)
 	for days in [30, 0]:
 		var left := Hud.DaysLeft.new()
 		left.set_days(days)
@@ -138,7 +143,7 @@ func _widgets() -> void:
 	made.append(Fight.Hud.new())
 	var film := Cutscene.Layer.new()
 	film.bars.set_bars(true, 0.0)
-	film.line.set_line("the kitten", "He always came back before the lamps.")
+	film.line.set_line("the kitten", "Which way?")
 	film.days.set_days(20)
 	film.ring.set_held(true)
 	made.append(film)
@@ -296,6 +301,223 @@ func _holds() -> void:
 	ring.free()
 
 
+# The promises added for play: labels step apart, one banner at a time, the end card waits for the last frame,
+# the street's receipts stay small, and the eyes and hit numbers build.
+func _promises() -> void:
+	var cam := Camera3D.new()
+	root.add_child(cam)
+	var body := Node3D.new()
+	body.position = Vector3(0, 0, -10)
+	root.add_child(body)
+	var holder := Control.new()
+	root.add_child(holder)
+	var labels: Array[Control] = []
+	for i in 3:
+		var tag := Fight.DogTag.new()
+		tag.set_dog(4 + i, "bite", "weak to ?")
+		holder.add_child(tag)
+		tag.pin(cam, body)
+		labels.append(tag)
+	var hit := Fight.HitNumber.new()
+	hit.set_hit(5, 60.0)
+	holder.add_child(hit)
+	hit.pin(cam, body)
+	labels.append(hit)
+	await frames(3)
+	var apart := true
+	for i in labels.size():
+		for j in range(i + 1, labels.size()):
+			apart = apart and not labels[i].get_global_rect().intersects(labels[j].get_global_rect())
+	check(apart, "three tags and a hit number on one spot do not overlap")
+	var banner := Fight.Banner.new()
+	holder.add_child(banner)
+	banner.set_banner("again", "", "", 0.3)
+	banner.set_banner("weak point", "", "", 0.3)
+	check(banner.word == "AGAIN", "a second banner waits for the first")
+	await create_timer(0.6).timeout
+	check(banner.word == "WEAK POINT" and banner.visible, "the waiting banner then shows")
+	banner.clear()
+	var hud := Fight.Hud.new()
+	holder.add_child(hud)
+	hud.cut_in("grey", 0.1)
+	await frames(2)
+	check(hud.eyes.visible and hud.eyes.get_global_rect().end.y <= Fight.Pinned.SAFE.y, "the eyes slide in above the line the labels never cross")
+	await create_timer(0.6).timeout
+	check(not hud.eyes.visible, "the eyes leave by themselves")
+	var film := Cutscene.Layer.new()
+	holder.add_child(film)
+	var stack := Cards.Stack.new()
+	root.add_child(stack)
+	var end := Cards.EndCard.new()
+	end.set_month("Tux walked out", ["a"], 4, 1, [], "7QF2-MARL", false, ["The grey cat stayed."])
+	film.hold_last_frame(0.3)
+	stack.push(end)
+	await frames()
+	check(stack.top() == null and not end.is_inside_tree(), "the end card is not drawn over the last frame")
+	await create_timer(0.5).timeout
+	check(stack.top() == end and _inside(end), "after the last frame the end card opens with one control focused")
+	stack.pop()
+	await frames()
+	stack.free()
+	holder.free()
+	cam.free()
+	body.free()
+
+
+# What the player can see, counted by kind.
+func _on_screen(node: Node, seen := {}) -> Dictionary:
+	var kinds: Array[String] = []
+	if node is Control and (node as Control).is_visible_in_tree():
+		if node is Fight.DogTag:
+			kinds.append("number")
+			if node.next_move != "":
+				kinds.append("next")
+			if node.shows_marks():
+				kinds.append("marks")
+		elif node is Fight.MoveChip:
+			kinds.append("move")
+			if node.says():
+				kinds.append("outcome")
+		else:
+			var named := {"hearts": Hud.Hearts, "light": Hud.Light, "days": Hud.DaysLeft, "fish": Hud.FishCount, "build": Hud.Build,
+				"receipts": Hud.Receipts, "prompt": Fight.Prompt, "turn": Fight.TurnPlate, "banner": Fight.Banner, "card": Fight.FightCard,
+				"eyes": Fight.EyesCut, "pounce": Fight.PounceChip}
+			for kind: String in named:
+				if is_instance_of(node, named[kind]):
+					kinds.append(kind)
+	for kind in kinds:
+		seen[kind] = int(seen.get(kind, 0)) + 1
+	for c in node.get_children():
+		_on_screen(c, seen)
+	return seen
+
+
+func _within(seen: Dictionary, budget: Dictionary) -> bool:
+	for kind: String in seen:
+		if seen[kind] > budget.get(kind, 0):
+			return false
+	return true
+
+
+func _tag(on: Node, number: int, next := "", marks := "") -> Fight.DogTag:
+	var tag := Fight.DogTag.new()
+	on.add_child(tag)
+	tag.set_dog(number, next, marks)
+	return tag
+
+
+# The screen at rest holds only what the player uses at that moment, and more than the budget fails.
+func _budget() -> void:
+	var holder := Control.new()
+	root.add_child(holder)
+	var town := Hud.Town.new()
+	town.seconds = 0.2
+	holder.add_child(town)
+	town.light.set_light(2)
+	town.days.set_days(20)
+	town.fish.set_fish(3)
+	town.build.set_build(1, 0, 2, ["hit"])
+	town.receipts.set_receipts(["a"])
+	for n in [3, 4]:
+		_tag(holder, n)
+	await frames()
+	check(town.days.visible and town.fish.visible and town.build.visible and town.receipts.visible, "a change shows the days, the fish, the build and the receipt")
+	await create_timer(0.4).timeout
+	var seen := _on_screen(holder)
+	check(_within(seen, {"hearts": 1, "light": 1, "number": 2}), "the street at rest holds the hearts, the light and the numbers: %s" % seen)
+	town.fish.set_fish(3)
+	town.build.set_build(1, 0, 2, ["hit"])
+	town.receipts.set_receipts(["a"])
+	await frames()
+	check(not (town.fish.visible or town.build.visible or town.receipts.visible), "the same numbers again show nothing")
+	town.set_look(true)
+	seen = _on_screen(holder)
+	check(seen.has("days") and seen.has("fish") and seen.has("build") and seen.has("receipts"), "while look is held the player sees the lot")
+	town.set_look(false)
+	check(not town.days.visible, "letting look go clears it")
+	for e: Array in [[true, 1.0], [false, 0.0]]:
+		var pull := InputEventJoypadMotion.new()
+		pull.axis = JOY_AXIS_TRIGGER_LEFT
+		pull.axis_value = e[1]
+		Input.parse_input_event(pull)
+		await frames()
+		check(town.days.visible == e[0], "the left trigger %s the look" % ("holds" if e[0] else "ends"))
+	town.set_hint("pounce", "land on a dog")
+	check(town.hint.visible, "a hint shows the first time")
+	await create_timer(0.4).timeout
+	town.set_hint("pounce", "land on a dog")
+	check(not town.hint.visible, "and never again")
+
+	town.set_fight(true)
+	var hud := Fight.Hud.new()
+	holder.add_child(hud)
+	hud.chips.set_chip("pounce", "5 on 4: flat", true, true)
+	hud.chips.set_chip("claw", "2 on 4: stands")
+	hud.chips.set_chip("bat", "nothing loose", false)
+	hud.chips.set_chip("yowl", "1 each, 2 hear")
+	var tags := holder.get_children().filter(func(c: Node) -> bool: return c is Fight.DogTag)
+	tags[0].set_dog(3, "charge", "weak to YOWL")
+	tags[1].set_dog(4, "bite", "weak to ?")
+	tags[1].set_aimed(true)
+	await frames(3)
+	seen = _on_screen(holder)
+	check(_within(seen, {"hearts": 1, "turn": 1, "prompt": 1, "move": 3, "outcome": 1, "number": 2, "next": 2, "marks": 1}),
+		"a fight at rest is within its budget: %s" % seen)
+	hud.chips.refuse("bat")
+	var bat: Fight.MoveChip = hud.chips.chips["bat"]
+	check(bat.visible and bat.says(), "a refused press shows the move and says why")
+	await create_timer(1.8).timeout
+	check(not bat.visible, "and then it goes")
+	tags[1].set_aimed(false)
+	tags[0].set_dog(3, "charge", "weak to BAT")
+	check(tags[0].shows_marks(), "a weak point just learned shows on its dog")
+	tags[0]._process(Fight.DogTag.LEARNED + 0.1)
+	check(not tags[0].shows_marks(), "for two seconds only")
+	holder.free()
+
+
+# Every prompt wears the device used last, and no screen wears both.
+func _devices() -> void:
+	var holder := Control.new()
+	root.add_child(holder)
+	var device := Device.new()
+	holder.add_child(device)
+	var hud := Fight.Hud.new()
+	holder.add_child(hud)
+	hud.set_tag("Grey")
+	hud.banner.set_banner("pile-on", "every dog is on its back", "pile")
+	var hint := Fight.Prompt.new()
+	holder.add_child(hint)
+	hint.set_prompt("pounce", "land on a dog")
+	var ring := Cutscene.SkipRing.new()
+	holder.add_child(ring)
+	ring.set_process(false)
+	ring.set_held(true)
+	var pause := Cards.Pause.new()
+	holder.add_child(pause)
+	var button := InputEventJoypadButton.new()
+	button.button_index = JOY_BUTTON_X
+	button.pressed = true
+	var stick := InputEventJoypadMotion.new()
+	stick.axis = JOY_AXIS_LEFT_X
+	stick.axis_value = 0.9
+	var key := InputEventKey.new()
+	key.keycode = KEY_D
+	key.pressed = true
+	for step: Array in [["a pad button", button, false], ["a key", key, true], ["a stick move", stick, false], ["a key", key, true]]:
+		Input.parse_input_event(step[1])
+		await frames()
+		Style.drawn = []
+		holder.propagate_call("queue_redraw")
+		await frames(3)
+		var drawn: Array = Style.drawn
+		var caps: int = drawn.count("cap")
+		check(drawn.size() > 15 and (caps == drawn.size() if step[2] else caps == 0),
+			"after %s every one of the %d prompts is a %s" % [step[0], drawn.size(), "keycap" if step[2] else "pad shape"])
+	Style.drawn = null
+	holder.free()
+
+
 # The names of the buttons follow the device that was used last.
 func _names() -> void:
 	var device := Device.new()
@@ -333,6 +555,118 @@ func _names() -> void:
 
 
 # Nothing leaves the screen and nothing overlaps: at 16 by 9, at 21 by 9 and on a tall screen.
+# The fight's buttons: one corner and one place for each, and nothing on anything, in every state.
+func _cluster() -> void:
+	var stage := SubViewport.new()
+	stage.size = Vector2i(1920, 1080)
+	root.add_child(stage)
+	var cam := Camera3D.new()
+	stage.add_child(cam)
+	cam.position = Vector3(0, 0, 10)
+	cam.current = true
+	var body := Node3D.new()
+	stage.add_child(body)
+	body.position = Vector3(5.5, -4.0, 0)                  # an animal under the cluster
+	var hud := Fight.Hud.new()
+	stage.add_child(hud)
+	var tagged := _tag(stage, 8, "bite")
+	var pounce := Fight.PounceChip.new()
+	stage.add_child(pounce)
+	pounce.set_pounce(6, 8, "not enough")
+	var long := "8 on 12: it shrugs off the claw and gets up again"
+	var states := {"all": [true, true, true, true, 3, "Grey", "pounce"], "one": [false, false, false, true, 0, "", ""],
+		"long": [true, true, false, true, 1, "the big tomcat", "claw"], "refused": [true, false, false, false, 0, "Grey", "bat"]}
+	var places := {}
+	var bad := ""
+	for state: String in states:
+		var st: Array = states[state]
+		for i in 4:
+			var m: String = Fight.MOVES[i]
+			hud.chips.set_chip(m, long, st[i], st[6] == m)
+		hud.set_bait(st[4])
+		hud.set_tag(st[5])
+		if state == "refused":
+			hud.chips.refuse("bat")
+		pounce.pin(cam, body, Vector3.ZERO)
+		tagged.pin(cam, body, Vector3.ZERO)
+		await frames(4)
+		var shown: Array[Rect2] = []
+		for c: Control in [hud.bait, hud.tag, hud.end] + hud.chips.chips.values():
+			if not c.is_visible_in_tree():
+				continue
+			var r := c.get_global_rect()
+			if c is Fight.MoveChip:                          # the drawn plate, not the whole slot
+				r = Rect2(r.position + Vector2(16, 2 if c.says() else 17), Vector2(c.size.x - 40.0, c.size.y - 12.0 if c.says() else 54.0))
+				if places.get(c.move, r.position.x) != r.position.x:
+					bad += " %s moved in '%s'" % [c.move, state]
+				places[c.move] = r.position.x
+			for other in shown:
+				if r.intersects(other):
+					bad += " overlap in '%s' at %s" % [state, r]
+			shown.append(r)
+		for label: Control in [pounce, tagged]:
+			for other in shown:
+				if label.get_global_rect().intersects(other):
+					bad += " %s label under the buttons in '%s'" % [label.get_class(), state]
+		var corner := hud.chips.get_global_rect().end
+		if places.get("corner", corner) != corner:
+			bad += " corner moved in '%s'" % state
+		places["corner"] = corner
+		check(not hud.chips.chips["pounce"].says() or state == "refused", "the pounce's outcome is written once, on the dog ('%s')" % state)
+	check(bad == "", "fight buttons: one corner, one place each, nothing overlaps%s" % bad)
+	pounce.set_shown(false)
+	hud.chips.set_chip("pounce", "6 on 8", true, true)
+	check(hud.chips.chips["pounce"].says(), "with no chip on the dog the button says the pounce's outcome")
+	stage.free()
+
+
+# What the lab found missing: tie lines, no LOUD rule, a risky end of turn, a named row of hearts.
+func _gaps() -> void:
+	var stage := SubViewport.new()
+	stage.size = Vector2i(1920, 1080)
+	root.add_child(stage)
+	var cam := Camera3D.new()
+	stage.add_child(cam)
+	cam.position = Vector3(0, 0, 14)
+	cam.current = true
+	var tags: Array = []
+	for i in 3:
+		var body := Node3D.new()
+		stage.add_child(body)
+		body.position = Vector3(i * 0.3, 0, 0)
+		var t := _tag(stage, 4 + i, "bite")
+		t.pin(cam, body)
+		tags.append([t, body])
+	await frames(4)
+	var tied := 0
+	var right := true
+	for pair: Array in tags:
+		var t: Fight.DogTag = pair[0]
+		if t.tied:
+			tied += 1
+			var dog := cam.unproject_position((pair[1] as Node3D).position + Vector3(0, 1.5, 0))
+			right = right and (t.position + t.tie_to).distance_to(dog) < 2.0
+	check(tied >= 2 and right and not tags[0][0].tied, "of three dogs shoulder to shoulder, each pushed tag is tied to its own dog (%d tied)" % tied)
+	var hud := Fight.Hud.new()
+	stage.add_child(hud)
+	hud.turn.set_turn("Tux", true, 2)
+	var with_steps: float = hud.turn.size.x
+	hud.turn.loud_steps = false
+	Style.drawn = null
+	check(hud.turn.size.x < with_steps - 100.0, "with no LOUD rule the turn plate drops the steps and the words")
+	hud.set_end_turn("on the hound's line")
+	check(hud.end.danger and hud.end.words == "end: on the hound's line", "an end of turn that would hurt is coral and says why")
+	hud.set_end_turn()
+	check(not hud.end.danger and hud.end.words == "end the turn", "a safe end of turn is not coral")
+	var hearts := Hud.Hearts.new()
+	stage.add_child(hearts)
+	hearts.set_hearts(2, 2)
+	var bare: float = hearts.size.x
+	hearts.set_caption("Grey")
+	check(hearts.size.x > bare + 50.0, "a second row of hearts carries a name")
+	stage.free()
+
+
 func _layout() -> void:
 	for canvas: Vector2i in [Vector2i(1920, 1080), Vector2i(2560, 1080), Vector2i(1920, 1440)]:
 		var stage := SubViewport.new()
@@ -344,9 +678,10 @@ func _layout() -> void:
 		town.light.set_light(2)
 		town.days.set_days(20)
 		town.fish.set_fish(12, true)
-		town.finds.set_finds(["hit", "leap", "push"], "leap")
+		town.build.set_build(1, 2, 3, ["hit", "leap", "push"], "leap", "leap")
 		town.receipts.set_receipts(["the terrier by the steps hates a yowl", "", "the hound at the well turns left", "the crow dives after its caw", "the pack comes down the stair lane"])
 		town.set_hint("pounce", "jump, and land on a dog to hit it")
+		town.set_look(true)
 		var fight := Fight.Hud.new()
 		stage.add_child(fight)
 		fight.chips.set_chip("pounce", "5 on 8: on its back", true, true)
@@ -356,7 +691,7 @@ func _layout() -> void:
 		fight.banner.set_banner("weak point")
 		await frames(3)
 		var screen := Rect2(Vector2.ZERO, Vector2(canvas))
-		var day: Array[Control] = [town.hearts, town.light, town.days, town.fish, town.finds, town.receipts, town.hint]
+		var day: Array[Control] = [town.hearts, town.light, town.days, town.fish, town.build, town.receipts, town.hint]
 		var battle: Array[Control] = [fight.chips, fight.tag, fight.end, fight.banner, fight.turn, town.hearts, town.fish]
 		var ok := true
 		var why := ""
@@ -390,9 +725,9 @@ static func contrast(a: Color, b: Color) -> float:
 	return (maxf(la, lb) + 0.05) / (minf(la, lb) + 0.05)
 
 
-# The interface note's numbers: text of 26 pixels or more, contrast of 4.5 to 1 or more.
+# The interface note's numbers: text of 27 pixels or more (18 at 720p), contrast of 4.5 to 1 or more.
 func _rules() -> void:
-	check(Style.SMALL >= 26, "the smallest play text is %d pixels at 1080p" % Style.SMALL)
+	check(Style.SMALL >= 27, "the smallest play text is %d pixels at 1080p" % Style.SMALL)
 	var pairs := {"cream on ink": [Look.PAPER, Look.INK], "marigold on ink": [Look.MARIGOLD, Look.INK], "ink on marigold": [Look.INK, Look.MARIGOLD],
 		"ink on coral": [Look.INK, Look.CORAL], "ink on cream": [Look.INK, Look.PAPER], "cream on the dim plate": [Look.PAPER, Style.DIM],
 		"grey on the dim plate": [Style.GREY, Style.DIM], "grey on ink": [Style.GREY, Look.INK], "teal on ink": [Look.TEAL, Look.INK], "coral on ink": [Look.CORAL, Look.INK]}

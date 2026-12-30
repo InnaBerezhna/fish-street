@@ -9,7 +9,7 @@ extends SceneTree
 ##   3. in each dressed place, every top the level data says can be stood on has a drawn, level, upward
 ##      surface within 0.01 of that height at the middle of every tile of it, for three seeds;
 ##   4. the same check does fail when an awning is moved, so a pass means something.
-## Script errors do not change Godot's exit code, so also read the log: overnight/run-godot.sh prints "error lines: N".
+## Script errors do not change Godot's exit code, so scan the log for `SCRIPT ERROR` and `ERROR:`.
 
 const Look := preload("res://look/look.gd")
 const Kit := preload("res://look/town/kit.gd")
@@ -129,6 +129,21 @@ func _drawn_tops(root: Node, into: Dictionary, above := Transform3D.IDENTITY) ->
 		if not (root as Node3D).visible:
 			return
 		xf = above * (root as Node3D).transform
+	if root.get_script() == Kit.Stack:                  # a sprite stack's mesh is only its box: its top is the thing's
+		var made: AABB = Kit.Stack.bake(root.kind)["body"]
+		var q: Array = [Vector3(made.position.x, made.end.y, made.position.z), Vector3(made.end.x, made.end.y, made.position.z),
+			Vector3(made.end.x, made.end.y, made.end.z), Vector3(made.position.x, made.end.y, made.end.z)]
+		for tri: Array in [[0, 1, 2], [0, 2, 3]]:
+			var a: Vector3 = xf * (q[tri[0]] as Vector3)
+			var b: Vector3 = xf * (q[tri[1]] as Vector3)
+			var c: Vector3 = xf * (q[tri[2]] as Vector3)
+			for z in range(int(floor(minf(a.z, minf(b.z, c.z)))), int(ceil(maxf(a.z, maxf(b.z, c.z))))):
+				for x in range(int(floor(minf(a.x, minf(b.x, c.x)))), int(ceil(maxf(a.x, maxf(b.x, c.x))))):
+					var key := Vector2i(x, z)
+					if not into.has(key):
+						into[key] = []
+					(into[key] as Array).append([a, b, c])
+		return
 	if root is MeshInstance3D:
 		var mi := root as MeshInstance3D
 		var mesh := mi.mesh
@@ -192,7 +207,7 @@ func _missing_tops(town: TownScript, root: Node) -> Dictionary:
 	var missing: Array = []
 	var points := 0
 	var boxes := 0
-	for b: Dictionary in Loader.boxes(town):
+	for b: Dictionary in Dress._boxes(town):
 		if b["what"] in NOT_STOOD_ON:
 			continue
 		boxes += 1
