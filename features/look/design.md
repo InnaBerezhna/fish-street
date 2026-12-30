@@ -2,23 +2,36 @@
 
 **Status:** designed · **Updated:** 2026-12-30 · [GDD](../../design.md)
 
-The game looks like a bold comic: flat colour in two tones, halftone dots in the shade, a dark ink outline, marigold and teal, and coral red for danger and nothing else. Animals are chunky and readable at the size of a thumbnail. Everything is drawn by code, so a new prop or a new pose is a few lines and never waits for a picture. This serves the pillar "Gameplay goes first": the look exists to make what can be stood on, what is dangerous and what can be used readable at a glance.
+The game looks like a bold comic. The town is flat colour in two tones with halftone dots in the shade. The animals are flat sticker art on top of it: three or four flat colours each, one thick ink line, big heads and huge eyes. Marigold and teal lead, and coral red is for danger and nothing else. Everything is drawn by code, so a new prop or a new pose is a few lines and never waits for a picture. This serves the pillar "Gameplay goes first": the look exists to make what can be stood on, what is dangerous and what can be used readable at a glance.
 
 The owner chose this look ("look two, ink and marigold") on 30 December 2026 over a painted look, because it does not look like AI pictures and is quicker to build. **What exists today is a prototype of the look.** The pictures in [docs/look-two](../../docs/look-two/README.md) are targets drawn by an image tool, and the code in `res://look` is a first working version. The job is to turn it into a real, polished game that stands beside the four reference games, and the look may be improved wherever play or beauty asks for it.
+
+## The bar, set by the owner
+
+On 30 December 2026 the owner looked at the first animals the look code drew and turned them down: "the images look low fidelity and people need polished good luxury look even in this style to enjoy the visuals and the game", and "they lack taste and style". Two things follow, and both are part of done:
+
+- **Finish.** Every edge is clean at 1080p under a three-times zoom. Nothing is noisy, ragged, broken or overlapping by accident. An animal should look like a designer toy that a player wants to own.
+- **Style.** The animals match the cat and dog sheets in [docs/look-two](../../docs/look-two/README.md) in proportion, line and restraint. A render that is clean and does not look like those sheets has failed.
+
+Check every animal by putting its render beside the sheet, at the same size, on plain cream.
 
 ## Rules
 
 1. Code only. No picture files, no fonts from files. Shapes, shaders, panels and polygons.
-2. Two tones for everything lit: a sun tone and a shade tone, with halftone dots in the shade. No smooth gradients on objects.
-3. A dark ink outline on every animal and on every thing the player uses. Animals keep a line of constant width on screen.
-4. A thin light rim only on edges that face up and away from the camera.
-5. Coral red means danger and is used for nothing else: what a dog is about to do, an unsafe spot, a live wire, a low heart.
-6. Yellow on the ground is what a dog sees. White dots are what the cat has learned. Teal is the cat's own side: its range, its marks, its interface.
-7. Anything a cat can stand on has a cream top edge. Steps never look like lanes.
-8. A cat and a dog can never be mistaken for each other, at any size: cats are small, round and dark or bright; dogs are big, long and brown, with their number over their heads.
-9. The game's own motifs are claw scratches, paw prints and fish bones. No shape, colour scheme or layout is taken from another game's interface.
-10. The picture is sunny. The dusk is orange and long-shadowed. The unease is in the sound and in what happens, never in dark colours.
-11. Animals move by procedural animation, and some props are sprite stacks. Both are part of the look and both are explained in the look code's README.
+2. The town has two tones: a sun tone and a shade tone, with halftone dots only in the band between them and along the edge of cast shadows. No smooth gradients on objects.
+3. Animals are never lit. Each is three or four flat palette colours. Where the sheets show a second colour on a form, it is a painted shape. No dots, no dither and no cast shade on a body. Under each animal lies one clean ellipse of shade colour. A flat animal on a toned town is also what makes the player's cat easy to find.
+4. One thick ink line round every animal, the same width all the way, about 2.4 percent of the animal's height on screen and never under 2 pixels. Inside the outline there are lines only where a limb crosses the body and round the eyes. Things the player uses have an ink line too.
+5. Animals are chibi. A cat's head is half its height and wider than its body, its legs are stubs, and its eyes are marigold discs about 40 percent of the head's height with a black pupil that fills more than half the disc. Lids and the mouth carry the expression.
+6. Every dog has a real breed's outline: a scruffy terrier, a hound with drop ears, a whippet with a deep chest and a tucked waist, a wide low bulldog, a mastiff-like leader.
+7. On the town, a thin light rim only on edges that face up and away from the camera. On Tux, the teal crescent along the back of his head and his back is a painted shape.
+8. Coral red means danger and is used for nothing else: what a dog is about to do, an unsafe spot, a live wire, a low heart.
+9. Yellow on the ground is what a dog sees. White dots are what the cat has learned. Teal is the cat's own side: its range, its marks, its interface.
+10. Anything a cat can stand on has a cream top edge. Steps never look like lanes.
+11. A cat and a dog can never be mistaken for each other, at any size: cats are small, round and dark or bright; dogs are big, long and brown, with their number over their heads.
+12. The game's own motifs are claw scratches, paw prints and fish bones. No shape, colour scheme or layout is taken from another game's interface.
+13. The picture is sunny. The dusk is orange and long-shadowed. The unease is in the sound and in what happens, never in dark colours.
+14. Animals move by procedural animation, and some props are sprite stacks. Both are part of the look and both are explained in the look code's README. A pose has to read as a clear outline first; the springs add life on top.
+15. The picture is drawn with anti-aliasing on, at every size.
 
 ### The palette
 
@@ -44,7 +57,10 @@ The owner chose this look ("look two, ink and marigold") on 30 December 2026 ove
 | Tux on screen | about 40 | pixels long at a width of 1280 | Can his face still be read? |
 | Terrier | twice Tux | length | |
 | Leader | three and a half times Tux | length | |
-| Outline on animals | 2.5 | pixels | |
+| Outline on animals | about 2.4 percent of the animal's height, 2 to 6 | pixels | Does the line hold at game size? |
+| A cat's head | half | of its height | |
+| A cat's eye | about 40 percent | of the head's height | |
+| Flat colours on one animal | 3 or 4 | | |
 | Frame time on a mid-range laptop | under 8 | milliseconds | |
 
 ## Open questions
@@ -55,4 +71,4 @@ The owner chose this look ("look two, ink and marigold") on 30 December 2026 ove
 
 ## History
 
-- 2026-12-30: designed. Look two chosen by the owner over the painted look.
+- 2026-12-30: designed. Look two chosen by the owner over the painted look. Later the same day the owner turned down the first animals as low fidelity and lacking taste and style, and the bar and rules 3 to 6 were written.
