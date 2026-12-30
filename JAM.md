@@ -52,16 +52,17 @@ Rules of the clock:
 
 Cut from the top. Each cut leaves the game whole.
 
-1. The chance reading on the return screen. Keep the receipts.
-2. Conditional finds. Every find always counts.
-3. The leader's traits, except "Under cover" and "Never alone".
-4. The live wire and the wet roof.
-5. The bulldog, then the whippet.
-6. The tap. The old cat's night then shows every dog's marks for the month.
-7. Music states other than morning and fight.
-8. The mark of the month. The ways out keep their numbers.
-9. The grey cat's turn in fights. She still walks with Tux, gives her gap, and leaves.
-10. The upper town. The month is played in the lower town.
+1. The longer ten days between played days, if the owner approved them. The five-second version stays.
+2. The chance reading on the return screen. Keep the receipts.
+3. Conditional finds. Every find always counts.
+4. The leader's traits, except "Under cover" and "Never alone".
+5. The live wire and the wet roof.
+6. The bulldog, then the whippet.
+7. The tap. The old cat's night then shows every dog's marks for the month.
+8. Music states other than morning and fight.
+9. The mark of the month. The ways out keep their numbers.
+10. The grey cat's turn in fights. She still walks with Tux, gives her gap, and leaves.
+11. The upper town. The month is played in the lower town.
 
 Never cut: landing on a dog as the hit; weak point, on its back and "again"; a death that returns to the morning and writes something; three dusks that each go to one cat; the three ways out; "stay".
 

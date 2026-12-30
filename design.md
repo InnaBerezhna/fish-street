@@ -152,6 +152,8 @@ How the original design was joined with the newer play is Claude's work and has 
 7. Whether the first music tracks are good enough to keep ([sound](features/sound/design.md)).
 8. Which milestone is the goal for the two jam days.
 9. Desktop only, or the web as well.
+10. Scenes between the played days: five seconds of days running past, as designed, or 15 to 25 seconds of beats that change with the player's choices ([dusk and bonds](features/dusk-and-bonds/design.md)). No narrator in either.
+11. Only the cat with two nights leaves town with Tux (decision D-018). Confirm it or change it.
 
 **Assumptions to confirm:** every line marked [ASSUMPTION] in the feature notes. The checker lists them.
 

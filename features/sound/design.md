@@ -104,6 +104,7 @@ The owner's ruling on 30 December 2026: the game needs music and sound effects, 
 - Does music made by a model sound good enough to ship, and does the owner want it in a released game? The first tracks decide.
 - Are code-made meows and barks good enough, or do those few sounds need recordings?
 - Should the fight's layers be made as separate stems of one track, or as separate tracks in the same tempo and key?
+- If the longer ten days are approved (see [dusk and bonds](../dusk-and-bonds/design.md)), they need their own state of the tune, or the Dusk light state played once through. No voice either way.
 
 ## History
 
