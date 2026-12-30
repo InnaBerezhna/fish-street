@@ -76,7 +76,7 @@ a month:   die on the last day -> wake a month back with a scar -> three days, t
 | The look | designed | MVP | Ink and marigold: two tones, halftone dots, ink line, coral for danger only, all in code | [design](features/look/design.md) |
 | Feel | designed | MVP | Three tiers of feedback from one place; shake, hit-stop and pops that never block input | [design](features/feel/design.md) |
 | The interface | designed | MVP | Everything on the town itself; four fight chips; the light of the day; the strip of receipts | [design](features/interface/design.md) |
-| Sound and music | idea | later | A sunny picture with an uneasy sound; a purr felt in the controller; music that follows a fight's chain | no note yet |
+| Sound and music | designed | MVP | A sunny picture with an uneasy sound; effects made in code; one tune in several states; no voices | [design](features/sound/design.md) |
 
 Beside the feature notes: [the story](story.md), [the maps and routes](docs/levels/README.md), [the balance](docs/balance.md), [the look's targets and code notes](docs/look-two/README.md), [the Godot technology list](docs/tech.md) and [the bar the game is held to](docs/quality-bar.md).
 
@@ -93,7 +93,7 @@ Build in this order. Each milestone is playable, and each later one makes the ea
 
 - **Story.** A story about care and what it costs, told with almost no words through what the cats do. It is sunny, and it is sad underneath. The town has no people and gives no reason. The telling is in [the story](story.md), and the rules for telling it are in [the cats](features/cats/design.md).
 - **Art.** Look two, ink and marigold, made in code. What exists is a prototype of the look, and it has to become a polished game ([the look](features/look/design.md)).
-- **Sound.** The picture is bright and the sound is uneasy. Not designed yet.
+- **Sound.** The picture is bright and the sound is uneasy. Effects are made in code, the music is one tune in several states, and the cats have no voices ([sound](features/sound/design.md)).
 - **Feel.** A hit, a reward and a failure each answer at once and in proportion ([feel](features/feel/design.md)).
 - **Size.** If a rule can be removed and the game is still itself, remove it. Judge every addition by whether a small card game would have room for it.
 - **The bar.** The platforming is held to Super Mario Bros. Wonder, the fight and the ambush to Persona 5 Royal, and the blend of the two to Mario + Rabbids and Super Mario RPG. What that means in practice is in [the bar](docs/quality-bar.md).
@@ -131,6 +131,8 @@ Build in this order. Each milestone is playable, and each later one makes the ea
 | D-013 | 2026-12-30 | The five foundations above. The original story and design (the month, the five cats, the scar, the finds, the three ways out, the kitten that learns, staying) are carried out in full. | The thinner three-day version made for a grey-box | The owner: "I lay my game on these." | everything |
 | D-014 | 2026-12-30 | The game is built from scratch in this repository. No prototype code is carried in. What earlier grey-boxes proved is carried as numbers in these notes. | Starting from prototype code | The owner asked that no prototype be put in this folder and left the rest to Claude. | everything |
 | D-015 | 2026-12-30 | Procedural character animation and sprite stacking are both part of the look's code. | | The owner's rule. | the look |
+| D-016 | 2026-12-30 | The game has music and sound effects and no voice acting. Music can be made with a local music tool on the owner's machine. | Voice acting | The owner's ruling. | sound |
+| D-017 | 2026-12-30 | The jam ends with a finished, playable game. | A demo of parts | The owner: "the game jam must result in a ready game". | everything |
 
 How the original design was joined with the newer play is Claude's work and has not been ruled on. The joins are marked [ASSUMPTION] where they are made: a cat's three numbers became bonuses on top of "height is the hit" ([the build](features/build/design.md)), the day gained the big fish and its way home ([the day](features/the-day/design.md)), and the one street became a town ([the town](features/town/design.md)).
 
@@ -144,7 +146,7 @@ How the original design was joined with the newer play is Claude's work and has 
 4. The town as terraces up a hill, with the sea always behind the camera ([the town](features/town/design.md), [the camera](features/camera/design.md)).
 5. Whether the player can run as another cat in the street.
 6. How many words the cats say. The first rule was about 150 words in a month and no line over ten.
-7. The sound, and who makes the music.
+7. Whether the first music tracks are good enough to keep ([sound](features/sound/design.md)).
 8. Which milestone is the goal for the two jam days.
 9. Desktop only, or the web as well.
 

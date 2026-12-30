@@ -10,13 +10,14 @@ You are a young cat. The dogs kill you on the last day, and you wake a month ear
 
 ## Read in this order
 
-1. [design.md](design.md): the game on one page, the pillars, the list of features, what is decided, and the blanks still to fill.
+1. [design.md](design.md): the game on one page, the foundations, the pillars, the list of features, what is decided, and the blanks still to fill.
 2. [story.md](story.md): one month told from start to finish, and a second month that goes differently.
 3. The feature notes in [features/](features/), one folder each. Start with [movement](features/movement/design.md), [the fight](features/fight/design.md), [the cats](features/cats/design.md) and [the dogs](features/dogs/design.md).
 4. [docs/levels/](docs/levels/README.md): every map, route and thing in the town, with the checks that prove them. [docs/balance.md](docs/balance.md): the numbers and how they were tested.
 5. [docs/look-two/](docs/look-two/README.md): the pictures the look aims at. `look/README.md`: the code that draws it and how to call it.
 6. [docs/tech.md](docs/tech.md): which parts of Godot and which addons to use.
 7. [docs/quality-bar.md](docs/quality-bar.md): the questions the game is judged by.
+8. [JAM.md](JAM.md): the plan for the jam itself: three versions of done, the clock, what to cut, who does what on two machines, and prompts to copy.
 
 ## Four things to hold on to
 
@@ -33,10 +34,12 @@ You are a young cat. The dogs kill you on the last day, and you wake a month ear
 | Path | What it holds |
 |---|---|
 | `design.md`, `story.md` | The design on one page and the story |
+| `JAM.md` | The plan for the jam and the prompts |
 | `features/` | One note per feature: its rules, its numbers, its open questions |
 | `docs/levels/`, `levels/` | The maps as written design and as data, a loader that builds them as grey boxes, and the checks |
 | `docs/balance.md` | The balance, with the simulation that backs it in `levels/balance/` |
 | `docs/look-two/`, `look/` | The look's target pictures and the code that draws the look: animals, town pieces, marks, effects, interface |
+| `audio/` | Music files once they are made; sound effects are made in code (see `features/sound/design.md`) |
 | `docs/tech.md` | The Godot technology list |
 | `docs/quality-bar.md` | The bar |
 | `addons/godot_ai/` | The editor plugin for the Godot AI MCP server |

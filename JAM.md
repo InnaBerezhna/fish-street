@@ -1,0 +1,232 @@
+# The jam plan
+
+How to get from this repository to a finished game in the time of the jam, with two people on two machines. The owner fills the blanks, and everyone logs cuts at the bottom.
+
+The aim, in the owner's words: "the game jam must result in a ready game". So the plan is built from three versions of done. Each one is a whole game, and each later one is the same game with more of the design in it. Work never starts on the next one before the one before is playable from start to end.
+
+## The jam
+
+| | |
+|---|---|
+| Length | [blank: how many days, and which hours each day] |
+| Start and end | [blank] |
+| People and machines | Two. Machine A does the deep work with Claude Code. Machine B works with a smaller local model, tunes, and plays. |
+| Where the game is shown | [blank: run from Godot on one machine, or a build other people can start] |
+| Done means | A person who has never seen the game starts it, plays it to an ending without help, and can start it again. |
+
+## The game in one sentence
+
+You drop on dogs from the roofs to get a kitten out of town, while each night you keep one cat and lose the others.
+
+## Three versions of done
+
+| | What it is | Notes it carries out | Tag |
+|---|---|---|---|
+| **Ship 1: one day** | The opening death, the wake a month back, and the first day whole: movement, landing on dogs, the fight with Tux and the big tomcat, three steps of light, one find, the old cat's round, the leader and the big fish, the way home to a sleeping place, deaths that write receipts, the dusk frame, an end card, restart. | movement, fight, dogs (terrier, hound, leader), the-day, part of town, feel (small and medium), interface | `ship-1` |
+| **Ship 2: the month** | Three days and three dusks, the nights and what they give, the finds and the three numbers, the kitten's lessons, the seed, and the last day with its three ways out and "stay". | dusk-and-bonds, build, regression-and-seed, the-end, cats (all five), the rest of town | `ship-2` |
+| **Ship 3: the finish** | Sound and music, the large feel tier, the look polished to the bar, the mark, the leader's traits, the day without you, tuning from play. | sound, look, feel, quality bar | `ship-final` |
+
+Ship 1 is the design's milestones M1 and M2. Ship 2 is M3 and the rules of M4. Ship 3 is the rest of M4.
+
+## The clock
+
+Written for two working days. Move the blocks to the real hours.
+
+| Block | Machine A builds | Machine B does | The block ends when |
+|---|---|---|---|
+| Day 1, first 3 hours | The toy: Tux moves, lands on a terrier, the street freezes, the four-move fight works against a terrier and a hound, death restarts. Grey boxes and the look kit's animals. One check command. | Sets up, runs the checks, plays every build A pushes. Writes the first playtest notes. | Both have played a fight and said whether it is fun. **If it is not fun, nothing else is built until it is.** |
+| Day 1, middle | A day: the lower town from the level data, the three steps of light, a find, the big tomcat's act, the leader and the fish, the pack, the way home. | Places and tunes the first day's dogs, finds and hazards in the level data. Plays. | The first day can be won and lost. |
+| Day 1, last 3 hours | The opening death, receipts, the dusk frame, the title and the end card. Then only fixes. | Plays the whole of Ship 1 three times from a cold start. Tunes sounds by ear. | **Ship 1 is tagged**, and it has been played from start to end on both machines. |
+| The night between | Optional and unattended: fixes from the playtest notes, tests, notes synced. Nothing new. | | |
+| Day 2, first 3 hours | The month: days two and three, the nights, the finds and numbers, the kitten's lessons, the seed. | Writes the finds as data. Places days two and three. Plays. | Two different builds have reached the last day. |
+| Day 2, middle | The last day, the three ways out, "stay", the last frame. Then sound and music hooked up. | Chooses and trims the music by ear. Plays whole months. | **Ship 2 is tagged.** |
+| Day 2, last fifth of the time | **Feature freeze.** Only crashes, dead ends and unfair deaths. The large feel tier and look polish only where a playtest note asks. A build, if one is wanted. | Plays whole months from a cold start and reports only what blocks an ending. | **`ship-final` is tagged** an hour before the end. |
+
+Rules of the clock:
+
+- The last fifth of the time is for finishing. Nothing new starts in it.
+- At the end of every block, `main` runs from a cold start. If it does not, the next block starts by fixing that.
+- If a block ends late, cut from the list below before starting the next block, and log the cut.
+
+## What to cut, in this order
+
+Cut from the top. Each cut leaves the game whole.
+
+1. The chance reading on the return screen. Keep the receipts.
+2. Conditional finds. Every find always counts.
+3. The leader's traits, except "Under cover" and "Never alone".
+4. The live wire and the wet roof.
+5. The bulldog, then the whippet.
+6. The tap. The old cat's night then shows every dog's marks for the month.
+7. Music states other than morning and fight.
+8. The mark of the month. The ways out keep their numbers.
+9. The grey cat's turn in fights. She still walks with Tux, gives her gap, and leaves.
+10. The upper town. The month is played in the lower town.
+
+Never cut: landing on a dog as the hit; weak point, on its back and "again"; a death that returns to the morning and writes something; three dusks that each go to one cat; the three ways out; "stay".
+
+## Two machines
+
+**Who owns what.** Each folder has one owner, and only the owner's machine changes it. This is what keeps two machines from breaking each other's work.
+
+| Machine A | Machine B |
+|---|---|
+| The game's code and scenes: movement, the fight, dogs, cats, the day, the month, the interface, the look, sound playback | The level data (where dogs, finds, hazards and small things stand each day), the data tables (the twelve finds, the dog kinds, the sound recipes, the hints and the cats' words), the playtest notes, the music files |
+
+The first task on machine A is to write the real folder names for these two columns into this section.
+
+**Git.**
+
+- Everyone works on `main` and pushes small commits often. Run `git pull --rebase` before every push.
+- A conflict in a file you do not own means the ownership rule was broken. Stop and tell the owner of the file.
+- Before every push, run the one check command. A push that breaks the check is fixed before anything else.
+- Tag the three ships.
+
+**The beat.** Work in beats of 45 to 90 minutes. Every beat is the same loop:
+
+1. Machine A builds one slice and pushes it.
+2. Machine B pulls, plays for ten minutes, and writes one new file in `playtests/`: what was tried, where it got stuck, what felt bad, what felt great, and one number to change.
+3. Machine A reads the newest playtest note first and fixes its top two points before starting the next slice.
+
+Claude cannot hear sound, cannot feel a controller, and cannot tell whether a jump is fun. The two people are the only judges of feel, sound and fun, and the playtest notes are how that judgement reaches the code.
+
+## Which model does what
+
+A wrong fight that looks right costs more jam time than slow typing. So the strongest model does the work where feel and rules meet, and smaller models do work that is narrow and can be checked by a command.
+
+| Work | Who | Why |
+|---|---|---|
+| The skeleton, movement, the fight's flow, the camera, joining everything, every merge, every review | The strongest Claude model, in the main session on machine A, doing the work itself | These need the whole design in one head. Handing them to a sub-agent loses the detail that makes them feel right. |
+| A system with real logic and a clear note: the fight's rules as plain code with tests, dog senses and rounds, the seed and the deal, the kitten and followers, receipts | A sub-agent on the next model down (Opus), one at a time per folder, with a written brief and a check command | Self-contained, testable without a screen, and worth doing carefully. |
+| Narrow and mechanical work: data tables from the notes, menu screens from the interface note, sound recipes, tests for code that exists, syncing notes to code | Sub-agents on the fast model (Sonnet), several at once | Fully specified by a file that already exists, quick, and cheap to redo. |
+| Level tuning, data entry, sound tuning by ear, hints, playing | Machine B with its local model | Small files, a check that says pass or fail, and a person's ear and hands. |
+
+Rules for sub-agents:
+
+- At most three code-writing sub-agents at once, each in its own folder. Two agents in one folder cost more than they save.
+- Every brief names the files the agent owns, the files it must not touch, and the command that proves it is done.
+- A sub-agent's report is a claim. The main session runs the check and plays the result before it merges.
+
+## Prompts
+
+Copy, fill the square brackets, paste.
+
+### Machine A: the first prompt of the jam
+
+```
+Read README.md, JAM.md, design.md and story.md, then the notes for movement, fight, dogs and cats.
+We are building Ship 1 from JAM.md. Start with the first block: the toy.
+
+Before any code:
+1. Propose the folder layout and write the two ownership columns into JAM.md.
+2. Write one check command that runs every headless test and exits with an error when one fails. Put it in README.md.
+3. Tell me in ten lines what you will build in this block and what I will be able to play at the end of it.
+
+Then build it. Rules:
+- Use the look kit in look/ for everything on screen. Do not draw new animals.
+- Take every number from the feature notes. If a note is silent or two notes disagree, stop and ask me.
+- The game must run from a cold start after every commit.
+- Do the movement, the fight flow and the camera yourself. Use sub-agents only as JAM.md says.
+- When the block is playable, run the check, start the game through the Godot MCP, look at a screenshot, and tell me exactly what to press to try it.
+```
+
+### Machine A: every beat
+
+```
+Beat [number]. Pull main. Read the newest file in playtests/.
+1. List its points, most harmful to play first. Fix the top two. Say which you are leaving and why.
+2. Then build the next slice of the current ship in JAM.md: [name the slice, or "you choose the smallest next slice and say why"].
+3. Before pushing: run the check, start the game, play the new part through the Godot MCP, look at a screenshot.
+4. Sync the feature note for anything whose numbers changed, and run the notes checker.
+5. Commit, push, and give me five lines: what is new, what to press to try it, what you did not check, what you would cut if we are late.
+```
+
+### Machine A: a brief for a sub-agent
+
+```
+Goal: [one sentence: what exists when you are done].
+Read: [the one or two notes that specify it]. Take every number from them.
+You own: [folder]. Do not change any file outside it. Do not change project.godot.
+Godot 4.8, GDScript only. No new addons.
+Done when: [command] exits without an error line. Write a headless test that would fail if the main rule were broken.
+Report in under 200 words: what you built, the test's output, anything in the note you could not carry out, anything you guessed.
+```
+
+### Machine A: checking work that came from machine B or from a sub-agent
+
+```
+Pull main. Look at what changed since [commit or tag] in [folder].
+Run the check. Start the game and play the changed part.
+Tell me: does it do what the note says, does anything else break, and is it better to play than before.
+If it is good, say so in one line. If not, give at most three concrete changes, each with the file and the number or line.
+```
+
+### Machine B: one task for the local model
+
+A smaller model does best with one file, one goal and one check. Keep each task this small.
+
+```
+You are working in a Godot 4.8 project. GDScript only.
+Read only these files: [the note], [the file to change].
+Task: [one change, in one sentence].
+Change only this file: [path]. Do not create other files.
+When you are done, run: [the check command]. If it prints an error line, fix it and run again.
+If it still fails after two tries, stop and write what failed.
+Then tell me in three lines what you changed.
+```
+
+Tasks that suit machine B, each as its own prompt:
+
+- Place the dogs of day [1, 2, 3] in the level data so that the first fight can be won from a box and the second needs a weak point. Check with the level checks, then play it.
+- Write the twelve finds as data: a name, a mark (Hit, Leap or Push), where it can lie, and for four of them a condition.
+- Move the three finds of day [number] so that each one asks for a different skill: one high, one behind dogs, one behind a gate.
+- Tune one sound recipe by ear: change its numbers, listen, repeat until it fits the event.
+- Write the hints: one short line for each thing the player meets for the first time.
+
+### Machine B: the playtest note
+
+One new file for each session, named `playtests/[day]-[time]-[name].md`. Short is fine.
+
+```
+Build: [commit or tag]. Seed: [number]. Minutes played: [number]. Controller or keys.
+What I tried:
+Where I got stuck or died without knowing why:
+What felt bad (and the moment it happened):
+What felt great:
+One number I would change, and to what:
+Did I want to play again? Why?
+```
+
+### Both machines: the end of a block
+
+```
+The block is over. Do not start anything new.
+1. Run the check and start the game from a cold start. Play from the title to an ending, or as far as the game goes.
+2. List what is broken, and fix only crashes and dead ends.
+3. Compare where we are with the clock in JAM.md. If we are late, name the next cut from the cut list and wait for my yes.
+4. Sync the notes, run the notes checker, commit, push, and tag if this block ends a ship.
+```
+
+### Machine A: the last fifth
+
+```
+Feature freeze. From now on change only what stops a player from reaching an ending: crashes, dead ends, a death the player could not have seen coming.
+Play a whole month from a cold start on seed [number], then on two more seeds. After each, list what blocked or confused, and fix in order of harm.
+Do not add, rename or restructure anything. When three months in a row reach an ending without help, tag ship-final.
+```
+
+## Before the first hour
+
+- [ ] Godot 4.8 is on both machines, and the project opens in the editor on both.
+- [ ] Both machines have cloned the repository and can push.
+- [ ] A controller is plugged in on the machine that plays.
+- [ ] The look gallery and the level viewer start on both machines.
+- [ ] If a build for other people is wanted: Godot's export templates are installed, and one export has been made and started once.
+- [ ] If music is wanted from the first day: the music tool starts on the machine that has it.
+- [ ] The blanks in this file and in design.md are filled, or left open on purpose.
+
+## Cut log
+
+| When | What was cut | Why |
+|---|---|---|
+| | | |
