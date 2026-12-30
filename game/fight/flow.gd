@@ -250,14 +250,13 @@ func bitten(dog: Node3D) -> void:
 func _hurt(c := tux) -> void:
 	var body: CharacterBody3D = c.body
 	_stats.lost += 1
-	Fx.hurt(game, body.position)
+	game.feel.hurt(body.position)
 	body.look.feel.act("hurt")
-	body.look.flash(0.15)
+	game.feel.flash(body.look, 0.15)
 	Sound.play("bite", body.position)
 	if c.out and body != game.cat:
 		body.visible = false                      # shortcut: a cat at no hearts is gone at once, give it a walk off when the day has an evening
 	hearts_changed.emit()
-	_stop(0.12)
 
 
 ## What a hit looks like, and what it leaves the dog as.
@@ -267,8 +266,9 @@ func _show(dog: Node3D, out: Dictionary, move: String, timed := false) -> void:
 	game.labels.add_child(h)
 	h.set_hit(out.dealt)
 	h.pin(game.cam, dog, Vector3(0, 2.4, 0))
-	Fx.hit(game, dog.position, out.result != "hit")
-	dog.look.flash(0.12)
+	game.feel.pop(h)
+	game.feel.hit(dog.position, out.dealt, out.result, _stats.run)
+	game.feel.flash(dog.look)
 	Sound.play("land_dog" if move == "pounce" else move, dog.position, out.dealt)
 	_stats.biggest = maxi(_stats.biggest, out.dealt)
 	_stats.run = _stats.run + 1 if out.again else 0
@@ -284,7 +284,7 @@ func _show(dog: Node3D, out: Dictionary, move: String, timed := false) -> void:
 		hud.banner.set_banner("Again", "", "", 0.6)
 		Sound.play("again", null, mini(_stats.run - 1, 2))
 		Music.again(_stats.run)
-	_stop(0.06 if out.result == "hit" else 0.12)
+		game.feel.again(_stats.run)
 
 
 ## Makes a dog's body and tag show what the rules say of it.
@@ -369,7 +369,7 @@ func _open(dog: Node3D, start: String) -> void:
 	hud.banner.set_banner(STARTS[start])
 	hud.cut_in("tux")
 	Music.set_state("fight")
-	_stop(0.12)
+	game.feel.again(0)                            # the street freezes with the same blink as an Again
 	_cats_side()
 
 
@@ -759,10 +759,3 @@ func _close(how := "") -> void:
 		hud.visible = false
 	if how != "":
 		ended.emit(how)
-
-
-## The hit-stop: the world holds for a blink. It never blocks input.
-func _stop(seconds: float) -> void:
-	Engine.time_scale = 0.05
-	await get_tree().create_timer(seconds, true, false, true).timeout
-	Engine.time_scale = 1.0

@@ -20,6 +20,7 @@ signal sea
 var kind := "tux"                 # the kit's name for the animal
 var jump_h := M.JUMP_H            # how high a held jump rises
 var catches := true               # the claw catch on a ledge
+var grip := 1.0                   # how well the paws hold: a wet roof sets it low, and the cat can hardly turn or stop
 var town                          # levels/town.gd, for cloth
 var look: Node3D                  # the kit's animal
 var dogs: Array = []              # the dogs a fall can land on: the game takes a flat dog out
@@ -116,9 +117,9 @@ func step(dt: float, want: Vector2, pressed: bool, held: bool, sneak_held: bool)
 	var target := Vector2.ZERO
 	if push > 0.05:
 		target = want / push * M.RUN * (M.CARRY_RUN if carry else 1.0) * (M.SNEAK if sneak else 1.0)
-		_run = _run.move_toward(target, (M.ACCEL if floored else M.AIR) * dt)
+		_run = _run.move_toward(target, (M.ACCEL * grip if floored else M.AIR) * dt)
 	else:
-		_run = _run.move_toward(Vector2.ZERO, (M.ACCEL if floored else M.AIR * 0.35) * dt)
+		_run = _run.move_toward(Vector2.ZERO, (M.ACCEL * grip if floored else M.AIR * 0.35) * dt)
 	_coyote = M.COYOTE if floored else _coyote - dt
 	if pressed and not floored:
 		_air_presses += 1

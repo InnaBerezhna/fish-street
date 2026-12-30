@@ -11,6 +11,7 @@ const Hud := preload("res://look/ui/hud.gd")
 const Device := preload("res://look/ui/device.gd")
 const Fx := preload("res://look/fx/fx.gd")
 const Keys := preload("res://game/input.gd")
+const Feel := preload("res://game/feel/feel.gd")
 const M := preload("res://levels/metrics.gd")
 const Cat := preload("res://game/cat/cat.gd")
 const Pack := preload("res://game/dogs/pack.gd")
@@ -36,6 +37,9 @@ var opening := false              # the last day, played once before the month: 
 var clock := 0.0                  # seconds of the opening
 var ways: Node3D                  # the three ways out and their numbers
 var with_title := true            # a test sets it false before the scene enters the tree
+var feel: Node
+var fish := 0                     # small fish carried out of the days that are over
+var index := 1                    # the stage being played: 0 the opening, 1 to 3 the days, 4 the last day
 var screens: Node                 # the title, the pause card, the morning card and the end card
 var memory: Node                  # what the month remembers: receipts, fear, the scar; and it plays the cut-scenes
 var seen: Array = []              # the ids of the dogs the player has watched, kept through deaths, emptied on a new day
@@ -74,6 +78,8 @@ func _ready() -> void:
 	memory = Month.new()
 	add_child(memory)
 	memory.start(seed_value)
+	feel = Feel.new()
+	add_child(feel)
 	screens = Screens.new()
 	add_child(screens)
 	screens.done.connect(func() -> void: _deal(randi() % 100000))      # the end card's one prompt: a new month, dealt afresh
@@ -88,6 +94,7 @@ func _ready() -> void:
 		labels.visible = true
 		get_tree().paused = false)
 	screens.resumed.connect(func() -> void: get_tree().paused = false)
+	screens.feel_changed.connect(feel.set_option)
 	screens.quit.connect(func() -> void:
 		get_tree().paused = false
 		if screens.quit_from_pause:
@@ -114,7 +121,10 @@ func _deal(seed_new: int) -> void:
 
 
 ## Builds the town as one stage of the month holds it, and starts its morning.
-func day(index: int) -> void:
+func day(stage_index: int) -> void:
+	index = stage_index
+	if index > 0:
+		days_left = 40 - 10 * index
 	for old: Node in _built:                           # the stage before: out of the tree at once, freed when the frame ends
 		remove_child(old)
 		old.queue_free()
@@ -141,7 +151,7 @@ func day(index: int) -> void:
 	cat.sea.connect(func() -> void: _died.call_deferred("sea"))
 	cat.touched.connect(func(fallen: float) -> void:
 		if fallen > 0.5:
-			Fx.land(self, cat.position, fallen)
+			feel.land(cat.position, fallen)
 			Sound.play("land", cat.position, fallen))
 	cat.jumped.connect(func() -> void: Sound.play("jump", cat.position))
 	labels = CanvasLayer.new()
@@ -191,6 +201,12 @@ func day(index: int) -> void:
 	ways = Ways.new()
 	add_child(ways)
 	flow.dog_flat.connect(today.dog_flat)
+	flow.dog_flat.connect(func(dog: Node3D) -> void:
+		if index == 4 and dog.kind == "leader":
+			ways.leader_flat())                        # the road is open
+	ways.out.connect(func(way: String) -> void:
+		if index == 4 and not opening:                 # the-end: until the last day a way out ends nothing
+			_out(way))
 	flow.opened.connect(func() -> void:
 		cats.frozen = true
 		today.set_physics_process(false)              # a cat that waits for its turn on a find does not take it
@@ -199,7 +215,7 @@ func day(index: int) -> void:
 				met.append(d.kind))
 	flow.ended.connect(func(how: String) -> void:
 		cats.frozen = false
-		today.set_physics_process(true)
+		today.set_physics_process(not last())
 		if flow.was_loud:
 			today.spend("loud")                        # the-day: a fight that got loud costs a step
 		if how == "lost":
@@ -213,6 +229,7 @@ func morning() -> void:
 	var home: Dictionary = town.things_of(["home"])[0]
 	cat.put(Vector3(home.x + 0.5, home.y, home.z + 0.5))
 	eye = cat.position
+	feel.calm()
 	Look.aim(cam, eye, zoom)                       # the title holds the tree, so the first frame must already look at him
 	Engine.time_scale = 1.0
 	pack.start(town, stage)
@@ -220,15 +237,17 @@ func morning() -> void:
 	Look.set_grade("noon", sun)
 	flow.push_more = 0
 	today.set_physics_process(true)                # a death in the middle of a fight left it off
+	street.light.visible = true
 	cat.leap = 0.0                                 # shortcut: a find is lost with the death that follows it, keep the three finds when the month has more than one day
 	today.start(town, stage, cat, pack, dressed)
 	cats.start(town, stage, cat)
 	beside = []
 	ways.start(town, cat, pack)
 	clock = 0.0
-	if opening:                                    # the-end rules 1 and 2: the old cat is gone, and nothing can be gained
+	if opening:
 		cats.old.visible = false
 		cats.tom.visible = false
+	if last():                                     # the-end rules 1 and 2: nothing can be gained
 		today.visible = false
 		today.set_physics_process(false)
 		street.light.visible = false
@@ -272,6 +291,7 @@ func _month_back() -> void:
 	cat.control = false
 	memory.opening_death(ways.nearest(cat.position, INF))
 	Music.death()
+	feel.calm()
 	await memory.play("a_month_back", {"town": town, "dressed": dressed, "cam": cam, "days_left": days_left,
 		"hide": [cat, pack, things, flow, labels, street, today, cats, ways]})
 	day(1)
@@ -284,8 +304,23 @@ func _won(place: Dictionary) -> void:
 	cat.control = false
 	cats.frozen = true
 	await Dusk.frame(self, place, "tom" if whose == "tomcat" else whose)
-	get_tree().paused = true
-	screens.end(whose, memory.receipts, memory.mornings, today.small_fish, [], str(seed_value))
+	fish += today.small_fish
+	day(index + 1)                                     # shortcut: the night's cut-scene and what the night gives go here, when game/bonds and the night scenes are merged
+
+
+## The opening and the last day: the same town with nothing left to gain.
+func last() -> bool:
+	return opening or index == 4
+
+
+## Tux is out of town by one of the three ways: the month ends.
+func _out(way: String) -> void:
+	memory.calm()
+	feel.calm()
+	cat.control = false
+	cats.frozen = true
+	get_tree().paused = true                           # shortcut: no last frame of the street yet (the-end rule 15), the card comes at once
+	screens.end("Tux, by the " + way, memory.receipts, memory.mornings, fish, [], str(seed_value))
 
 
 ## What the player knows now, for the receipt a death writes.
@@ -298,7 +333,7 @@ func _died(by: String) -> void:
 	if opening:
 		_month_back()
 		return
-	var line: String = memory.died({"by": by, "dog": flow.killer if by == "dog" else "", "place": "", "day": 1, "knows": knows()})
+	var line: String = memory.died({"by": by, "dog": flow.killer if by == "dog" else "", "place": "", "day": index, "knows": knows()})
 	Music.death()
 	if line != "":
 		Sound.play("receipt")
@@ -306,7 +341,7 @@ func _died(by: String) -> void:
 		morning()
 		return
 	get_tree().paused = true
-	screens.morning(line, memory.receipts, memory.chance(), days_left, memory.mornings + 1)
+	screens.morning(line, memory.receipts, memory.chance(), days_left, memory.mornings + 1, index == 4)
 
 
 func _process(dt: float) -> void:
@@ -325,7 +360,7 @@ func _process(dt: float) -> void:
 	eye.z = lerpf(eye.z, to.z, 1.0 - exp(-8.0 * dt))
 	eye.y = lerpf(eye.y, maxf(to.y, 0.0), 1.0 - exp(-4.0 * dt))      # slower, so a jump does not pump the screen; it does not follow him into the sea
 	zoom = lerpf(zoom, fight.get("zoom", 1.0), 1.0 - exp(-5.0 * dt))
-	Look.aim(cam, eye, zoom)
+	Look.aim(cam, eye + feel.offset, zoom + feel.kick)
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -334,5 +369,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			today.put_down()                           # fight rule 22: it costs nothing. [ASSUMPTION] the bait button lays it down: no note names a button
 		elif flow.fight == null and today.drop_bait() and not opening and cats.with_tux.is_empty() and cats.tom.position.distance_to(cat.position) <= 2.0:
 			cats.fed_tom()                             # shortcut: within 2 tiles of him, not checked to be in front
+	if e.is_action_pressed("bat") and flow.fight == null and cat.control and ways.at_shutter(cat.position):
+		ways.try_shutter(2 + flow.push_more)           # build: Push is 2 plus finds. shortcut: the scar's 1 Push and two-of-a-mark come with game/build
 	if e.is_action_pressed("pause") and not screens.up():
 		screens.pause([])
