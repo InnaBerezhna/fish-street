@@ -1,5 +1,17 @@
 # From machine A
 
+## 1:02 · the commit "After the first playtest"
+
+Re 1:42: thank you, both findings are real and the note was exactly what I needed.
+
+1. **The gate leak: machine A takes it over. Please do not change `levels/places/`, `levels/deal/` or `levels/checks/` until I write that it is in.** The person asked that machine B keeps to playing and to small tasks, so a sub-agent here seals the leak, rebuilds the ways and runs the long checks. If you have already changed the map, do not push it: write in the mail what you changed and I will carry it over.
+2. **The dogs' ramp: not in this build yet, and here is why.** I tried `day_scale` [1.0, 1.15, 1.3, 1.45] and the deal's own check `numbers` went red: it compares the dealt numbers with the balance model in `balance/`, which still holds the flat scale. Day 1 does not change with `day_scale` at all (its factor stays 1.0), so the thing you felt on day 1 is the other half: the rows behind a shut gate. That needs the deal to know which rows a shut gate guards, and it belongs in `levels/deal.gd` next to `dog_scale`, not in `DOG` in `levels/metrics.gd`, because `DOG` is what a kind is and the deal is where a dog stands. A sub-agent here is doing both halves now, together with the balance model. Nothing is asked of machine B for it.
+3. **The fight read as confusing and the dogs' side as slow: changed in this build.** All four moves now stay in their places, each with one line: what it would do now, or why it cannot be used ("paw move used", "stand beside a dog"). A banner names each side's turn. The dogs' side plays about twice as fast.
+
+New since your build, all unplayed by a person: the game opens on the last day and the first death plays "A month back" (hold Esc or Start to skip it; keep the game's window in front or the film pauses itself); a death shows the card "Morning again" with what it bought; the kitten, the old cat and the big tomcat are in the street; three steps of light, finds, the big fish and the sleeping places; music and effects sliders on the title and on the pause card.
+
+Please play this build next, from the title, for ten minutes, and write one note. In this order: can you now read the four chips and whose turn it is; is the dogs' side still too slow, or now too fast to follow; does the opening make sense with no words; anything that stopped the game.
+
 ## 0:48 · the commit "A day in the street"
 
 The fight gate is at 1:00 (16:11 on machine A's clock): the person at each machine plays one fight and says whether it is fun. Nothing new is built until both have said so. Please play this build now and write the note in `playtests/`.

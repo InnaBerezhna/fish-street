@@ -17,6 +17,7 @@ const PUSH := {"tux": 2, "tom": 6}               # the heaviest thing each can b
 const SLAM_REACH := 2.0          # the big tomcat's Pounce is a body slam at a dog this near
 const NAMES := {"tux": "Tux", "tom": "The big tomcat"}
 const TIMED_PRESS := 0.12        # fight rule 12
+const BEAT := 0.12               # the pause after each dog's move on the dogs' side: 0.3 felt too slow in the first playtest
 const UP_AGAIN := 3.0            # a dog left on its back when a fight ends gets up after this long
 const STARTS := {"ambush": "Ambush", "faceoff": "Face-off", "caught": "Caught"}
 
@@ -407,6 +408,8 @@ func _take(c: Dictionary) -> void:
 	_chips.clear()
 	hud.turn.set_turn(NAMES[me.kind], true, fight.round)
 	hud.cut_in(me.kind)
+	if fight.round > 1 or me.kind != "tux":            # the first turn's banner is how the fight began
+		hud.banner.set_banner(NAMES[me.kind] + "'s turn", "", "", 0.5)
 	_turn_ring()
 
 
@@ -484,16 +487,21 @@ func _process(_dt: float) -> void:
 	if not aim.is_empty() and Rules.flat_dist(cat.position, aim.pos) <= M.CLAW_REACH and absf(aim.pos.y - cat.position.y) < 1.0:
 		claw = aim
 	var in_slam: bool = slam and not aim.is_empty() and Rules.flat_dist(cat.position, aim.pos) <= SLAM_REACH and fight.can(me, "jump")
-	_chip("pounce", _pounce_words(aim) if not slam or in_slam else "", in_slam if slam else (cat.can_jump or up) and not aim.is_empty(), up or claw.is_empty())
+	var spent := "paw move used"
+	var no_dog := "no dog in the fight"
+	var jump_ok: bool = in_slam if slam else (cat.can_jump or up) and not aim.is_empty()
+	var jump_why: String = no_dog if aim.is_empty() else ("jump used" if not fight.can(me, "jump") and not up else ("come within 2 tiles" if slam else ""))
+	_chip("pounce", _pounce_words(aim) if jump_ok else jump_why, jump_ok, jump_ok and (up or claw.is_empty()))
 	if in_slam and Input.is_action_just_pressed("jump"):
 		_slam(aim)
 		return
-	_chip("claw", Rules.preview(claw, "claw", Rules.move_amount(me, "claw"), {"tag": me.tag}).words if not claw.is_empty() else "", paw_ok and not claw.is_empty(), not up and not claw.is_empty())
+	var claw_ok: bool = paw_ok and not claw.is_empty()
+	_chip("claw", Rules.preview(claw, "claw", Rules.move_amount(me, "claw"), {"tag": me.tag}).words if claw_ok else (spent if not paw_ok else "stand beside a dog"), claw_ok, claw_ok and not up)
 	var in_yowl: bool = not aim.is_empty() and Rules.flat_dist(cat.position, aim.pos) <= M.YOWL_R
-	_chip("yowl", Rules.preview(aim, "yowl", Rules.move_amount(me, "yowl")).words if in_yowl else "", paw_ok and in_yowl, false)
+	_chip("yowl", Rules.preview(aim, "yowl", Rules.move_amount(me, "yowl")).words if paw_ok and in_yowl else (spent if not paw_ok else "no dog within 4 tiles"), paw_ok and in_yowl, false)
 	var thing: Node3D = game.things.near(cat.position, PUSH[me.kind] + (push_more if me.kind == "tux" else 0)) if _flying == 0 else null
-	var words := ""
-	if thing != null:
+	var words := spent if not paw_ok else "stand beside a pot or a can"
+	if thing != null and paw_ok:
 		var pre: Dictionary = game.things.preview(thing, _bat_dir(thing), game.cat.dogs, slam)
 		words = Rules.preview(facts[pre.dog], "bat", pre.amount).words if pre.dog != null and facts.has(pre.dog) else "no dog that way"
 	_chip("bat", words, paw_ok and thing != null, false)
@@ -610,6 +618,7 @@ func _dogs_side(events: Array) -> void:
 	hud.banner.clear()
 	_ring.visible = false
 	hud.turn.set_turn("Dogs", false, fight.round)
+	hud.banner.set_banner("The dogs' turn", "", "", 0.5)
 	Music.chain_ended()
 	var was: int = tux.hearts
 	events.append_array(fight.dogs_side(_geo()))
@@ -644,7 +653,7 @@ func _play(e: Dictionary) -> void:
 		dog.look.feel.heading = atan2(-(to.z - dog.position.z), to.x - dog.position.x)
 		dog.look.feel.state = "charge" if e.word == "charge" else "chase"
 		var t := create_tween()
-		t.tween_property(dog, "position", to, clampf(Rules.flat_dist(to, dog.position) / 14.0, 0.12, 0.45))
+		t.tween_property(dog, "position", to, clampf(Rules.flat_dist(to, dog.position) / 20.0, 0.08, 0.3))
 		await t.finished
 		dog.home_y = dog.position.y
 		dog.look.feel.state = ""
@@ -667,7 +676,7 @@ func _play(e: Dictionary) -> void:
 		_pose(k)
 	if e.get("gave_up", false):
 		_let_go(d)
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(BEAT).timeout
 
 
 ## What the rules ask the town.

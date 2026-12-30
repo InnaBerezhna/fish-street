@@ -14,6 +14,7 @@ signal volume_changed(bus: String, value: float)
 signal feel_changed(what: String, value: float)
 
 var quit_from_pause := false
+static var volumes := {"Music": 0.7, "Effects": 0.7, "Interface": 0.7}      # kept through a new game
 var _stack: Cards.Stack
 
 
@@ -34,8 +35,32 @@ func _unhandled_input(e: InputEvent) -> void:
 		_chose(resumed)
 
 
+## A slider's notch as loudness: 0.7, where every slider starts, is the kit's own mix; 0 is silent.
+func set_volume(bus: String, value: float) -> void:
+	volumes[bus] = value
+	var index := AudioServer.get_bus_index(bus)
+	if index >= 0:
+		AudioServer.set_bus_mute(index, value <= 0.0)
+		AudioServer.set_bus_volume_db(index, linear_to_db(maxf(value, 0.01) / 0.7))
+	volume_changed.emit(bus, value)
+
+
 func title() -> void:
 	var card := Cards.Title.new()
+	var column: Control = card.quit_button.get_parent()        # the player sets the loudness before the first sound of the day
+	var plate := PanelContainer.new()
+	plate.add_theme_stylebox_override("panel", Cards.Style.plate(Cards.Look.INK, Cards.Look.MARIGOLD, 4, Color(0, 0, 0, 0)))
+	var rows := VBoxContainer.new()
+	plate.add_child(rows)
+	column.add_child(plate)
+	column.move_child(plate, card.quit_button.get_index())
+	var order: Array = [card.play_button, card.seed_field]
+	for bus: String in ["Music", "Effects"]:
+		var slider := Cards.Notches.new(bus, volumes[bus])
+		slider.changed.connect(func(v: float) -> void: set_volume(bus, v))
+		rows.add_child(slider)
+		order.append(slider)
+	card._traps = [[order + [card.quit_button], false]]
 	card.play.connect(func(seed_text: String) -> void:
 		close()
 		play.emit(seed_text))
@@ -61,7 +86,9 @@ func pause(receipts: Array) -> void:
 	card.quit.connect(func() -> void:
 		quit_from_pause = true
 		_chose(quit))
-	card.volume_changed.connect(volume_changed.emit)
+	for bus: String in card.sliders:
+		card.sliders[bus].set_value(volumes[bus])
+	card.volume_changed.connect(set_volume)
 	card.feel_changed.connect(feel_changed.emit)
 	_show(card)
 	get_tree().paused = true

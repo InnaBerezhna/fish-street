@@ -294,14 +294,14 @@ class MoveChip extends Control:
 		t.tween_interval(1.2)
 		t.tween_callback(func() -> void:
 			_refusing = false
-			visible = usable
 			queue_redraw())
 
-	## The outcome line shows only on the action in focus, and for the moment after a refused press.
+	## The line shows on every chip: what the move would do now, or why it cannot be used. (The first playtest could not read the chips when
+	## only the one in focus spoke and the others came and went.)
 	func says() -> bool:
 		var on_dog := move == "pounce" and is_inside_tree() and get_tree().get_nodes_in_group("outcome_on_dog").any(
 			func(n: Node) -> bool: return (n as Control).is_visible_in_tree())
-		return (_refusing or (hot and not on_dog)) and result != ""
+		return (_refusing or not on_dog) and result != ""
 
 	## How wide the chip has to be.
 	func wanted() -> float:
@@ -365,13 +365,13 @@ class FightChips extends Control:
 		custom_minimum_size = Vector2(w * 2 - 16, h * 2 - 6)
 		size = custom_minimum_size
 
-	## What one move would do now. A move that cannot be used is not shown; refuse() shows it with `result` as why.
+	## What one move would do now. A move that cannot be used stays in its place, dim, with `result` as why.
 	func set_chip(move: String, result: String, usable := true, hot := false) -> void:
 		var c: MoveChip = chips[move]
 		c.result = result
 		c.usable = usable
 		c.hot = hot
-		c.visible = usable
+		c.visible = true
 		_layout()
 
 	## The player pressed a move that cannot be used: the chip shakes and its line already says why.

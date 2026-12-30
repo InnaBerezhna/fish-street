@@ -461,13 +461,13 @@ func _budget() -> void:
 	tags[1].set_aimed(true)
 	await frames(3)
 	seen = _on_screen(holder)
-	check(_within(seen, {"hearts": 1, "turn": 1, "prompt": 1, "move": 3, "outcome": 1, "number": 2, "next": 2, "marks": 1}),
+	check(_within(seen, {"hearts": 1, "turn": 1, "prompt": 1, "move": 4, "outcome": 4, "number": 2, "next": 2, "marks": 1}),      # every move keeps its place and its line: the first playtest could not read chips that came and went
 		"a fight at rest is within its budget: %s" % seen)
 	hud.chips.refuse("bat")
 	var bat: Fight.MoveChip = hud.chips.chips["bat"]
 	check(bat.visible and bat.says(), "a refused press shows the move and says why")
 	await create_timer(1.8).timeout
-	check(not bat.visible, "and then it goes")
+	check(bat.visible and not bat.usable, "and it stays in its place, dim")
 	tags[1].set_aimed(false)
 	tags[0].set_dog(3, "charge", "weak to BAT")
 	check(tags[0].shows_marks(), "a weak point just learned shows on its dog")
