@@ -36,15 +36,18 @@ You are a young cat. The dogs kill you on the last day, and you wake a month ear
 | `design.md`, `story.md` | The design on one page and the story |
 | `JAM.md` | The plan for the jam and the prompts |
 | `features/` | One note per feature: its rules, its numbers, its open questions |
-| `docs/levels/`, `levels/` | The maps as written design and as data, a loader that builds them as grey boxes, and the checks |
-| `docs/balance.md` | The balance, with the simulation that backs it in `levels/balance/` |
-| `docs/look-two/`, `look/` | The look's target pictures and the code that draws the look: animals, town pieces, marks, effects, interface |
-| `audio/` | Music files once they are made; sound effects are made in code (see `features/sound/design.md`) |
+| `levels/` | The town as data (four places), a loader that builds it as grey boxes, a viewer and the checks. The layout is being rebuilt: 8 of its 20 checks fail in this first drop, and `docs/levels/` is not written yet |
+| `balance/` | A model that plays a whole month with scripted players, about 550 months a second. `docs/balance.md`, the tuned numbers, is not written yet |
+| `docs/look-two/`, `look/` | The look's target pictures and the code that draws the look: the animals (`look/animals/`), the sprite-stack things (`look/stack/`), the town's pieces (`look/town/`), the marks on the ground (`look/marks/`), the interface (`look/ui/`), the springs and soft bodies (`look/anim/`) and the effects (`look/fx/`) |
+| `cutscene/`, `docs/cutscenes/` | The cut-scene player, which plays a list of beats in the game's own town, with the first cut-scene as data; and the scripts of all six cut-scenes with the format they are written in |
+| `sound/` | Sound effects made in code (`sfx.gd`), the music player (`music.gd`), eight music loops built on one tune, and an audition scene. `Sound` and `Music` are autoloads (see `features/sound/design.md`) |
 | `docs/tech.md` | The Godot technology list |
 | `docs/quality-bar.md` | The bar |
 | `addons/godot_ai/` | The editor plugin for the Godot AI MCP server |
 | `.claude/skills/` | Game development skills for Claude Code, installed for this project only |
-| `project.godot` | An empty Godot 4.8 project with no main scene yet |
+| `project.godot` | A Godot 4.8 project with no main scene yet. Physics is Jolt, and `Sound` and `Music` are autoloads |
+
+**The kits are a first drop.** They were written the night before the jam and pass their own tests. Nobody has played any of it, and nobody has heard the music or the effects. The cats, the sprite-stack things and the interface are the furthest along. The dogs, the birds, the town's dressing and the town's layout are still being reworked, and a later commit replaces them.
 
 ## Working with Claude Code here
 
@@ -64,10 +67,16 @@ python3 .claude/skills/game-docs/scripts/check_docs.py . --gdd design.md
 Godot 4.8 is needed. On a Mac the binary is usually `/Applications/Godot.app/Contents/MacOS/Godot`; below it is written as `godot`. Godot's exit code does not show script errors, so read the output for lines with `SCRIPT ERROR` or `ERROR`.
 
 ```
-godot --path . --editor                                      # open the project
-godot --path . res://look/gallery.tscn                       # page through everything the look code draws
-godot --headless --path . --script res://look/selftest.gd    # check the look code
-godot --headless --path . --script res://levels/validate.gd  # check every map
+godot --path . --editor                                               # open the project
+godot --path . res://look/gallery.tscn                                # page through the look: Left and Right, N for noon or dusk, F for the fight's freeze
+godot --path . res://sound/audition.tscn                              # hear the music states and the sound effects
+godot --path . res://cutscene/demo/demo.tscn                          # watch the first cut-scene on a stand-in stage
+godot --path . res://levels/viewer.tscn                               # look over the town as grey boxes
+godot --headless --path . --script res://look/stack/selftest.gd       # check the sprite stacks
+godot --headless --path . --script res://look/town/selftest.gd        # check the town's pieces
+godot --headless --path . --script res://levels/checks/run_checks.gd  # check the town's layout; the last line is RESULT failed=N
+godot --headless --path . --script res://sound/selftest.gd            # check the sound kit; the last line is SELFTEST PASS
+godot --headless --path . --script res://balance/run.gd -- --only 1   # play 6000 months and print the first table
 ```
 
 The Godot AI MCP server is registered in `.mcp.json` and talks to the editor through the plugin in `addons/godot_ai/`. It answers only while the editor is open on this project. It needs `uvx` on the path.
