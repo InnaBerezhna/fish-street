@@ -80,7 +80,10 @@ The owner's words: regression "is not a gimmick, it is a mechanic", the game mus
 
 - Built in `game/month/month.gd`: rules 7 to 10 for day 1. A receipt is written for the first new thing in this order: a weak point, a shrug, the round of the dog that killed, another dog's round, a new kind of dog. [ASSUMPTION]
 - [ASSUMPTION] A dog within 10 tiles of Tux counts as watched, so its round can be written.
+- Built in `game/main.gd`, `_trick()`, from the story's "a leader kills you with a trick you did not know. Each time the game writes the trick down": when the day's leader kills Tux, the receipt names one thing about it he had not found, its weak point first and then its shrug, and the mark over the leader shows it from then on. Not on the last day. [ASSUMPTION] One thing for each death.
+- Built in `game/main.gd`, `_write()`: rule 6 in part. Every morning the town shows a cross where a dog killed him, for the whole month and from the opening's death on; cream dots along the round of every dog he watched before a death that day; and coral diamonds along the pack's rounds once a death came after the fish was taken. Not built: marks on birds, tiles and wires.
 - The chance reading shows on the return screen and counts no finds yet, so it reads "less than 5%" on day 1.
+- The reading also stands under the goal line in the street, with the three numbers of the ways out, from every morning and after every find and act (`_numbers()` in `game/main.gd`). A player who never died never saw it, and took the fish without a find or a cat. [ASSUMPTION]
 
 ## History
 

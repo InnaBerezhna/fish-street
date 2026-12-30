@@ -46,6 +46,7 @@ func _initialize() -> void:
 	await traits()
 	await pack_comes()
 	await the_pack_hunts()
+	await follows_the_fish()
 	await load_stage(4)
 	await standing("the last day")
 	print("RESULT failed=%d" % failed)
@@ -190,6 +191,34 @@ func the_pack_hunts() -> void:
 	await secs(0.2)
 	var still: Array = pack.dogs.filter(func(g: Node) -> bool: return g.hunt or g.frozen or not g.mind in ["return", "sit", "round", "sleep"])
 	ok(still.is_empty(), "called off, every dog goes back %s" % [still.map(func(g: Node) -> String: return "%s %s" % [g.name, g.mind])])
+
+
+func follows_the_fish() -> void:
+	await fresh()
+	pack.fish_taken()
+	var g := dog("yard-p3")
+	var other := dog("yard-1")
+	var far := g.position
+	for p: Vector3 in g._loop:                         # over the far end of its own round, so a lane goes there
+		if gap(p, g.position) > gap(far, g.position):
+			far = p
+	var roof := far + Vector3(0, 8, 0)                 # 8 up: no dog sees or bites him there
+	cat.position = roof
+	await secs(2.0)
+	ok(g.mind == "round", "the pack walks its rounds while the fish is not carried")
+	pack.carried = true
+	is_quiet = true
+	await secs(2.0)
+	ok(g.mind == "round", "and under a cat that carries it and does not run")
+	is_quiet = false
+	var from := gap(g.position, roof)
+	await secs(5.0)
+	ok(g.mind == "follow" and gap(g.position, roof) < 2.5 and from > 3.0 and bites == 0 and other.mind != "follow",
+		"a dog of the pack comes under a cat that runs with the fish 8 up, and waits: from %.1f to %.1f tiles in 5 s; the day's own dogs do not" % [from, gap(g.position, roof)])
+	is_quiet = true
+	var t := await until(func() -> bool: return g.mind == "return" or g.mind == "round", M.GIVE_UP_T + 2.0)
+	ok(t >= M.GIVE_UP_T - 0.5, "it goes back %.1f s after he stops running" % t)
+	pack.carried = false
 
 
 func heights() -> void:

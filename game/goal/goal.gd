@@ -9,6 +9,7 @@ const EDGE := 70.0          # how far inside the screen's edge the pointer stays
 const LIFT := 2.6           # tiles above the target's feet, when it is in view
 
 var words := ""
+var under := ""          # a second line under the goal: what the month asks, and this cat's chance
 var cam: Camera3D
 var target: Variant = null   # a Node3D, a Vector3, or null for no pointer
 
@@ -36,6 +37,8 @@ func _draw() -> void:
 		var column: Control = town.fish.get_parent() if "fish" in town else null
 		var y := 138.0 if column == null else maxf(138.0, column.position.y + column.size.y + 30.0)
 		Style.draw_words(self, Vector2(48, y), words, Style.SMALL, Look.PAPER, 6)
+		if under != "":
+			Style.draw_words(self, Vector2(48, y + 40.0), under, Style.SMALL, Look.PAPER, 6)
 	if target == null or cam == null or (target is Node3D and not is_instance_valid(target)):
 		return
 	var at: Vector3 = (target.global_position if target is Node3D else target) + Vector3.UP * LIFT

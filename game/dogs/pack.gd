@@ -15,6 +15,7 @@ var ground: Ground
 var cat: CharacterBody3D
 var quiet := Callable()
 var baits: Array = []       # where small fish lie
+var carried := false        # the watched cat has the big fish in his mouth: the game sets it
 
 var _to_come: Array = []    # the pack that comes out when the big fish is taken
 
@@ -25,6 +26,7 @@ func start(t: TownScript, stage: Dictionary) -> void:
 		dog.queue_free()
 	dogs = []
 	baits = []
+	carried = false
 	town = t
 	ground = Ground.new()
 	ground.build(town, {"push": 0})
@@ -61,6 +63,7 @@ func hunt(on := true) -> void:
 func fish_taken() -> void:
 	for d: Dictionary in _to_come:
 		_add(d)
+		dogs[-1].follows = true                        # "Done means" 6: the pack follows
 	_to_come = []
 
 
@@ -73,6 +76,15 @@ func eaten(where: Vector3) -> void:                    # two dogs may eat the sa
 	if where in baits:
 		baits.erase(where)
 		bait_eaten.emit(where)
+
+
+## The round a dealt dog walks, tile by tile, as dog.gd makes it. For the marks a death writes on the town.
+func round_of(dealt: Dictionary) -> PackedVector3Array:
+	var tile := func(c: Vector2i) -> Vector3: return Vector3(c.x + 0.5, town.ground[town.idx(c.x, c.y)], c.y + 0.5)
+	var out := PackedVector3Array([tile.call(dealt.round[0])])
+	for k in range(1, dealt.round.size()):
+		out.append_array(ground.way_tiles(out[-1], tile.call(dealt.round[k])))
+	return out
 
 
 func _add(dealt: Dictionary) -> void:

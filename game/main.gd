@@ -10,6 +10,7 @@ const Style := preload("res://look/ui/style.gd")
 const Hud := preload("res://look/ui/hud.gd")
 const Device := preload("res://look/ui/device.gd")
 const Fx := preload("res://look/fx/fx.gd")
+const Marks := preload("res://look/marks/marks.gd")
 const Keys := preload("res://game/input.gd")
 const Bonds := preload("res://game/bonds/bonds.gd")
 const Build := preload("res://game/build/build.gd")
@@ -71,6 +72,9 @@ var screens: Node                 # the title, the pause card, the morning card 
 var memory: Node                  # what the month remembers: receipts, fear, the scar; and it plays the cut-scenes
 var seen: Array = []              # the ids of the dogs the player has watched, kept through deaths, emptied on a new day
 var met: Array = []               # the kinds of dog fought
+var deaths: Array = []            # where a dog killed him this month: the marks stay (regression rule 6)
+var pack_seen := false            # a death came after today's pack was out: its rounds are written
+var written: Node3D               # what his deaths wrote on the town
 var days_left := 30
 var month: Dictionary
 var stage: Dictionary             # the day being played, as the deal made it
@@ -119,6 +123,8 @@ func _ready() -> void:
 		Sound.play("dog_flat", dog.position))
 	feel = Feel.new()
 	add_child(feel)
+	written = Node3D.new()
+	add_child(written)
 	veil = Veil.new()
 	add_child(veil)
 	track = Track.new()
@@ -172,6 +178,7 @@ func day(stage_index: int) -> void:
 	index = stage_index
 	hunted = false
 	watch = null
+	pack_seen = false
 	if index > 0:
 		days_left = 40 - 10 * index
 	var learned: Dictionary = flow.learned if flow != null else {}     # what the fights taught lasts the month
@@ -275,6 +282,7 @@ func day(stage_index: int) -> void:
 		if small > 0:                                  # the first playtest of the day: nothing said what a fish is for
 			street.set_hint("bait", "Lay a small fish close to a dog, or where it looks: it leaves its post to eat"))
 	today.fish_changed.connect(func(_small: int, _big: bool) -> void: _goal.call_deferred())
+	today.fish_changed.connect(func(_small: int, big: bool) -> void: pack.carried = big)       # the pack follows the fish
 	today.big_fish_taken.connect(func() -> void:
 		var had: int = pack.dogs.size()
 		pack.fish_taken()
@@ -360,6 +368,7 @@ func morning() -> void:
 		street.light.visible = false
 		street.light.modulate.a = 0.0               # the display shows its plates again by itself; the last day has no light to spend
 	cat.dogs = pack.dogs.duplicate()
+	_write()
 	Music.morning()
 	if last():
 		Music.set_state("last_day", true)
@@ -417,6 +426,8 @@ func _numbers() -> void:
 	flow.tux.hit = build.number("hit", now) + int(memory.scar == "ear")
 	cat.leap = build.number("leap", now) + int(memory.scar == "limp")
 	flow.push_more = build.number("push", now) + int(memory.scar == "claw")
+	if ways != null and not ways.needs.is_empty() and not opening:      # regression rule 10: the reading is in play, not only on the card of a death
+		goal.under = "THE WAY OUT ASKS %d, %d OR %d · THIS CAT: %s" % [ways.needs.road, ways.needs.wall, ways.needs.shutter, memory.chance(build.finds, "tom" in bonds.walks(index)).to_upper()]
 	street.build.set_build(flow.tux.hit, int(cat.leap), 2 + flow.push_more,
 		build.finds.map(func(f: Dictionary) -> String: return String(f.mark).to_lower() + ("" if build.counts(f, now) else "?")), "", {"ear": "hit", "limp": "leap", "claw": "push"}.get(memory.scar, ""))
 
@@ -441,9 +452,37 @@ func _hunt() -> void:
 	Music.set_state("fight")
 
 
+## Story, "The next month": "a leader kills you with a trick you did not know. Each time the game writes the trick down,
+## and you get past that leader on the next try." One thing he had not found is known now: its weak point, then its shrug.
+func _trick() -> void:
+	var known: Dictionary = flow.learned.get_or_add("leader", {})
+	for what: String in ["weak", "shrug"]:
+		var move := String(stage.leader.get(what, ""))
+		if move != "" and known.get(move, "") != what:
+			known[move] = what
+			return
+
+
+## What his deaths wrote on the town (regression rule 6): a cross where a dog killed him, cream dots along the round of
+## every dog he has watched today, and coral diamonds where today's pack walks, once a death has seen it out.
+func _write() -> void:
+	for mark: Node in written.get_children():
+		mark.free()
+	for at: Vector3 in deaths:
+		Marks.death(written).position = at
+	for dog: Node3D in pack.dogs:
+		if seen.has(dog.id):                           # `seen` is emptied on a new day: only a death brings it to a morning
+			Marks.round_marks(written, dog._loop)
+	if pack_seen:
+		for dealt: Dictionary in stage.pack:
+			Marks.round_marks(written, pack.round_of(dealt), true)
+
+
 ## The opening's death: how the player chose to die is kept as the scar, the town runs backwards, and day 1 begins.
 func _month_back() -> void:
 	opening = false
+	if cat.is_on_floor():
+		deaths.append(cat.position)                    # story: "You will not walk through the lane where you died"
 	flow.morning()                                     # it closes a fight that is open
 	cat.control = false
 	memory.opening_death(ways.nearest(cat.position, INF))
@@ -459,7 +498,7 @@ func _month_back() -> void:
 	watch = cats.kitten
 	await get_tree().create_timer(WAITS, false).timeout
 	await memory.play("a_month_back", {"town": town, "dressed": dressed, "cam": cam, "days_left": days_left,
-		"hide": [cat, pack, things, flow, labels, street, today, cats, ways, hazards, gates]})
+		"hide": [cat, pack, things, flow, labels, street, today, cats, ways, hazards, gates, written]})
 	day(1)
 
 
@@ -481,7 +520,7 @@ func _won(place: Dictionary) -> void:
 		story.kitten_finished = track.kinds.duplicate()
 		await memory.play(["first_ten_days", "second_ten_days", "last_ten_days"][index - 1], {"town": town, "dressed": dressed, "cam": cam,
 			"days_left": days_left - 10, "story": story, "next": month.stages[index + 1], "place": place, "ways": ways.needs,
-			"hide": [cat, pack, things, flow, labels, street, today, cats, ways, hazards, gates]})
+			"hide": [cat, pack, things, flow, labels, street, today, cats, ways, hazards, gates, written]})
 	else:
 		await Dusk.frame(self, place, night.cat)       # a test has no time for a film
 	day(index + 1)
@@ -540,6 +579,11 @@ func _died(by: String) -> void:
 	if opening:
 		_month_back()
 		return
+	if by == "dog":
+		deaths.append(cat.position)
+	pack_seen = pack_seen or today._taken
+	if by == "dog" and flow.killer == "leader" and index < 4:
+		_trick()
 	build.died()
 	lessons.died()
 	var line: String = memory.died({"by": by, "dog": flow.killer if by == "dog" else "", "place": "", "day": index, "knows": knows()})

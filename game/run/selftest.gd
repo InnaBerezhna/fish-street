@@ -59,6 +59,7 @@ func _run() -> void:
 		if is_nan(y) or absf(y - thing.at.y) > 0.3:
 			_ok(false, "the %s at %s is not on solid ground: %s" % [thing.what, thing.at, y])
 
+	_ok(main.goal.under == "THE WAY OUT ASKS 20, 9 OR 7 · THIS CAT: " + main.memory.chance([], false).to_upper(), "the morning says what the month asks and this cat's chance: %s" % main.goal.under)
 	_part("plain play")
 	await _hold("down", 400)
 	_ok(cat.position.distance_to(home) > 3.0, "holding down walks him off the roof: %s to %s" % [home, cat.position])
@@ -180,6 +181,10 @@ func _run() -> void:
 	await _wait(0.5)
 	_ok(main.memory.receipts.size() == line_count + 1, "at no hearts the death writes one receipt: %s" % [main.memory.receipts])
 	_ok(cat.position.distance_to(home) < 1.0, "Tux wakes at home")
+	var crosses: int = main.deaths.size()
+	var rounds: int = main.written.get_child_count() - crosses - main.stage.pack.size()
+	_ok(crosses == 1 and main.written.get_child(0).position.distance_to(home) > 3.0 and main.pack_seen and rounds >= 1,
+		"the death is written on the town: a cross where he died, %d rounds of dogs he watched, and the pack's %d" % [rounds, main.stage.pack.size()])
 	_ok(flow.tux.hearts == 3 - main.memory.grey(3) and flow.fight == null, "with %d hearts, %d grey" % [flow.tux.hearts, main.memory.grey(3)])
 	_ok(today.light == 3 and not cat.carry and today.small_fish == 0, "the light is back and he carries nothing")
 	_ok(_lying("fish").size() == main.stage.fish.size() and _lying("find").size() == 3, "the day's things lie where they lay")

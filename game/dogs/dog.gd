@@ -16,13 +16,15 @@ const HEAR_LIGHT := 12.0    # dogs note, the leader's traits: a light sleeper tu
 const LOOK_T := M.GIVE_UP_T # [ASSUMPTION] no note says how long it looks where a noise was: as long as for a lost cat
 const HUNT_RUN := 9.0       # [ASSUMPTION] the opening's pack outruns a cat, who runs 7.5: no note gives a hunting pace
 const SPRING := 6.0         # [ASSUMPTION] and springs at a cat above its bite from this near, or from where its way ends
-const CALM: Array[String] = ["round", "sleep", "sit", "noise", "return"]
+const FISH_FAR := 14.0      # [ASSUMPTION] the pack smells the big fish on a cat that runs from this far, at any height
+const CALM: Array[String] = ["round", "sleep", "sit", "noise", "return", "follow"]
 
 var kind := ""
 var n := 0
 var id := -1
 var home_y := 0.0           # the ground it stands on now
 var mind := "round"         # round, sleep, sit, alert, chase, crouch, eat, noise, return, spring
+var follows := false        # a dog of the pack that came out for the big fish: it follows the fish
 var hunt := false           # the opening's pack: it knows where the cat is, outruns him, and springs to where no lane goes
 var has_noticed := false
 var frozen := false:        # the fight has it
@@ -149,6 +151,10 @@ func _physics_process(dt: float) -> void:
 		_set_mind("alert", "alert")
 		_face(_seen)
 		_pack.noticed.emit(self)
+	elif follows and mind in ["round", "return"] and _smells_fish():
+		_set_mind("follow", "alert")
+		_lost = 0.0
+		_plan = 0.0
 	var pace: float = _num.speed * M.TROT
 	match mind:
 		"round":
@@ -160,6 +166,18 @@ func _physics_process(dt: float) -> void:
 		"return":
 			if _route.is_empty():
 				_settle()
+		"follow":                                      # under the fish, as near as the lanes go: it waits for him to come down
+			pace = _num.speed
+			_lost = 0.0 if _smells_fish() else _lost + dt
+			_plan -= dt
+			if _lost >= M.GIVE_UP_T:
+				go_home()
+			elif _lost == 0.0 and _plan <= 0.0:
+				_plan = REPLAN * 2.0
+				var at: Vector3 = _pack.cat.global_position
+				_route = _pack.ground.way(global_position, Vector3(at.x, home_y, at.z))        # under him, not the lane nearest his height
+			if _route.is_empty():
+				_face(_pack.cat.global_position)
 		"noise":
 			pace = _num.speed                          # TROT is the round's pace; a dog comes to a noise at its run
 			if not _route.is_empty():
@@ -351,6 +369,12 @@ func _can_bite() -> bool:
 	var at: Vector3 = _pack.cat.global_position
 	var up := at.y - home_y
 	return _flat(at).length() <= _num.bite and up <= _num.bite_up and up >= -1.0 and _clear_to(at)
+
+
+## The big fish, on a cat that runs. Story: "nothing chases a cat that does not run".
+func _smells_fish() -> bool:
+	return _pack.carried and is_instance_valid(_pack.cat) and not (_pack.quiet.is_valid() and _pack.quiet.call()) \
+		and _flat(_pack.cat.global_position).length() <= FISH_FAR
 
 
 func _smells_bait() -> bool:

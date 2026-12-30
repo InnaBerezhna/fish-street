@@ -179,6 +179,15 @@ func _run() -> void:
 	var b: Dictionary = flow.facts[boss]
 	_ok(flow.fight != null and flow.fight.start == "faceoff" and b.state == "up" and b.n == 10, "an unseen drop of 2 on the leader is a face-off and leaves it standing with 10: %s %s %d" % [flow.fight.start if flow.fight != null else "no fight", b.state, b.n])
 	_ok(Rules.preview(b, b.weak, 2).result == "back", "and a hit of 2 with its weak point, %s, puts it on its back" % b.weak)
+	# story: a leader that kills him with a trick he did not know has that trick written down
+	var trick: String = b.weak
+	_ok(flow.learned.get("leader", {}).get(trick, "") != "weak", "he does not know the leader's weak point yet")
+	flow.killer = "leader"
+	main._died("dog")
+	_ok(main.memory.receipts[-1] == "the leader is weak to %s" % trick.to_upper() and main.flow.learned.leader[trick] == "weak", "killed by the leader, the receipt says its weak point: \"%s\"" % main.memory.receipts[-1])
+	main.flow.killer = "terrier"
+	main._died("dog")
+	_ok(not "shrugs" in main.memory.receipts[-1] and not "weak" in main.memory.receipts[-1], "killed by another dog, nothing more of the leader's tricks is given: \"%s\"" % main.memory.receipts[-1])
 	main.morning()
 
 	print("RESULT failed=%d" % failed)

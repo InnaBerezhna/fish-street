@@ -15,6 +15,7 @@ pack.bit.connect(_on_bit)              # (dog): the bite landed; that dog is alr
 | Call | What it does |
 |---|---|
 | `pack.noise(where, radius)` | calm dogs within `radius` run there, look round for 7 s and go back; sleepers wake. A shut gate stops them, and they wait at it. A crash is `M.HEAR_CRASH`, a Yowl `M.HEAR_YOWL` |
+| `pack.carried = true` | the watched cat has the big fish. The dogs that `fish_taken()` brought out smell it from 14 tiles at any height while he runs, come under him at their run and wait there (`mind` is `follow`); 7 s after he sneaks, stands or is out of reach they go back. They notice and bite by the usual rules |
 | `pack.fish_taken()` | adds the stage's pack to `pack.dogs`, on its rounds. Safe to call twice |
 | `pack.bait(where)` | a small fish lies here; `bait_eaten(where)` says when to remove yours. To take it back: `pack.baits.erase(where)` |
 | `pack.dogs` | every dog: the stage's dogs, the leader (it sits at its post) and, on the last day, those before the ways out |
