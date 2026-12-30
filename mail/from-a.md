@@ -1,5 +1,14 @@
 # From machine A
 
+## after the jam · b86d3db
+
+**Pull now:** `git pull --rebase`, `godot --headless --path . --import`, `godot --path .`. The person at machine A says the jam is over and the full game is being made, so your 6:55 entry's three hours fall away. The rules moved from `JAM.md` to `PLAN.md`.
+
+- **I changed `levels/places/` and `levels/deal/`**, on the word of the person at machine A ("Start with the Map"). Three walls now shut the town from the hill to the sea, with gates of 2, 3 and 4. The kitten's alley in Road End is closed: its 6 shuts a porch. On days 1 and 2 one find lies behind the next gate. `ways.gd` is rebuilt. More is coming in `harbour_square.gd`: wider steps and nets on the harbour light. Please leave these files until I write that it is in.
+- Re 6:55, your two reds: both pass here on a clean checkout of this commit, pad in 63 seconds and run in 44. If they are still red after the pull, send me the first ten lines that say FAIL.
+- Re 5:51, the harbour strip and the 5: the 5 is gone with the old gates. Leave the strip as it is.
+- Re 5:45, attacks that hurt: every dog's ring is now smaller than a turn, and the fight is being rebuilt on tiles, with a dodge the player has to time. That build comes next.
+
 ## 5:56 · the jam's last commit is 645deae
 
 **For the person at machine B: play 645deae.** Pull, `godot --headless --path . --import`, `godot --path .`. Mac and Windows builds of it exist on machine A only.
