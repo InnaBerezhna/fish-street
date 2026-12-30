@@ -1,0 +1,209 @@
+extends Node
+## One plain line about a button, at the moment it first matters, once a month. See README.md.
+## Rules: features/interface/design.md, 3 and 4. It only reads the game.
+
+const Style := preload("res://look/ui/style.gd")
+const Fight := preload("res://look/ui/fight.gd")
+const M := preload("res://levels/metrics.gd")
+
+const QUIET := 60.0      # the note: no hint in the first minute. The brief asks for move and jump all the same
+const WAIT := 5.0        # the note: met, and not done within 5 seconds
+const SHOW := 5.0        # [ASSUMPTION] how long a line stays when the player does not do it
+const REST := 1.0        # [ASSUMPTION] between two lines
+const NEAR := 4.0        # [ASSUMPTION] "within a few tiles"
+const GATE := 5.0        # as the lead's own gate hint had it
+const WATCHED := 10.0    # a dog this near counts as met, as in main.gd
+
+## id: [action in Style.NAMES or "" for words alone, words, seconds from the first meeting, in a fight]. The first that is due shows.
+## [ASSUMPTION] What would be gone in 5 seconds (a dog below, an Again) does not wait.
+const LINES := {
+	"drop": ["pounce", "Jump and come down on the dog", 0.0, false],
+	"put": ["bat", "Put the big fish down to fight", 0.0, false],
+	"sneak": ["sneak", "Sneak behind dogs. Yellow is their sight", 0.0, false],
+	"bed": ["", "Stand still here with the fish", WAIT, false],
+	"bait": ["bait", "A small fish close to a dog lures it", 0.0, false],
+	"gate": ["bat", "Push the gate, or take the roofs", 0.0, false],
+	"move": ["", "", WAIT, false],                    # its words name the stick or the keys: see _words
+	"jump": ["pounce", "Hold it to jump higher", WAIT, false],
+	"again": ["", "Again! Jump and paw are back", 0.0, true],
+	"claw": ["claw", "Claw the dog beside you", WAIT, true],
+	"bat": ["bat", "Bat a thing at a dog", WAIT, true],
+	"pounce": ["pounce", "Jump, then land on a dog", WAIT, true],
+	"yowl": ["yowl", "Yowl hits every dog near you", WAIT, true],
+	"end": ["end", "Nothing left to do: end your turn", 0.0, true],
+}
+
+var game: Node3D
+var now := ""            # the id on screen, or ""
+var over := {}           # ids shown or done: they never show again this month
+var played := 0.0        # seconds the player has had the cat in hand
+
+var _met := {}           # id: when its moment first came
+var _left := 0.0
+var _rest := 0.0
+var _had_big := false
+var _layer := CanvasLayer.new()
+var _prompt := Fight.Prompt.new()
+
+
+func _init() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS          # it takes its line away when a card stops the tree
+	_layer.layer = 2                                 # as the street display
+	_prompt.visible = false
+	_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_layer.add_child(_prompt)
+	add_child(_layer)
+
+
+## A new morning. What was shown or done stays so: the node lives as long as the month.
+func start(main: Node3D) -> void:
+	game = main
+	_had_big = false
+	_hide()
+	for action: String in ["pounce", "bait", "bat"]:  # main.gd's own first-time lines: this node says them now
+		game.street.learned[action] = true
+	if not game.cat.jumped.is_connected(_jumped):    # each day has a new cat
+		game.cat.jumped.connect(_jumped)
+		game.cat.landed_on.connect(_landed_on)
+
+
+func _jumped() -> void:
+	_done("jump")
+
+
+func _landed_on(_dog: Node3D, _top: float, _street: bool, _timed: bool) -> void:
+	_done("drop")
+	if game.flow.fight != null:
+		_done("pounce")
+
+
+func _process(dt: float) -> void:
+	if not _open():
+		_hide()
+		return
+	var fighting: bool = game.flow.fight != null
+	if now != "" and LINES[now][3] != fighting:
+		_hide()
+	played += dt
+	_watch(fighting)
+	if now != "":
+		_left -= dt
+		if _left <= 0.0:
+			_hide()
+		return
+	_rest -= dt
+	for id: String in LINES:
+		if over.has(id) or LINES[id][3] != fighting or (played < QUIET and not id in ["move", "jump"]) or not _due(id):
+			continue
+		if not _met.has(id):
+			_met[id] = played
+		if played - _met[id] >= LINES[id][2] and _rest <= 0.0:
+			_show(id)
+			return
+
+
+## The player has a cat in hand: no title, card, film, frame or dogs' side.
+func _open() -> bool:
+	if get_tree().paused or not game.street.visible or game.street.hint.is_visible_in_tree():      # a refused gate speaks through the street's own line
+		return false
+	return not game.flow.busy if game.flow.fight != null else game.cat.control
+
+
+# ---------------------------------------------------------------- when
+
+func _due(id: String) -> bool:
+	var cat: CharacterBody3D = game.cat
+	var flow: Node = game.flow
+	var today: Node3D = game.today
+	var on: bool = cat.is_on_floor()
+	match id:
+		"move":
+			return true
+		"jump":
+			return over.has("move") and on
+		"drop":
+			return on and not cat.carry and cat.dogs.any(func(d: Node3D) -> bool:
+				return cat.position.y - d.home_y >= M.STOMP_MIN and _flat(d.position) <= NEAR)
+		"sneak":
+			return game.pack.dogs.any(func(d: Node3D) -> bool:
+				return d.fan.visible and absf(cat.position.y - d.position.y) < M.SIGHT_UP and _flat(d.position) <= M.DOG[d.kind].see + NEAR)
+		"put":
+			return today.has_big and game.pack.dogs.any(func(d: Node3D) -> bool: return d.down == "" and _flat(d.position) <= WATCHED)
+		"bed":
+			return today.has_big and today._beds.any(func(b: Dictionary) -> bool: return cat.position.distance_to(today._middle(b)) <= NEAR / 2.0)
+		"bait":
+			return today.small_fish > 0 and not today.has_big and game.pack.dogs.any(func(d: Node3D) -> bool: return d.down == "" and _flat(d.position) <= WATCHED)
+		"gate":
+			return game.gates._shut.any(func(g: Dictionary) -> bool:
+				return absf(cat.position.y - g.solid[0].position.y) < game.gates.UP and _flat(Vector3(g.gate.x, 0, g.gate.z)) <= GATE)
+		"pounce":
+			return flow.me.kind == "tux" and _chip(id)          # the big tomcat's is a slam
+		"claw", "bat", "yowl":
+			return _chip(id)
+		"end":
+			return flow.hand.is_on_floor() and not flow._chips.is_empty() and not ["pounce", "claw", "bat", "yowl"].any(_chip)
+		"again":
+			return not flow.fight._again.is_empty()
+	return false
+
+
+func _chip(move: String) -> bool:
+	return game.flow._chips.get(move, ["", false, false])[1]
+
+
+func _flat(at: Vector3) -> float:
+	return Vector2(at.x - game.cat.position.x, at.z - game.cat.position.z).length()
+
+
+# ---------------------------------------------------------------- done
+
+## What the player does by himself needs no hint.
+func _watch(fighting: bool) -> void:
+	var cat: CharacterBody3D = game.cat
+	if Input.get_vector("left", "right", "up", "down").length() > 0.05:
+		_done("move")
+	if cat.sneak:
+		_done("sneak")
+	if _had_big and not game.today.has_big:
+		_done("put")
+	_had_big = game.today.has_big
+	if not game.pack.baits.is_empty():
+		_done("bait")
+	if Input.is_action_just_pressed("bat") and not game.gates.near(cat.position).is_empty():
+		_done("gate")
+	if fighting:
+		for move: String in ["claw", "bat", "yowl"]:
+			if Input.is_action_just_pressed(move) and _chip(move):
+				_done(move)
+		if Input.is_action_just_pressed("end_turn"):
+			_done("end")
+
+
+func _done(id: String) -> void:
+	over[id] = true
+	if now == id:
+		_hide()
+
+
+# ---------------------------------------------------------------- the line
+
+func _words(id: String) -> String:
+	if id == "move":                                 # shortcut: the kit has no sign for the stick, give it one in Style.NAMES
+		return "The left stick moves Tux" if Style.pad else "The arrow keys move Tux"
+	return LINES[id][1]
+
+
+func _show(id: String) -> void:
+	over[id] = true
+	now = id
+	_left = SHOW
+	_prompt.set_prompt(LINES[id][0], _words(id))
+	Style.anchor(_prompt, Control.PRESET_BOTTOM_LEFT if LINES[id][3] else Control.PRESET_CENTER_BOTTOM)      # in a fight the chips have the right side
+	_prompt.visible = true
+
+
+func _hide() -> void:
+	if now != "":
+		_rest = REST
+	now = ""
+	_prompt.visible = false

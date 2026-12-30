@@ -239,6 +239,9 @@ func _wires() -> void:
 	await _wait(3.0)
 	_ok(hurts.size() == 1, "frozen, it does not spark")
 	hz.frozen = false
+	Kit.set_live(live.piece, true)                     # as if he died in the middle of a burst
+	hz.start(main.town, main.stage, cat, main.dressed)
+	_ok(not live.piece.get_node("Sparks").visible, "the morning after a death in a burst shows no sparks on a safe wire")
 
 
 ## Every trouble back as dealt, after a part has used them.

@@ -71,17 +71,20 @@ func _process(dt: float) -> void:
 	_ghost_dog(from)
 
 
-# One dog a frame. shortcut: a dog keeps its ghost once a house has hidden it, take it off again if the draw calls show in a frame time
+# One dog a frame: a ghost is about 195 draw calls, so only a dog hidden now wears one
 func _ghost_dog(from: Vector3) -> void:
 	if not is_instance_valid(pack) or pack.dogs.is_empty():
 		return
 	_turn = (_turn + 1) % pack.dogs.size()
 	var dog: Node3D = pack.dogs[_turn]
 	var at := dog.global_position + Vector3(0, 0.5, 0)
-	if dog.look.has_node("Ghost") or not _cam.is_position_in_frustum(at):
-		return
-	if items.any(func(it: Dictionary) -> bool: return (it.box as AABB).intersects_segment(from, at) != null):
+	var hidden: bool = _cam.is_position_in_frustum(at) and items.any(func(it: Dictionary) -> bool: return (it.box as AABB).intersects_segment(from, at) != null)
+	if hidden and not dog.look.has_node("Ghost"):
 		Ghost.on(dog.look, Look.CORAL)
+	elif not hidden and dog.look.has_node("Ghost"):
+		dog.look.get_node("Ghost").free()
+		for m: MeshInstance3D in dog.look.find_children("*", "MeshInstance3D", true, false):
+			m.material_overlay = null
 
 
 func _show(it: Dictionary, amount: float) -> void:

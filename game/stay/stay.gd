@@ -55,6 +55,7 @@ func _play(game: Node3D, way: String, knows: Array, behind: String) -> Dictionar
 	elif way == "dogs":
 		last = _lanes(road, corner)
 	if behind != "":
+		game.cats.get(behind).visible = false          # or the grey cat is there twice
 		tom = _make(behind, _way_down(home, corner)[1], "")
 		_wake(tom)
 		with_tux = [tom]

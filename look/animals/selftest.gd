@@ -56,6 +56,14 @@ func _run() -> void:
 		tux.set_scar(scar)
 		await process_frame
 		_ok(tux.scar == scar, "scar '%s' did not set" % scar)
+	tux.feel.state = ""
+	tux.feel.action = ""
+	for step: Array in [[5.0, -1.0], [0.9, -15.0], [1.2, 11.0]]:      # a long fall onto a dog, and the throw back up
+		tux.get_parent().position.y = step[0]
+		tux.feel.feed(Vector3(0, step[1], 0), false)
+		await physics_frame
+		await physics_frame
+	_ok(tux.feel.pose == "jump", "thrown up off a dog he shows '%s'" % tux.feel.pose)
 	for k: String in Bird.KINDS:
 		var bird := Bird.make(k)
 		root.add_child(bird)

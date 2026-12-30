@@ -116,6 +116,8 @@ var scar := ""                    # "", "ear", "limp" or "claw": change it with 
 var _scar_ear: Array = []         # the ear that can be torn: its two meshes, and the whole and the torn shape of each
 var _claw: MeshInstance3D         # the split in the white paw's claw
 var _jaw_rest := 0.0
+const AWAY := 2.0                 # metres outside the camera's view where an animal is no longer posed
+var _away := false
 var _windup := 0.0                # seconds of crouch left before a jump: see crouch()
 var _tail_shown: Array[float] = []   # the tail as drawn: it follows feel.tail over a few frames, so a take-off cannot flip it
 var _top := {}                    # the options the head and all that sits on it share: they are outlined as one shape
@@ -809,6 +811,11 @@ func _process(delta: float) -> void:
 	if _flash_until > 0 and Time.get_ticks_msec() >= _flash_until:
 		_flash_until = 0
 		Look.set_all(_turn, "flash", 0.0)
+	var eye := get_viewport().get_camera_3d()
+	if eye != null and eye.get_frustum().any(func(side: Plane) -> bool: return side.distance_to(global_position) > AWAY):
+		_away = true                                     # nobody sees it: posing 34 of them took a third of the frame
+		_windup = maxf(_windup - delta, 0.0)
+		return
 	var pose := "still" if f.state == "still" and f.action == "" else f.pose      # the dead: no breath, no blink, nothing moves
 	var dog: bool = not spec["cat"]
 	var want: Dictionary = DOG_POSES[pose] if dog and DOG_POSES.has(pose) else POSES.get(pose, {})
@@ -821,6 +828,9 @@ func _process(delta: float) -> void:
 		pose = "crouch"
 		want = {"crouch": 0.95, "head_y": -0.06, "f_swing": 0.2, "b_swing": 0.8}      # down on folded hind legs, gathered to spring
 		k = 1.0 - exp(-45.0 * delta)                        # there are only about three frames: get down fast
+	if _away:                                            # back in view: straight into the pose, not eased from an old one
+		_away = false
+		k = 1.0
 	for key: String in _p:
 		_p[key] = lerpf(_p[key], float(want.get(key, 0.0)) + float(add.get(key, 0.0)), k)
 	var go := clampf(f.speed / (f.run_speed * 1.5), 0.0, 1.0)

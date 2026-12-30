@@ -102,6 +102,7 @@ func _day(way: String, kinds: Array, out: bool, stopped_by: String, behind := ""
 		_ok(flat == ([first] if first != stopped_by else []), "  the first dog of its way goes flat only if it has finished that kind: %s" % [flat])
 	if behind != "":
 		_ok(stay.tom.position.distance_to(at) < 9.0, "  the cat of two nights is behind it: %.1f" % stay.tom.position.distance_to(at))
+		_ok(not main.cats.get(behind).visible, "  and is there once")
 
 
 ## The pause button, held for a second.

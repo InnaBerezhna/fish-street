@@ -60,6 +60,7 @@ const DATA := {
 			],
 			"numbers": [{"on": "where_20", "value": 20, "at": -2.0}],
 			"cues": [{"at": 0.0, "music": "sea_only"}, {"at": 1.7, "cue": "kitten_meow"}],
+			"text": {"caption": "Last day of the month. The dogs killed Tux."},
 		},
 		{
 			"id": "the-town-runs-backwards", "who": "tux", "tux": "in", "rank": 1, "seconds": 4.0, "back": true,
@@ -76,7 +77,7 @@ const DATA := {
 			"dials": {"sun": -360.0},
 			"numbers": [{"on": "where_20", "value": 20, "at": 0.4, "faded": true}],
 			"cues": [{"at": 0.0, "music": "backwards"}, {"at": 0.2, "cue": "claws_backwards"}],
-			"text": {"count": "Ten days left"},
+			"text": {"count": "Ten days left", "caption": "Time runs back one month."},
 		},
 		{
 			"id": "the-kitten-shrinks", "who": "tux", "tux": "in", "rank": 1, "seconds": 4.0, "back": true,
@@ -87,7 +88,7 @@ const DATA := {
 			"dials": {"sun": -720.0, "kitten": 0.0},
 			"numbers": [{"on": "where_20", "gone": true}],
 			"cues": [{"at": 0.4, "cue": "paws_backwards"}],
-			"text": {"count": "Twenty days left"},
+			"text": {"count": "Twenty days left", "caption": "Time runs back one month."},
 		},
 		{
 			"id": "the-same-roof-a-month-earlier", "who": "tux", "tux": "in", "rank": 1, "seconds": 4.0, "back": true,
@@ -252,7 +253,7 @@ const DATA := {
 			"cues": [{"at": 0.5, "cue": "growl"}, {"at": 0.9, "music": "music_box"}, {"at": 3.3, "music": "silence"}],
 		},
 		{
-			"id": "keep-up", "who": "tux", "rank": 1, "seconds": 4.0,
+			"id": "keep-up", "who": "tux", "rank": 1, "seconds": 6.0,
 			"shot": {"move": "travel", "enter": "cut", "wide": true, "wait": 1.8,
 				"a": {"on": "old", "with": ["tux", "kitten"], "size": 7.4, "stand": [30, 28], "room": "none"},
 				"b": {"on": "tux", "size": "wide", "stand": "day"}}, "still": 1.4,
@@ -267,7 +268,9 @@ const DATA := {
 				{"who": "old", "do": "walk", "to": "lane_west", "at": 1.1, "for": 2.9},
 			],
 			"cues": [{"at": 0.0, "music": "morning"}, {"at": 1.1, "cue": "old_paws"}],
-			"text": {"who": "old", "say": "Keep up. I'll show you once."},
+			# the old cat speaks, and then the frame play starts on says where the player is
+			"text": {"who": "old", "say": "Keep up. I'll show you once.", "until": 2.5,
+				"title": "ONE MONTH EARLIER", "caption": "30 days to get the kitten out of town", "from": 2.6},
 		},
 	],
 }

@@ -29,7 +29,9 @@ func _process(_dt: float) -> void:
 
 
 func _draw() -> void:
-	var town := get_parent()                        # the street display: its left column comes and goes
+	var town := get_parent()                        # the street display: its left column comes and goes, and a fight clears all but the hearts
+	if town.get("_fight") == true:
+		return
 	if words != "":
 		var column: Control = town.fish.get_parent() if "fish" in town else null
 		var y := 138.0 if column == null else maxf(138.0, column.position.y + column.size.y + 30.0)

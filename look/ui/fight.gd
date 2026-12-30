@@ -53,6 +53,8 @@ class Pinned extends Control:
 		var area := Rect2(Vector2(SAFE.x, SAFE.y), get_viewport_rect().size - Vector2(SAFE.x + SAFE.z, SAFE.y + SAFE.w))
 		# a label of a thing that is far off the screen is not drawn at all; one near an edge stays whole inside it
 		visible = shown and not _cam.is_position_behind(p) and area.grow(260.0).has_point(at)
+		if not visible:
+			return
 		var head := _head(at)
 		var home := Vector2(head.x, at.y) - Vector2(size.x * 0.5 if foot < 0.0 else foot, size.y) + nudge
 		position = home.clamp(area.position, (area.end - size).max(area.position)).round()
@@ -105,8 +107,8 @@ class HitNumber extends Pinned:
 		custom_minimum_size = size
 		queue_redraw()
 		if is_inside_tree():
-			var t := create_tween()
-			t.tween_property(self, "nudge", Vector2(0, -60), seconds).from(Vector2.ZERO)
+			var t := create_tween().set_ignore_time_scale(true)      # a hit-stop holds the street, not the number
+			t.tween_property(self, "nudge", Vector2(0, -60), seconds).from(Vector2.ZERO).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 			t.tween_callback(queue_free)
 
 	func _draw() -> void:
@@ -444,11 +446,12 @@ class Banner extends Control:
 		word = words.to_upper()
 		sub = line
 		action = which
+		big = mini(Style.HUGE, int(Style.HUGE * 1500.0 / Style.width(word, Style.HUGE)))      # a long name must not leave the screen
 		_fit()
 		visible = true
 		if is_inside_tree():
 			scale = Vector2(1.25, 1.25)
-			_tween = create_tween()
+			_tween = create_tween().set_ignore_time_scale(true)
 			_tween.tween_property(self, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			if action == "":
 				_tween.tween_interval(seconds)
@@ -558,7 +561,7 @@ class TurnPlate extends Control:
 class FightCard extends Control:
 	var _rows: Array = []
 
-	func set_result(turns: int, biggest: int, chain: int, hearts_lost: int, seconds := 2.4) -> void:
+	func set_result(turns: int, biggest: int, chain: int, hearts_lost: int, seconds := 2.7) -> void:
 		_rows = [["TURN" if turns == 1 else "TURNS", str(turns)], ["BIGGEST HIT", str(biggest)], ["LONGEST CHAIN", str(chain)], ["HEART LOST" if hearts_lost == 1 else "HEARTS LOST", str(hearts_lost)]]
 		custom_minimum_size = Vector2(800, 150)
 		size = custom_minimum_size
@@ -630,7 +633,7 @@ class EyesCut extends Control:
 		if _tween != null:
 			_tween.kill()
 		position = Vector2(view.x, 0)
-		_tween = create_tween()
+		_tween = create_tween().set_ignore_time_scale(true)
 		_tween.tween_property(self, "position:x", mid, 0.12).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		_tween.tween_interval(hold)
 		_tween.tween_property(self, "position:x", -WIDE - 60.0, 0.12).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)

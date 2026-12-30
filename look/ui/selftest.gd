@@ -688,7 +688,7 @@ func _layout() -> void:
 		fight.chips.set_chip("yowl", "1 each, 2 more hear")
 		fight.set_tag("Grey")
 		fight.turn.set_turn("the big tomcat", true, 2)
-		fight.banner.set_banner("weak point")
+		fight.banner.set_banner("The big tomcat's turn")
 		await frames(3)
 		var screen := Rect2(Vector2.ZERO, Vector2(canvas))
 		var day: Array[Control] = [town.hearts, town.light, town.days, town.fish, town.build, town.receipts, town.hint]

@@ -419,6 +419,8 @@ func _add_wire(box: Rect2i, th: Dictionary, piece: Node3D, live: bool) -> void:
 	var along_x := box.size.x >= box.size.y
 	var w := {"box": box, "y": float(th.y), "along_x": along_x, "type": th.type, "run": 0.0, "piece": piece, "live": live, "clock": 0.0, "bit": false, "bolts": []}
 	if live:
+		if piece != null:
+			Kit.set_live(piece, false)         # a death in the middle of a burst left its sparks on
 		for end: Vector2i in [box.position, box.end - Vector2i.ONE]:
 			var f := Flat.new(true)            # a coral bolt over each post: this wire is live
 			f.colour = Look.INK

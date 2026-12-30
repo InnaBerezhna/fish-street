@@ -14,6 +14,7 @@ const Keys := preload("res://game/input.gd")
 const Bonds := preload("res://game/bonds/bonds.gd")
 const Build := preload("res://game/build/build.gd")
 const Goal := preload("res://game/goal/goal.gd")
+const Hints := preload("res://game/hints/hints.gd")
 const Track := preload("res://game/stay/track.gd")
 const Stay := preload("res://game/stay/stay.gd")
 const Hazards := preload("res://game/hazards/hazards.gd")
@@ -54,6 +55,7 @@ var films := false                # a test that wants the night films without th
 var with_title := true            # a test sets it false before the scene enters the tree
 var feel: Node
 var track: Node                   # how the month was played: roofs, ground or dogs
+var hints: Node                   # one line about a button, the first time it matters
 var goal: Control                 # the goal of the day and a pointer to it
 var hazards: Node3D               # the troubles of the roofs: pigeons, a crow, loose tiles, wet tin, wires
 var veil: Node                    # a house between the camera and a cat turns pale
@@ -86,6 +88,7 @@ var dressed: Dictionary           # what the dresser made: the town's drawn piec
 var street: Control               # the street display
 var labels: CanvasLayer           # numbers over dogs, and the fight display
 var eye := Vector3.ZERO           # where the camera looks, trailing the cat
+var lead := Vector3.ZERO          # how far ahead of him it looks now
 var zoom := 1.0
 
 
@@ -115,6 +118,8 @@ func _ready() -> void:
 	add_child(veil)
 	track = Track.new()
 	add_child(track)
+	hints = Hints.new()
+	add_child(hints)
 	screens = Screens.new()
 	add_child(screens)
 	screens.done.connect(func() -> void: _deal(randi() % 100000))      # the end card's one prompt: a new month, dealt afresh
@@ -310,6 +315,7 @@ func morning() -> void:
 	var home: Dictionary = town.things_of(["home"])[0]
 	cat.put(Vector3(home.x + 0.5, home.y, home.z + 0.5))
 	eye = cat.position
+	zoom = 1.0                                         # a morning after a wide fight does not start pulled back
 	feel.calm()
 	Look.aim(cam, eye, zoom)                       # the title holds the tree, so the first frame must already look at him
 	Engine.time_scale = 1.0
@@ -350,6 +356,7 @@ func morning() -> void:
 	street.light.set_light(3)
 	street.days.set_days(days_left)
 	_goal()
+	hints.start(self)                              # it says the first-time lines below itself, and marks them as said
 	if index == 1 and not opening:                 # the first playtest of the day: the goal was never said
 		street.set_hint("pounce", "Drop on a dog from above. Take the leader's big fish to a cat before dusk")
 
@@ -396,6 +403,19 @@ func _numbers() -> void:
 	flow.push_more = build.number("push", now) + int(memory.scar == "claw")
 	street.build.set_build(flow.tux.hit, int(cat.leap), 2 + flow.push_more,
 		build.finds.map(func(f: Dictionary) -> String: return String(f.mark).to_lower() + ("" if build.counts(f, now) else "?")), "", {"ear": "hit", "limp": "leap", "claw": "push"}.get(memory.scar, ""))
+
+
+## The opening ran out before a dog killed him. The second playthrough: the film came "before any death", so the end is shown and said first.
+func _caught() -> void:
+	clock = -INF                                       # once
+	cat.control = false
+	goal.set_goal("THE PACK HAS FOUND TUX")
+	feel.hurt(cat.position)
+	feel.flash(cat.look, 0.3)
+	Music.death()
+	await get_tree().create_timer(2.2, false).timeout
+	if opening:
+		_died("dog")
 
 
 ## The opening's death: how the player chose to die is kept as the scar, the town runs backwards, and day 1 begins.
@@ -445,10 +465,10 @@ func last() -> bool:
 func _out(way: String) -> void:
 	memory.calm()
 	feel.calm()
-	cat.control = false
 	cats.frozen = true
 	hazards.frozen = true
 	flow.morning()                                     # it closes a fight that is open
+	cat.control = false                                # after it: closing a fight gives control back
 	var who: Array = ["Tux"] + bonds.follows_out(way).map(func(c: String) -> String: return NAMES[c])
 	var stayed: Array = bonds.stays_behind(way).map(func(c: String) -> String: return STAYS.get(c, NAMES[c].capitalize() + " stays in town."))
 	set_process_unhandled_input(false)
@@ -462,6 +482,7 @@ func _out(way: String) -> void:
 func _stay() -> void:
 	get_tree().paused = false
 	morning()
+	memory.mornings -= 1                               # the day without you is not a morning of his
 	var behind: String = bonds.kept()                  # the grown cat with two nights walks behind the kitten
 	if behind == "tom":
 		cats.tom.visible = false                       # game/stay/ brings its own
@@ -482,6 +503,8 @@ func knows() -> Dictionary:
 
 ## Tux died: the death writes its receipt, and the morning starts again.
 func _died(by: String) -> void:
+	if not is_processing_unhandled_input():            # a film or a frame is playing: the day is already won or left
+		return
 	if opening:
 		_month_back()
 		return
@@ -495,7 +518,7 @@ func _died(by: String) -> void:
 		morning()
 		return
 	feel.calm()                                        # a bite's hit-stop would leave the card running at a twentieth of its speed
-	screens.morning(line, memory.receipts, memory.chance(), days_left, memory.mornings + 1, index == 4)
+	screens.morning(line, memory.receipts, memory.chance(build.finds, "tom" in bonds.walks(index)), days_left, memory.mornings + 1, index == 4)
 	get_tree().paused = true                           # after the card: a pause card it closes would unpause the tree
 
 
@@ -509,12 +532,20 @@ func _process(dt: float) -> void:
 		if clock > PACK_COMES and fmod(clock, 2.0) < dt:
 			pack.noise(cat.position, 80.0)             # the noise brings the pack
 		if clock > OPENING_LONGEST and flow.fight == null:
-			_died("dog")
+			_caught()
 	for dog: Node3D in pack.dogs:                      # shortcut: a dog within 10 tiles counts as watched, ask the camera when the receipts read wrong
 		if not seen.has(dog.id) and dog.position.distance_to(cat.position) < 10.0:
 			seen.append(dog.id)
 	var fight: Dictionary = flow.frame()
-	var to: Vector3 = fight.get("at", cat.position + Vector3(cat.velocity.x, 0, cat.velocity.z) * LEAD)
+	lead = lead.lerp(Vector3(cat.velocity.x, 0, cat.velocity.z) * LEAD, 1.0 - exp(-4.0 * dt))      # [ASSUMPTION] eased, so a tap of the stick does not swing the view
+	var to: Vector3 = fight.get("at", cat.position + lead)
+	if fight.is_empty():                               # on a high edge it looks lower, or the street he would drop to is under the screen
+		var low := to.y
+		for ahead in range(1, 5):                      # the four tiles on the sea side of him
+			var tile := Vector2i(floori(cat.position.x), floori(cat.position.z) + ahead)
+			if town.inside(tile.x, tile.y) and town.standable(town.idx(tile.x, tile.y)):
+				low = minf(low, town.top[town.idx(tile.x, tile.y)])
+		to.y = clampf(low + 7.0, to.y - 5.0, to.y)     # [ASSUMPTION] a drop of 7 fits under him as it is; 5 lower still keeps a jump on screen
 	eye.x = lerpf(eye.x, to.x, 1.0 - exp(-8.0 * dt))
 	eye.z = lerpf(eye.z, to.z, 1.0 - exp(-8.0 * dt))
 	eye.y = lerpf(eye.y, maxf(to.y, 0.0), 1.0 - exp(-4.0 * dt))      # slower, so a jump does not pump the screen; it does not follow him into the sea

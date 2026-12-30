@@ -238,6 +238,10 @@ func crashed(where: Vector3) -> void:
 
 ## A dog bit Tux in the street (the pack's signal). It starts a fight as Caught.
 func bitten(dog: Node3D) -> void:
+	if fight != null and not (facts.has(dog) and Rules._has(fight.dogs, facts[dog])):   # a dog outside the fight bit: it goes home and does not stay frozen
+		dog.frozen = false
+		dog.go_home()
+		return
 	if fight != null or tux.is_empty() or tux.hearts <= 0:   # two bites in one tick are one death
 		return
 	tux.hearts -= 1
@@ -463,7 +467,7 @@ func frame() -> Dictionary:
 	for d: Dictionary in fight.active():
 		lo = lo.min(d.body.position)
 		hi = hi.max(d.body.position)
-	var wide := maxf(hi.x - lo.x, (hi.z - lo.z) * 1.8) + 6.0
+	var wide := maxf(hi.x - lo.x, (hi.z - lo.z) * 1.8 + (hi.y - lo.y) * 1.6) + 6.0      # a roof over the street needs height too
 	return {"at": (lo + hi) * 0.5, "zoom": clampf(wide / M.SCREEN_W, 1.0 / 1.15, 1.4)}      # Look.aim's zoom is the camera's distance
 
 
@@ -606,6 +610,8 @@ func _pile() -> void:
 	for e: Dictionary in fight.pile_on():
 		if e.word == "pile-on":
 			_show(e.dog.body, {"dealt": e.dealt, "result": e.result, "again": false, "weak": false, "shrugged": false}, "pounce")
+	if fight == null:                                  # the pile-on flattened the last leader and the fight is closed
+		return
 	_dogs_side([])
 
 

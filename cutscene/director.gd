@@ -41,6 +41,8 @@ const PAN_LEAD := 0.5      # a pan waits this long on its subject before it goes
 const PAN_REST := 0.9      # and rests this long on what it went to
 const TOUR_REST := 1.0     # a tour rests this long on each of its stops
 const COUNT_SIZE := 56
+const CAPTION_SIZE := 60
+const TITLE_SIZE := 130
 
 var max_rank := 3                        # beats above this rank are left out (3 plays everything)
 var narrator_on := false                 # the narrator's lines are shown and spoken
@@ -92,6 +94,8 @@ var _bar_low: ColorRect
 var _line: Label
 var _tail: Polygon2D        # from the words down to who says them
 var _count: Label
+var _caption: Label      # what the player must be told, large, in the middle of the picture's top
+var _title: Label        # one line at title size in the middle of the picture; a caption then stands under it
 var _narrator: Label
 var _ring: Control
 var _note: Label
@@ -835,6 +839,8 @@ func frame_faults() -> PackedStringArray:
 		return out
 	if b.get("text", {}).has("count") and count_rect().intersects(rect):
 		out.append("the count of days covers %s" % who)
+	if _caption.visible and _title.text == "" and _caption.get_rect().intersects(rect):
+		out.append("the caption covers %s" % who)
 	if b.get("tux", "") == "in":
 		var tux := screen_rect("tux")
 		if not picture.encloses(tux) or tux.size.y < picture.size.y * 0.1:
@@ -873,9 +879,12 @@ func _overlay() -> void:
 	_line = Style.label("", 40)
 	_line.add_theme_stylebox_override("normal", Style.plate(Look.INK))
 	_count = Style.label("", COUNT_SIZE)
+	_caption = Style.label("", CAPTION_SIZE)
+	_caption.add_theme_stylebox_override("normal", Style.plate(Look.INK))
+	_title = Style.label("", TITLE_SIZE, Look.MARIGOLD)
 	_narrator = Style.label("", Style.BODY)
 	_note = Style.label("", Style.SMALL)
-	for l: Label in [_line, _count, _narrator, _note]:
+	for l: Label in [_line, _count, _caption, _title, _narrator, _note]:
 		l.visible = false
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_layer.add_child(l)
@@ -891,6 +900,8 @@ func _words(b: Dictionary) -> void:
 	var text: Dictionary = b.get("text", {})
 	_line.text = str(text.get("say", ""))
 	_count.text = str(text.get("count", ""))
+	_caption.text = str(text.get("caption", ""))
+	_title.text = str(text.get("title", ""))
 	var said: Dictionary = b.get("narrator", {})
 	_narrator.text = str(said.get("say", "")) if narrator_on else ""
 	if narrator_on and said.has("voice") and ResourceLoader.exists(str(said["voice"])):
@@ -916,9 +927,10 @@ func _paint() -> void:
 	var fade := smoothstep(0.0, 0.35, local) * (1.0 - smoothstep(seconds - 0.5, seconds - 0.1, local)) if _skip == 0 else 0.0
 	var rise := (1.0 - smoothstep(0.0, 0.35, local)) * 14.0
 	var text: Dictionary = b.get("text", {})
-	_line.visible = _line.text != "" and fade > 0.01
+	var said := fade * (1.0 - smoothstep(float(text.get("until", 0.0)) - 0.4, float(text.get("until", 0.0)), local)) if text.has("until") else fade
+	_line.visible = _line.text != "" and said > 0.01
 	if _line.visible:
-		_line.modulate.a = fade
+		_line.modulate.a = said
 		_line.reset_size()
 		var spot := Vector2(view.x * 0.5, view.y * 0.7)
 		var who = _now(text.get("who", ""))
@@ -932,13 +944,24 @@ func _paint() -> void:
 		var mouth := camera.unproject_position(_now(text["who"]) + Vector3(0, 0.6, 0))
 		var from := Vector2(clampf(mouth.x, _line.position.x + 30.0, _line.position.x + _line.size.x - 30.0), _line.position.y + _line.size.y - 4.0)
 		_tail.visible = mouth.y > from.y
-		_tail.modulate.a = fade
+		_tail.modulate.a = said
 		_tail.polygon = PackedVector2Array([from - Vector2(16, 0), from + Vector2(16, 0), mouth])
 	_count.visible = _count.text != "" and fade > 0.01
 	if _count.visible:
 		_count.modulate.a = fade
 		_count.reset_size()
 		_count.position = count_rect().position          # always the same place, and it does not move
+	var told := fade * smoothstep(0.0, 0.35, local - float(text.get("from", 0.0)))
+	_title.visible = _title.text != "" and told > 0.01
+	if _title.visible:
+		_title.modulate.a = told
+		_title.reset_size()
+		_title.position = Vector2((view.x - _title.size.x) * 0.5, view.y * 0.42 - _title.size.y)
+	_caption.visible = _caption.text != "" and told > 0.01
+	if _caption.visible:
+		_caption.modulate.a = told
+		_caption.reset_size()
+		_caption.position = Vector2((view.x - _caption.size.x) * 0.5, view.y * 0.45 if _title.text != "" else bar + 28.0)
 	_narrator.visible = _narrator.text != "" and fade > 0.01
 	if _narrator.visible:
 		_narrator.modulate.a = fade

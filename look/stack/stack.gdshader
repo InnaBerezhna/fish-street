@@ -226,4 +226,7 @@ void fragment() {
 	ALPHA = cover;
 	vec4 clip = PROJECTION_MATRIX * (VIEW_MATRIX * (MODEL_MATRIX * vec4(ro + rd * max(t_first, 0.0), 1.0)));
 	DEPTH = clip.z / clip.w;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	DEPTH = DEPTH * 0.5 + 0.5;     // OpenGL, the fallback of an old driver, counts depth from -1 to 1
+#endif
 }

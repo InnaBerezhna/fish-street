@@ -21,9 +21,9 @@ const BITE := [0.3, 0.04]
 var offset := Vector3.ZERO   # add to the camera's target
 var kick := 0.0              # add to the zoom; only the large tier zooms, so it stays 0 here
 var trauma := 0.0            # the shake now, on the note's 0 to 1 scale
-var shake := 0.7             # the player's strength
-var flashing := false        # "reduce flashing" is on
-var motion := false          # "reduce camera motion" is on
+static var shake := 0.7      # the player's strength; the three settings are kept through a new game
+static var flashing := false # "reduce flashing" is on
+static var motion := false   # "reduce camera motion" is on
 
 var _start := 0              # msec at which the running stop began; 0 means no stop
 var _end := 0

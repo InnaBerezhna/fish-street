@@ -92,6 +92,7 @@ func throw(height: float, by: Node3D = null) -> void:
 	_aim = null
 	_thrown_by = by
 	_launch = INF                 # not a jump from the street
+	look.feel.bump(0.22)          # the stretch of a take-off: the look sees none, he never touched the ground
 	top = position.y
 
 

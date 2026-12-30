@@ -31,7 +31,7 @@ class Hearts extends Control:
 		_fit()
 		if hit and is_inside_tree():                         # a lost heart shakes the row once
 			pivot_offset = size * 0.5
-			var t := create_tween()
+			var t := create_tween().set_ignore_time_scale(true)
 			t.tween_property(self, "scale", Vector2(1.18, 1.18), 0.05)
 			t.tween_property(self, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
@@ -332,6 +332,10 @@ class Town extends Control:
 		receipts.fit()
 		_apply()
 		looked.emit(on)
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:      # letting go of look is not heard then
+			set_look(false)
 
 	func _unhandled_input(e: InputEvent) -> void:
 		if e is InputEventKey and e.keycode == KEY_TAB and not e.echo:

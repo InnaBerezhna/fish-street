@@ -118,6 +118,11 @@ func _run() -> void:
 		check(heard == ["resumed"] and not paused, "pad button %d resumes" % button)
 
 	screens.pause([])
+	card().flashing.pressed.emit()
+	screens.close()
+	screens.pause([])
+	check(card().flashing.on, "the pause card still says what was switched on")
+	card().flashing.pressed.emit()
 	screens.title()
 	await frames()
 	check(cards_in_tree() == 1 and card() is Cards.Title and not paused, "a second call leaves one card, and ends the pause")

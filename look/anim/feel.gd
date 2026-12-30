@@ -280,7 +280,7 @@ func _physics_process(delta: float) -> void:
 			last = "jump"
 			took_off.emit()
 	if airborne:
-		_apex = maxf(_apex, pos.y)
+		_apex = pos.y if v.y > 0.0 else maxf(_apex, pos.y)      # a rise starts a new fall: thrown up off a dog, he is not frightened
 		var hit := {}
 		if ray.is_valid():
 			hit = Probe.landing(ray, pos, v, gravity, 0.6)

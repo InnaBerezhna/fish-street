@@ -619,6 +619,8 @@ static func _veil(g: GeometryInstance3D, value: float) -> void:
 	var was: Material = g.material_override
 	if was == null and g is MeshInstance3D and (g as MeshInstance3D).mesh != null and (g as MeshInstance3D).mesh.get_surface_count() > 0:
 		was = (g as MeshInstance3D).get_active_material(0)
+	if was is ShaderMaterial and (was as ShaderMaterial).shader.resource_path.get_file() in ["stack.gdshader", "props_wisps.gdshader"]:
+		return                                  # its mesh is only the box it is painted in: the tint would show that box
 	var colour := WALL
 	var hull: ShaderMaterial = null
 	if was is ShaderMaterial:

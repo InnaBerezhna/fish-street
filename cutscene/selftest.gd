@@ -35,6 +35,7 @@ func _run() -> void:
 	for dusk in SCENES.size():
 		await _scene(load("res://cutscene/scenes/%s.gd" % SCENES[dusk]).DATA, dusk)
 	_button_named()
+	_told()
 	print("selftest: %d failures" % fails)
 	quit(1 if fails > 0 else 0)
 
@@ -61,6 +62,27 @@ func _button_named() -> void:
 		d.advance(0.1)
 		check(d.paused and d._note.visible and d._note.text == button + ": go on", "a paused film says \"%s: go on\", not \"%s\"" % [button, d._note.text])
 	Director.Style.pad = had
+	d.free()
+
+
+# "A month back" tells a first-time player what happened: three captions and a title that stays 2.5 seconds.
+func _told() -> void:
+	var d: Node = Director.new()
+	vp.add_child(d)
+	d.set_process(false)
+	d.play(load("res://cutscene/scenes/a_month_back.gd").DATA, Months.at(1, 0), world)
+	var seen := {}
+	var view := Rect2(Vector2.ZERO, d.get_viewport().get_visible_rect().size)
+	while d.playing:
+		for l: Label in [d._caption, d._title]:
+			if l.visible and l.modulate.a > 0.95:
+				seen[l.text] = seen.get(l.text, 0.0) + 0.05
+				check(view.encloses(l.get_rect()), "\"%s\" runs out of the picture" % l.text)
+				check(not l.get_rect().intersects(d._line.get_rect()) or not d._line.visible, "\"%s\" lies over what a cat says" % l.text)
+		d.advance(0.05)
+	check(seen.size() == 4, "a month back tells %s" % str(seen))
+	for line: String in seen:
+		check(line.split(" ").size() <= 9 and seen[line] >= 2.45, "\"%s\" stays %.1f seconds" % [line, seen[line]])
 	d.free()
 
 

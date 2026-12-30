@@ -15,6 +15,7 @@ signal feel_changed(what: String, value: float)
 
 var quit_from_pause := false
 static var volumes := {"Music": 0.7, "Effects": 0.7, "Interface": 0.7}      # kept through a new game
+static var feels := {"shake": 0.7, "flashing": 0.0, "motion": 0.0}           # and so are these, as game/feel/ keeps them
 var _stack: Cards.Stack
 
 
@@ -88,10 +89,11 @@ func pause(receipts: Array) -> void:
 	card.quit.connect(func() -> void:
 		quit_from_pause = true
 		_chose(quit))
-	for bus: String in card.sliders:
-		card.sliders[bus].set_value(volumes[bus])
+	card.set_pause(volumes, feels)
 	card.volume_changed.connect(set_volume)
-	card.feel_changed.connect(feel_changed.emit)
+	card.feel_changed.connect(func(what: String, value: float) -> void:
+		feels[what] = value
+		feel_changed.emit(what, value))
 	_show(card)
 	get_tree().paused = true
 

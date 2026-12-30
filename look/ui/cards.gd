@@ -483,6 +483,8 @@ class EndCard extends Card:
 	func _init() -> void:
 		super()
 		_who = _title("", 60)
+		_who.autowrap_mode = TextServer.AUTOWRAP_WORD         # three names and a way out are wider than the screen
+		_who.custom_minimum_size.x = 1300
 		body.add_child(_who)
 		_stayed = Style.text("", Style.SMALL, Look.PAPER)
 		_stayed.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
