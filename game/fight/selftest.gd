@@ -3,6 +3,7 @@ const M := preload("res://levels/metrics.gd")
 const Rules := preload("res://game/rules/rules.gd")
 const CatBody := preload("res://game/cat/cat.gd")
 const Collide := preload("res://levels/collide/collide.gd")
+const Ui := preload("res://look/ui/fight.gd")
 ## The game's own test of a hit and a fight, played in the real main scene with no window.
 ##   godot --headless --fixed-fps 60 --path . --script res://game/fight/selftest.gd
 
@@ -242,6 +243,66 @@ func _run() -> void:
 	_ok(not "shrugs" in main.memory.receipts[-1] and not "weak" in main.memory.receipts[-1], "killed by another dog, nothing more of the leader's tricks is given: \"%s\"" % main.memory.receipts[-1])
 	main.morning()
 
+	# the owner's play: a beaten dog wore "4, GETS UP" again as soon as the card of a won fight closed
+	await _wait(0.5)
+	flow = main.flow
+	var beaten := _dog("hound")
+	flow._open(beaten, "faceoff")
+	for d: Dictionary in flow.fight.dogs:
+		d.merge({"n": 0, "state": "flat"}, true)
+		flow._pose(d)
+	flow._close("won")
+	await _wait(0.2)
+	flow.hud.card.visible = false
+	await _wait(0.2)
+	_ok(not flow.tags[beaten].visible, "a beaten dog wears no number and no word after the card has closed")
+	main.morning()
+	await _wait(0.5)
+
+	# one landing is one hit (the owner saw ten "1"s on one dog)
+	var once := _dog("hound")
+	once.frozen = true
+	var pops: Array = []
+	var count := func(n: Node) -> void:
+		if n is Ui.HitNumber:
+			pops.append(n)
+	main.labels.child_entered_tree.connect(count)
+	main.cat.put(once.position + Vector3(0, 1.3, 0))
+	await _wait(1.2)
+	_ok(pops.size() == 1, "one landing on a dog gives one number: %d" % pops.size())
+	main.labels.child_entered_tree.disconnect(count)
+
+	# the owner's play: a dog ran into the ground under Tux, and nothing could hit it there. Every kind of dog, a cat anywhere near it, one dogs' side
+	var town: Object = main.town
+	seed(7)
+	var under: Array = []
+	var bitten := 0
+	for n in 600:
+		var kind: String = ["terrier", "hound", "whippet", "bulldog", "leader"][n % 5]
+		var body: Node3D = main.pack.dogs[randi() % main.pack.dogs.size()]
+		var from: Vector3 = body._loop[randi() % body._loop.size()]
+		var tile := Vector2i(floori(from.x) + randi_range(-8, 8), floori(from.z) + randi_range(-6, 6))
+		if not town.inside(tile.x, tile.y) or not town.standable(town.idx(tile.x, tile.y)):
+			continue
+		var tux := Rules.new_cat("tux", {"hearts": 9, "pos": Vector3(tile.x + 0.5, town.top[town.idx(tile.x, tile.y)], tile.y + 0.5)})
+		if absf(tux.pos.y - from.y) > 3.0:
+			continue
+		var d := Rules.new_dog(kind, {"pos": from, "noticed": true})
+		var f := Rules.Fight.new([tux], [d], "faceoff")
+		for side in 3:                                # the first bite is dodged, the next lands
+			f.begin_cats_side()
+			f.end_cats_side()
+			for e: Dictionary in f.dogs_side(flow._geo()):
+				bitten += e.bit.size()
+			for who: Dictionary in [d, tux]:
+				var floor_y: float = Collide.height_at(town, who.pos.x, who.pos.z, who.pos.y + 0.5)
+				if d.state != "flat" and (is_nan(floor_y) or absf(floor_y - who.pos.y) > 0.3):
+					under.append("%s %s from %s, cat %s" % [kind, "dog" if is_same(who, d) else "cat", from, tux.pos])
+			if d.state == "flat":
+				break
+	_ok(under.is_empty(), "nobody ends a dogs' side in the ground: %d, %s" % [under.size(), under.slice(0, 4)])
+	_ok(bitten > 60, "and the dogs still bite: %d" % bitten)
+
 	print("RESULT failed=%d" % failed)
 	main.free()
 	preload("res://look/fx/fx.gd").clear()
@@ -319,7 +380,11 @@ func _cut_short(cat: CharacterBody3D, flow: Node, home: Vector3) -> void:
 	for moment: String in ["run", "dodge", "pause"]:
 		main.morning()
 		await _wait(0.3)
-		var hound := _dog("hound")
+		var hound: Node3D = null
+		for dog: Node3D in main.pack.dogs:            # one with level ground beside it: 2 tiles east of another lies the sea
+			var y: float = Collide.height_at(main.town, dog.position.x + 2.0, dog.position.z)
+			if hound == null and dog.kind == "hound" and dog.n == M.DOG.hound.n and not is_nan(y) and absf(y - dog.home_y) < 0.1:
+				hound = dog
 		hound.frozen = true
 		cat.put(hound.position + Vector3(2, 0, 0))
 		await _wait(0.2)

@@ -28,7 +28,7 @@ The first grey-box street had three kinds of dog (terrier, hound, leader) and it
 |---|---|---|---|---|---|
 | Terrier | 4 | Yowl | nothing | on the ground | **Chase.** A ring shows its reach. It runs to the nearest cat on the ground inside the ring and bites. If it can reach nobody, it yaps one more dog in, once. |
 | Hound | 8 | Bat | nothing | on the ground or on a low box (up to 2.5 tiles) | **Charge.** An arrow about 7 tiles long runs from the hound through the cat it picked. It runs that line even if the cat has left. A cat on the line is bitten. Another dog on the line: both go on their backs. A wall at the end: the hound goes on its back. |
-| Whippet | 6 | Pounce | Claw | on the ground | **Run down.** A long ring. It goes for the cat on the ground that is furthest from the other cats. It is faster than a cat carrying the big fish. |
+| Whippet | 6 | Pounce | Claw | on the ground | **Run down.** A ring of 5 tiles. It goes for the cat on the ground that is furthest from the other cats. It is faster than a cat carrying the big fish. |
 | Bulldog | 10 | Claw | Yowl | on the ground, within 2 tiles of its post | **Guard.** It does not chase. It bites whatever ends its turn within 2 tiles. It likes to stand under an awning or in a doorway, where nothing can drop on it. |
 | Leader | 12, 15, 18 on the three days; 20 on the last day | dealt by the seed | dealt by the seed | on the ground or on a low box | **Ram.** It bites a cat on the ground in reach. If the cat it wants stands on something low, it rams that thing: the cat is shaken off to the ground, loses no heart, and has no jump on its next turn. It holds the big fish and drops it when it is flattened. |
 
@@ -91,6 +91,7 @@ The table of kinds owns the dogs' numbers, weak points, shrugs and reach. Shared
 
 - [ASSUMPTION] Rule 9, and "the pack follows" in the list of what Ship 1 must do: a dog that came out for the big fish smells it from 14 tiles, at any height, on a cat that runs. It comes under him at its run, as near as the lanes go, and waits there. Seven seconds after he sneaks, stands still or is out of reach it goes back to its round. From the story: "nothing chases a cat that does not run". It notices and bites by rules 2 to 4 only, so a roof is still safe and whatever knocks him off it is not. A bot's roof way home with the fish had met nothing.
 
+- [ASSUMPTION] Every ring is smaller than the 6 tiles a cat can go in its turn, so there is always a safe place to end it: terrier and leader 4, whippet 5, bulldog 3. The whippet's was 9, and the owner asked whether that was fair. The hound's line of 7 is stepped off to the side.
 - Built in `game/dogs/`: sight, smell, hearing, rounds, bait, the pack, and the leader's traits: light sleeper, hungry, under cover and never alone in the street, collared and old in `game/rules/`. A dog runs to a noise, looks round for 7 s and goes back. A chase aims ahead of a running cat.
 - [ASSUMPTION] The hound beside a leader that is never alone lies on the next tile and is a plain 8. A collar does not halve a pile-on.
 - The trait's word stands on the aimed leader's line in a fight, beside its weak point.

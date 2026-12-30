@@ -381,6 +381,7 @@ func _pose(d: Dictionary) -> void:
 	if d.state == "flat":
 		if dog.down != "flat":
 			dog_flat.emit(dog)
+			tags[dog].remove_from_group("pinned_labels")      # the card that closes a won fight shows every label of the group again: a beaten dog wore its last words, "4, GETS UP"
 		dog.set_down("flat")
 		dog.collision_layer = 0
 		game.cat.dogs.erase(dog)
@@ -439,7 +440,7 @@ func _push(d: Dictionary, dir: Vector3, far: float) -> void:
 	var met := dog.move_and_collide(dir * far)
 	dog.collision_mask = 1
 	var y: float = Collide.height_at(game.town, dog.position.x, dog.position.z, from.y + 0.5)
-	if (is_nan(y) or from.y - y >= 2.0) and d.kind == "leader":
+	if (is_nan(y) and not _sea(dog.position)) or ((is_nan(y) or from.y - y >= 2.0) and d.kind == "leader"):      # into a wall's own tile: that is no floor and no water
 		dog.position = from
 		return
 	if is_nan(y):
@@ -497,10 +498,7 @@ func _cats_side() -> void:
 	var shown: Array = fight.begin_cats_side()
 	_stats.turns += 1
 	_clear_marks()
-	for d: Dictionary in fight.dogs:
-		d.body.frozen = true                      # a dog that joined is the fight's from now on
-		d.body.look.set_kept(true)
-		_pose(d)
+	_hold()
 	for p: Dictionary in shown:
 		var mark: MeshInstance3D
 		if p.shape == "line":
@@ -515,6 +513,16 @@ func _cats_side() -> void:
 	hud.set_end_turn("")
 	busy = false
 	_take(tux)
+
+
+## Every dog in the fight is the fight's: it stands still and keeps its colour. One that walked off is the street's again.
+func _hold() -> void:
+	for d: Dictionary in fight.active():
+		d.body.frozen = true
+		d.body.look.set_kept(true)
+	for d: Dictionary in fight.dogs:                  # what was learned shows on every dog of that kind
+		if not d.gone:
+			_pose(d)
 
 
 ## Gives the player this cat of the fight.
@@ -556,8 +564,7 @@ func _after() -> void:
 	if fight == null:
 		return
 	_turn_ring()
-	for d: Dictionary in fight.dogs:                  # what was learned shows on every dog of that kind
-		_pose(d)
+	_hold()
 	if fight.over() != "":
 		_close(fight.over())
 	elif fight.pile_offered():
@@ -602,7 +609,7 @@ func _process(dt: float) -> void:
 	var cat := hand
 	var slam: bool = me.kind == "tom"                # he does not jump: his Pounce is a body slam on the jump button
 	cat.can_jump = fight.can(me, "jump") and not slam
-	var near := _near(cat.position, 30.0).filter(func(d: Dictionary) -> bool: return fight.dogs.has(d))
+	var near := _near(cat.position, 30.0).filter(func(d: Dictionary) -> bool: return Rules._has(fight.active(), d))
 	var aim: Dictionary = facts[cat.aim()] if cat.aim() != null and facts.has(cat.aim()) else (near[0] if not near.is_empty() else {})
 	var paw_ok: bool = fight.can(me, "paw")
 	var up := not cat.is_on_floor()
@@ -800,6 +807,7 @@ func _play(e: Dictionary) -> void:
 	var to: Vector3 = e.get("to", dog.position)
 	var y: float = Collide.height_at(game.town, to.x, to.z, dog.position.y + 0.5)
 	to.y = dog.position.y if is_nan(y) else y
+	d.pos = to
 	if e.get("got_up", false):
 		dog.set_down("")
 	if Rules.flat_dist(to, dog.position) > 0.05:
@@ -834,6 +842,24 @@ func _play(e: Dictionary) -> void:
 	await get_tree().create_timer(BEAT, false).timeout   # false: the pause card stops the dogs' side too
 
 
+func _sea(at: Vector3) -> bool:
+	var tile := Vector2i(floori(at.x), floori(at.z))
+	return game.town.inside(tile.x, tile.y) and game.town.cell[game.town.idx(tile.x, tile.y)] == game.town.SEA
+
+
+## The last floor on the straight line between two places, half a body before a wall or the water. Down an edge it goes, up a wall it does not.
+func _step(from: Vector3, to: Vector3) -> Vector3:
+	var at := from
+	var dir := Rules._flat_dir(from, to)
+	for k in range(1, ceili(Rules.flat_dist(from, to) / 0.25) + 1):
+		var p := from + dir * minf(k * 0.25, Rules.flat_dist(from, to))
+		var y: float = Collide.height_at(game.town, p.x, p.z, at.y + 0.6)
+		if is_nan(y) or is_nan(Collide.height_at(game.town, p.x + dir.x * 0.35, p.z + dir.z * 0.35, at.y + 0.6)):
+			break
+		at = Vector3(p.x, y, p.z)
+	return at
+
+
 ## What the rules ask the town.
 func _geo() -> Dictionary:
 	var space: PhysicsDirectSpaceState3D = game.cat.get_world_3d().direct_space_state
@@ -848,14 +874,14 @@ func _geo() -> Dictionary:
 			var far: float = Rules.flat_dist(from, to if hit.is_empty() else hit.position)
 			for k in range(1, ceili(far / 0.5)):
 				var p := from.move_toward(to, k * 0.5)
-				var tile := Vector2i(floori(p.x), floori(p.z))
-				if game.town.inside(tile.x, tile.y) and game.town.cell[game.town.idx(tile.x, tile.y)] == game.town.SEA:
+				if _sea(p):
 					return {"at": k * 0.5, "what": "sea"}
 			return {} if hit.is_empty() else {"at": far, "what": "wall"},
 		"reach": func(d: Dictionary, c: Dictionary) -> bool: return wall.call(d.pos, c.pos).is_empty(),
 		"others": func(pos: Vector3, radius: float) -> Array:
 			return _near(pos, radius).filter(func(d: Dictionary) -> bool: return not fight.dogs.has(d)),
 		"way": game.pack.ground.along,
+		"step": _step,
 		"sees": func(d: Dictionary, pos: Vector3) -> bool:              # as in the street, and it can walk there
 			return d.body._low(pos) and d.body._sees(pos) and Rules.flat_dist(game.pack.ground.along(d.pos, pos, INF, 0.0), pos) <= 1.5,
 		"kitten": func(_d: Dictionary) -> bool: return false,       # no kitten in the game yet
@@ -876,7 +902,7 @@ func _let_go(d: Dictionary) -> void:
 	dog.frozen = false
 	if d.state == "back":
 		get_tree().create_timer(UP_AGAIN, false).timeout.connect(func() -> void:       # it holds d and not the body: a new morning frees the dogs
-			if is_instance_valid(d.body) and d.state == "back" and fight == null:
+			if is_instance_valid(d.body) and d.state == "back" and (fight == null or not Rules._has(fight.dogs, d)):      # another fight may be on by now, without it
 				d.state = "up"
 				d.body.set_down(""))
 	elif d.get("gone", false):
@@ -911,6 +937,8 @@ func _close(how := "") -> void:
 	_fish.clear()
 	_clear_marks()
 	_chips.clear()
+	if is_instance_valid(_aimed) and tags.has(_aimed):
+		tags[_aimed].set_aimed(false)             # it may be a dog that was never in the fight
 	_aimed = null
 	if _ring != null:
 		_ring.visible = false

@@ -296,10 +296,12 @@ class Fight:
 
 	## Several strikes after one spend are one action: a Yowl, or a barrel along a line.
 	func strike(cat: Dictionary, dog: Dictionary, move: String, amount: int, opts := {}) -> Dictionary:
+		_join(dog)                                             # a dog that stood outside the fight, or had walked off, is in it once it is hit: else nobody ever lets it up again
 		var o: Dictionary = opts.merged({"tag": cat.tag})
 		var out := R.apply(dog, move, amount, o)
 		if out.dealt > 0:
 			cat.tag_used = true
+			dog.misses = -1                                    # a dog that is being hit does not walk off: two whole rounds without a hit first
 		if out.result == "back" and cat.kind == "tom" and move == "pounce":
 			dog.down = 1                                       # it stays down one turn longer
 		if out.again:
@@ -456,6 +458,7 @@ class Fight:
 	##   reach(dog, cat) -> bool         no wall keeps them apart
 	##   others(pos, radius) -> Array    dogs not in the fight, nearest first
 	##   way(from, to, far, near) -> Vector3    where a dog stands after `far` tiles of its way, or once it is `near`
+	##   step(from, to) -> Vector3       the last floor on the straight line, before a wall or the water: a charge or a dodge ends there
 	func dogs_side(geo := {}) -> Array:
 		var events: Array = []
 		if side != "dogs":
@@ -551,19 +554,21 @@ class Fight:
 			"hound": _charge(dog, e, geo)
 			"leader": _ram(dog, e, geo)
 			_: _chase(dog, e, geo)
-		if could or not e.bit.is_empty() or not e.dodged.is_empty():
+		if (could and not e.has("short")) or not e.bit.is_empty() or not e.dodged.is_empty():
 			dog.misses = 0
 			return
 		dog.misses += 1
 		if dog.misses >= GIVE_UP and dog.state == "up":
-			dog.merge({"gone": true, "wary": true, "n": dog.full}, true)
+			dog.merge({"gone": true, "wary": true}, true)      # it keeps what it lost, as Tux does (owner's play: "it has all of its lives again, not fair")
 			e.gave_up = true
 
 	func _chase(dog: Dictionary, e: Dictionary, geo: Dictionary) -> void:
 		var cat := _prey(dog, _reach_up(dog), geo)
 		if not cat.is_empty():
-			_run_to(dog, cat)
-			_bite(dog, cat, e, geo, R._flat_dir(dog.pos, cat.pos), dog.pos)
+			if _run_to(dog, cat, geo):
+				_bite(dog, cat, e, geo, R._flat_dir(dog.pos, cat.pos), dog.pos)
+			else:
+				e.short = true
 			return
 		if dog.kind == "terrier" and not dog.yapped:
 			dog.yapped = true
@@ -626,7 +631,9 @@ class Fight:
 			cat = _close_in(dog, geo)
 		if cat.is_empty():
 			return
-		_run_to(dog, cat)
+		if not _run_to(dog, cat, geo):
+			e.short = true
+			return
 		# [ASSUMPTION] "On the ground" is up to the terrier's reach, 1.3. Above that the leader rams and does not bite.
 		if cat.pos.y - dog.pos.y <= M.DOG.terrier.bite_up:
 			_bite(dog, cat, e, geo, R._flat_dir(dog.pos, cat.pos), dog.pos)
@@ -669,7 +676,7 @@ class Fight:
 			if side_way.dot(cat.pos - from) < 0.0:
 				side_way = -side_way
 			_bite(dog, cat, e, geo, side_way, from + dir * _along(from, dir, cat.pos, wide))
-		dog.pos = from + dir * far
+		dog.pos = from + dir * far if ends == "sea" else R._ask(geo, "step", [from, from + dir * far], from + dir * far)
 		if not hit.is_empty():
 			dog.state = "back"
 			hit.state = "back"
@@ -699,7 +706,7 @@ class Fight:
 			cat.jump = false
 			var to := mouth + away * M.DODGE
 			to.y = R._ask(geo, "ground", [to], dog.pos.y)
-			cat.pos = to
+			cat.pos = R._ask(geo, "step", [cat.pos, to], to)
 			e.dodged.append(cat)
 			return
 		cat.bitten = true
@@ -707,10 +714,18 @@ class Fight:
 		cat.out = cat.hearts <= 0
 		e.bit.append(cat)
 
-	func _run_to(dog: Dictionary, cat: Dictionary) -> void:
-		var gap := R.flat_dist(dog.pos, cat.pos) - float(M.DOG[dog.kind].bite)
-		if gap > 0.0:
+	## Up to the cat, by the lanes when the town gives them: straight on, a dog on the street below ran into the ground under him
+	## and no move reached it there (owner's play). False when it is not at him after its run.
+	func _run_to(dog: Dictionary, cat: Dictionary, geo: Dictionary) -> bool:
+		var near: float = M.DOG[dog.kind].bite
+		var gap := R.flat_dist(dog.pos, cat.pos) - near
+		if gap <= 0.0:
+			return true
+		if not geo.has("way"):
 			dog.pos += R._flat_dir(dog.pos, cat.pos) * gap
+			return true
+		dog.pos = geo.way.call(dog.pos, cat.pos, float(M.DOG[dog.kind].move) + 1.0, near)
+		return R.flat_dist(dog.pos, cat.pos) <= near + 0.75 and cat.pos.y - dog.pos.y <= _reach_up(dog) + 0.001      # the way goes from tile to tile
 
 	func _reach_up(dog: Dictionary) -> float:
 		return RAM_UP if dog.kind == "leader" else float(M.DOG[dog.kind].bite_up)
@@ -731,10 +746,11 @@ class Fight:
 		return at if at >= 0.0 and (d - dir * at).length() <= wide else -1.0
 
 	func _join(dog: Dictionary) -> bool:
-		if dog.state == "flat" or R._has(dogs, dog):
+		if dog.state == "flat" or (R._has(dogs, dog) and not dog.gone):
 			return false
 		dog.merge({"gone": false, "misses": 0, "yapped": false, "ate": false, "bait": null, "skip": false, "follow": 0, "after": {}, "lay": false}, true)
-		dogs.append(dog)
+		if not R._has(dogs, dog):
+			dogs.append(dog)
 		return true
 
 	func _call(pos: Vector3, radius: float, events: Array, geo: Dictionary) -> void:
