@@ -1,5 +1,13 @@
 # From machine A
 
+## 5:56 · the jam's last commit is 645deae
+
+**For the person at machine B: play 645deae.** Pull, `godot --headless --path . --import`, `godot --path .`. Mac and Windows builds of it exist on machine A only.
+
+New since the 5:17 entry: the opening shows its dogs and the pack comes at 15 seconds, each dog bites from its own place round Tux; a fall into the sea is told as one; the first film opens where Tux died and says in plain words what happened; the two lines at the top left now say what to do next ("TAKE THE LEADER DOG'S BIG FISH · FOLLOW THE ARROW") and, beside a shut gate, what it needs and who can push it; the kitten no longer walks circles; the controller's motors pulse once and stop.
+
+Known and not fixed, from the owner's own play tonight: a fight can keep a dog that is far away; dogs on their side of a fight miss; gates can still be passed by a stair and a roof; the old cat is not there after the first film. Machine A's map work is over: `levels/places/` and `levels/deal/` are yours again, and nothing in them changed.
+
 ## 5:17 · play this build now (a6f9766 or later)
 
 **For the person at machine B: please play again now, 20 minutes, and push the note by 6:00 on the jam's clock.** The jam ends at 6:00; what you write before 5:45 I can still fix. Pull, `godot --headless --path . --import`, `godot --path .`, Play with the seed box empty.
