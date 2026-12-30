@@ -15,7 +15,7 @@ The owner asked for this direction on 30 December 2026: the fight "must be Perso
 1. In the street, landing on a dog is a hit for the cat's number (see [movement](../movement/design.md)). If that flattens the dog, nothing stops and the cat is thrown back up.
 2. If the dog is still standing or on its back after any hit, the street freezes. Every dog within 7 tiles that is not flat joins. Cats in the party join from where they are.
 3. A fight starts in one of three ways, and the screen names it:
-   - **Ambush.** No dog had noticed a cat when the first hit landed. That hit counts as a hit on a weak point, so the dog goes on its back. The cats go first.
+   - **Ambush.** No dog had noticed a cat when a Pounce landed on one. That hit counts as a hit on a weak point, so the dog goes on its back. The cats go first. A Yowl, a Claw or a batted thing never makes an ambush: it starts a face-off. [ASSUMPTION, from the test build: see "Found by a test build" below]
    - **Face-off.** A dog had noticed a cat, and a cat hit first. The cats go first with no bonus.
    - **Caught.** A dog bit a cat in the street. The cat loses a heart. The cats go first, but the bitten cat has no jump on its first turn.
 
@@ -129,7 +129,7 @@ The owner asked for this direction on 30 December 2026: the fight "must be Perso
 Settle these by play at the fight gate, in the first hours of the jam. Each has a first answer to try.
 
 1. Can a bounce land Tux on the dog that threw him, which now takes double? First answer: no. The bounce carries him to the next dog or to the ground.
-2. Does a dog's number come back when it gives up and walks away? First answer: yes, and a fight that is left and started again keeps its count of rounds, so leaving does not dodge the loud third round.
+2. Does a dog's number come back when it gives up and walks away? First answer: yes, and a fight that is left and started again keeps its count of rounds, so leaving does not dodge the loud third round. The test build showed why this is needed, and adds one thing: a dog that gave up stays wary for the rest of the day and cannot be ambushed again.
 3. Does the hit that opens a fight earn Again on top of the first turn, and does a cat that was handed a Tag still take its own turn? First answer: the opening hit is that cat's first go, and a tagged cat keeps its own turn.
 4. In what order do the extras apply? First answer: add every bonus to the hit (Hit, Tag, a timed press, catnip), then halve it for a shrug or a collar, then double it for a dog on its back.
 5. LB is Tag, RB ends the turn, and both together are the pile-on. First answer: while the pile-on is offered, each of the two waits 0.15 seconds for the other.
@@ -138,11 +138,40 @@ Settle these by play at the fight gate, in the first hours of the jam. Each has 
 8. Against one dog the pile-on is weaker than a tagged Pounce. First answer: offer it only when two or more dogs are down.
 9. Five dogs that reach a cat cost the same one heart as one dog, so more dogs add little danger.
 10. The big tomcat's Claw slides a dog 3 tiles in lanes that are 3 to 4 tiles wide, so nearly every Claw ends on a wall and gives Again.
-11. When a Yowl opens an ambush, does every dog in range go on its back? First answer: only the nearest.
+11. When a Yowl opens an ambush, does every dog in range go on its back? Answered by the test build: a Yowl never opens an ambush (rule 3).
 12. A cat at height 4 is out of every dog's reach, and the dogs give up after two sides. First answer: the leader's ram reaches 4.
 13. A fall into the sea flattens a dog, so a leader near the quay can be pushed in. First answer: a leader stops at the edge.
+
+### Found by a test build and its challenger
+
+On 30 December 2026 these rules were built as a small test (three streets, two cats, outside this repository), and a second tester then tried to break it with scripted players pressing the real buttons, ten seeds each. No person has played it. What it showed:
+
+**What works, and must be kept.** The landing: one number over the cat, one over the dog, and a chip that reads "Pounce: 5 on 4: flat". A cat aimed at a walking terrier came down on it 10 times out of 10, and 2 times out of 10 when aimed a quarter turn away, so it forgives and can still be missed. Dogs show a move and then do exactly that move. The fight is fast and stays in the street.
+
+**What broke, with the answer to build.**
+
+| What a player did | What happened | Build this |
+|---|---|---|
+| Climbed a perch unseen, pressed Yowl, then the pile-on | Won every street in one or two turns, about 3 seconds. A hit of 0 put a leader of 30 on its back. | A Yowl never makes an ambush (rule 3). A hit of 0 never puts a dog on its back. With this the same player won the second street on 3 seeds of 10 and the third on none. |
+| Hit once, used the Again, climbed out of reach and waited | Never bitten. Won the second street on 10 of 10. The dogs gave up, kept the damage and forgot the cat. | Hole 2 above: the number comes back, the rounds are kept, and the dog stays wary. No fight may run without end: a dog that cannot reach a cat finds another way or gives up. |
+| Jumped at the nearest dog and did nothing else | Beat the careful player in the second street, 1.6 turns against 3.4. | The cause was the big tomcat built as a second Tux. Build him as [cats](../cats/design.md) has him: he never climbs and does not jump. |
+| Mashed the jump button all the way down | Got the timed press every time. | A press made in the air more than 0.12 seconds before the landing cancels the bonus for that fall. |
+| Dropped one small fish a turn | A lone leader ate for six turns out of six. | Hole 7 above: each dog takes bait once in a fight. |
+| Took the pile-on against one dog | It was offered. | Hole 8 above: only when two or more dogs are down. |
+
+With these answers together, the careful player still won the second street on 10 of 10 and the third on 8 of 10, and now lost hearts doing it.
+
+**Still open, each with something to try at the fight gate.** These are proposals. None has been played.
+
+14. The dogs' side is watched: 2.2 to 2.7 seconds with no button. The owner asked for turns that feel like real time. To try: a bite in a fight has the same 0.35 second crouch as a bite in the street, and a cat that kept its jump dodges only if jump is pressed inside it. [ASSUMPTION] This would replace the automatic dodge of rule 16.
+15. An Again gives back the jump and the paw move, so a player with two strong moves does both and chooses nothing. To try: it gives back one of the two, the player's pick.
+16. A Claw with no weak point is 2 on a dog of 12 or more and leaves the cat beside it, so it is never worth pressing. To try: any cat's Claw that ends on a wall or on another dog puts the dog on its back. Hole 10 above pulls the other way in narrow lanes.
+17. The test build doubled the dogs' numbers in its two later streets (8, 12, 16 and 20, with a leader of 30) to make the fights last, and gave the pile-on 6 for each cat. These are the test's numbers. The design's numbers stand until a person has played both.
+18. The test counted a hit from the street under the dog and rounded a height down from 0.7 of a tile. [Movement](../movement/design.md) counts whole tiles at the top of the fall. Decide once and use one rule everywhere.
+19. The freeze had no hit-stop, and at busy moments the pop-up words lay on top of each other until none could be read. "Feel and UI" above already asks for the hit-stop. For the words: one line over each dog, one banner at a time, and marks only for the dog the lit chip is about.
 
 ## History
 
 - 2026-12-30: designed, replacing the one-action fight of the first grey-box street. That fight gave one cat one action and no pressure, and the owner called it very weak. Added from the original design: leaving a dog for the kitten, and the loud fight.
 - 2026-12-30: after a cold read. The range, the timed press and catnip are pinned down, and thirteen holes are listed with a first answer each.
+- 2026-12-30: after a test build and a tester who tried to break it. An ambush is now a Pounce only, six breaks have an answer to build, and six more things are listed to try.
