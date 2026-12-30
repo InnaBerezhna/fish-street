@@ -5,7 +5,7 @@ extends SceneTree
 const Rules := preload("res://game/rules/rules.gd")
 const TESTS := ["test_data", "test_hits", "test_extras", "test_amounts", "test_start", "test_again", "test_tag",
 	"test_yowl", "test_pile", "test_kitten", "test_shown", "test_bites", "test_dodge", "test_height", "test_tom", "test_grey",
-	"test_reach", "test_close_in", "test_choice", "test_low_box", "test_give_up", "test_loud", "test_charge", "test_leader", "test_bait", "test_over"]
+	"test_reach", "test_close_in", "test_choice", "test_low_box", "test_give_up", "test_loud", "test_charge", "test_leader", "test_traits", "test_bait", "test_over"]
 
 var failed := 0
 
@@ -547,6 +547,37 @@ func test_leader() -> bool:
 	eq([f.can(tux, "jump"), f.can(tux, "paw")], [false, true], "and no jump on the next turn")
 	tux = Rules.new_cat("tux", at(2, 5))
 	eq(dogs_go(fight([tux], [Rules.new_dog("leader")]))[0].shaken.size(), 0, "5 is over it")
+	return true
+
+
+func test_traits() -> bool:
+	var l := Rules.new_dog("leader", {"trait": "collared", "pos": Vector3(1, 0, 0)})
+	var tux := Rules.new_cat("tux", {"hearts": 9})
+	var f := fight([tux], [l])
+	eq(Rules.preview(l, "claw", 5).words, "2 on 12", "a collar halves the first hit, and the chip says so")
+	f.spend(tux, "paw")
+	f.strike(tux, l, "claw", 5)
+	eq([l.n, l.struck], [10, true], "the first hit of 5 takes 2")
+	f.strike(tux, l, "bat", 2)
+	eq(l.n, 8, "the second of the same turn counts whole")
+	dogs_go(f)
+	f.begin_cats_side()
+	f.strike(tux, l, "claw", 2)
+	eq(l.n, 7, "and the next turn's first is halved again")
+	l = Rules.new_dog("leader", {"trait": "collared", "state": "back"})
+	eq(Rules.preview(l, "pounce", 5).dealt, 4, "on its back: half first, then double")
+	l = Rules.new_dog("leader", {"trait": "old", "n": 14, "state": "back"})
+	tux = Rules.new_cat("tux", {"pos": Vector3(2, 0, 0), "hearts": 9})
+	f = fight([tux], [l])
+	check(l.plan.is_empty() and f.stays_down(l), "an old leader that will not get up shows no move")
+	eq([dogs_go(f)[0].word, l.state, tux.hearts], ["stays down", "back", 9], "it lies through the first dogs' side")
+	check(not f.stays_down(l) and f.begin_cats_side().size() == 1, "then it shows its move")
+	eq([dogs_go(f)[0].got_up, l.state, tux.hearts], [true, "up", 8], "and on the second it gets up and acts")
+	l.state = "back"
+	f.begin_cats_side()
+	eq(dogs_go(f)[0].word, "stays down", "the next time it is as slow")
+	l = Rules.new_dog("leader", {"state": "back"})
+	eq(dogs_go(fight([Rules.new_cat("tux", at(2))], [l]))[0].got_up, true, "a leader with no trait gets up at once")
 	return true
 
 

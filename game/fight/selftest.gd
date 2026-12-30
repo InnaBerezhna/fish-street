@@ -176,12 +176,53 @@ func _run() -> void:
 	_ok(tom.is_on_floor(), "and he does not bounce")
 	main.beside = []
 	tom.queue_free()
+
+	# the leader's traits in the real street: dealt to the rules, a roof keeps a Pounce off, and a hit wakes the hound beside it
+	var dealt: String = main.stage.leader["trait"]
+	main.stage.leader["trait"] = "under cover"
+	main.morning()
+	await _wait(0.3)
+	var boss: Node3D = main.pack.dogs.filter(func(d: Node3D) -> bool: return d.kind == "leader")[0]
+	boss.frozen = true
+	_ok(flow.facts[boss]["trait"] == "under cover", "the rules know the leader's trait")
+	var y: float = Collide.height_at(main.town, boss.position.x, boss.position.z)
+	cat.put(Vector3(boss.position.x, y + 1.5, boss.position.z))
+	await _wait(0.8)
+	_ok(cat.is_on_floor() and cat.position.y > boss.position.y + 1.5 and flow.fight == null, "a drop on a leader under cover ends on the roof")
+	var out := Vector3.ZERO
+	for dir: Vector3 in [Vector3.BACK, Vector3.FORWARD, Vector3.RIGHT, Vector3.LEFT]:
+		var spot: Vector3 = boss.position + dir * 0.85
+		if main.town.is_dog_ground(main.town.idx(floori(spot.x), floori(spot.z))) and is_equal_approx(Collide.height_at(main.town, spot.x, spot.z), boss.home_y):
+			out = dir
+			break
+	cat.put(boss.position + out * 0.85 + Vector3.UP * 4.0)
+	await _wait(1.0)
+	_ok(out != Vector3.ZERO and flow.fight == null and flow.facts[boss].n == boss.n, "nor does one that comes down past the roof's edge hit it")
+	boss.position += out * 1.5
+	cat.put(boss.position + Vector3.UP * 3.0)
+	await _wait(0.8)
+	_ok(flow.facts[boss].n < boss.n, "drawn out, it can be pounced on: %d of %d" % [flow.facts[boss].n, boss.n])
+	var tag: Control = flow.tags[boss]
+	_ok(tag.shows_marks() and "under cover" in tag.marks, "from the fight's start the aimed leader's line has its trait: \"%s\"" % tag.marks)
+	main.stage.leader["trait"] = "never alone"
+	main.morning()
+	await _wait(0.3)
+	boss = main.pack.dogs.filter(func(d: Node3D) -> bool: return d.kind == "leader")[0]
+	boss.frozen = true
+	var mate: Node3D = main.pack._beside
+	_ok(mate.mind == "sleep", "the hound beside the leader sleeps")
+	cat.put(boss.position + (boss.position - mate.position))
+	await _wait(0.2)
+	flow.paw("claw")
+	await _wait(0.3)
+	_ok(flow.fight != null and mate.mind == "sit" and Rules._has(flow.fight.dogs, flow.facts[mate]), "a Claw on the leader wakes it, and it is in the fight")
+	main.stage.leader["trait"] = dealt
 	main.morning()
 
 	# day rule 8: a first-day Tux cannot fold the leader from the 2 he can stand on. Only its weak point puts it on its back
 	await _wait(0.3)
 	flow = main.flow
-	var boss := _dog("leader")
+	boss = _dog("leader")
 	boss.frozen = true
 	cat.put(boss.position + Vector3(0, 2, 0))
 	await _wait(0.8)

@@ -13,6 +13,7 @@ const FAR := Vector3(-50, 0, -50)
 
 var month: Dictionary
 var town: TownScript
+var _whole: TownScript      # with every post: a dealt town keeps only the day's
 var world: Node3D
 var pack: Pack
 var cat: CharacterBody3D
@@ -26,6 +27,7 @@ func _initialize() -> void:
 	town = TownScript.new()
 	town.load_places()
 	month = Deal.month(1234, town)
+	_whole = town
 	cat = CharacterBody3D.new()
 	root.add_child(cat)
 	await load_stage(1)
@@ -44,6 +46,8 @@ func _initialize() -> void:
 	await way_in_a_fight()
 	await bait()
 	await traits()
+	await under_cover()
+	await never_alone()
 	await pack_comes()
 	await the_pack_hunts()
 	await follows_the_fish()
@@ -395,6 +399,54 @@ func traits() -> void:
 	await until(func() -> bool: return g.look.feel.state == "eat", 5.0)
 	var t: float = await until(func() -> bool: return pack.baits.is_empty(), 6.0)
 	ok(absf(t - M.EAT_T / 2.0) < 0.1, "a hungry leader eats in half the time (%.2f)" % t)
+
+
+## The same morning with this trait on its leader, at each post a leader can have.
+func with_trait(what: String, post: Dictionary) -> Node3D:
+	var stage: Dictionary = month.stages[1].duplicate(true)
+	stage.leader["trait"] = what
+	stage.leader.x = post.x
+	stage.leader.z = post.z
+	for c: Dictionary in _whole.things_of(["cover"]):
+		if c.tag == post.tag:
+			stage.leader.cover = Vector2i(c.x, c.z)
+	cat.position = FAR
+	pack.start(town, stage)
+	await secs(0.5)
+	return pack.dogs.filter(func(g: Node) -> bool: return g.kind == "leader")[0]
+
+
+func under_cover() -> void:
+	for post: Dictionary in _whole.things_of(["leader"]):
+		var boss: Node3D = await with_trait("under cover", post)
+		var home := boss.position
+		var roofs: Array = town.thin.get(town.idx(floori(home.x), floori(home.z)), [])
+		ok(boss.mind == "sit" and roofs.any(func(s: Dictionary) -> bool: return s.y > home.y + 0.5), "at the %s a leader under cover stands under a roof" % post.tag)
+		var at := Vector3.INF                          # the nearest open floor 2 or 3 tiles off
+		for r: int in [2, 3]:
+			for step: Vector2i in [Vector2i.DOWN, Vector2i.UP, Vector2i.RIGHT, Vector2i.LEFT]:
+				var t := Vector2i(floori(home.x), floori(home.z)) + step * r
+				if at == Vector3.INF and pack.ground._dog_node(t.x, t.y) >= 0 and not town.thin.has(town.idx(t.x, t.y)):
+					at = Vector3(t.x + 0.5, town.ground[town.idx(t.x, t.y)], t.y + 0.5)
+		pack.bait(at)
+		ok(await until(func() -> bool: return gap(boss.position, at) < 0.6, 5.0) >= 0.0, "a small fish draws it out")
+		ok(await until(func() -> bool: return boss.mind == "sit" and gap(boss.position, home) < 0.4, 12.0) >= 0.0, "and it walks back under")
+
+
+func never_alone() -> void:
+	for post: Dictionary in _whole.things_of(["leader"]):
+		var boss: Node3D = await with_trait("never alone", post)
+		var mate: Node3D = pack._beside
+		ok(mate != null and mate.kind == "hound" and mate.n == 8 and mate.mind == "sleep" and gap(mate.position, boss.position) < 1.2, "at the %s a hound sleeps beside a leader that is never alone" % post.tag)
+	var hound: Node3D = pack._beside
+	cat.position = ahead(hound, 2.5)
+	await secs(0.5)
+	ok(not hound.has_noticed, "it sleeps on while a cat is 2.5 off")
+	pack.wake()
+	ok(await until(func() -> bool: return hound.has_noticed, 3.0) >= 0.0, "and is up and after the cat once the leader is hit")
+	await fresh()
+	pack.wake()
+	ok(pack._beside == null and pack.dogs.size() == month.stages[1].dogs.size() + month.stages[1].last.size() + 1, "a leader without the trait has no such hound")
 
 
 func gives_up() -> void:

@@ -91,8 +91,9 @@ The table of kinds owns the dogs' numbers, weak points, shrugs and reach. Shared
 
 - [ASSUMPTION] Rule 9, and "the pack follows" in the list of what Ship 1 must do: a dog that came out for the big fish smells it from 14 tiles, at any height, on a cat that runs. It comes under him at its run, as near as the lanes go, and waits there. Seven seconds after he sneaks, stands still or is out of reach it goes back to its round. From the story: "nothing chases a cat that does not run". It notices and bites by rules 2 to 4 only, so a roof is still safe and whatever knocks him off it is not. A bot's roof way home with the fish had met nothing.
 
-- Built in `game/dogs/`: sight, smell, hearing, rounds, bait, the pack, and two traits in the street (light sleeper, hungry). A dog runs to a noise, looks round for 7 s and goes back. A chase aims ahead of a running cat.
-- Not built: hides, the other four traits in the street, the bulldog's guard (it chases like the others), and a sight shape cut at walls.
+- Built in `game/dogs/`: sight, smell, hearing, rounds, bait, the pack, and the leader's traits: light sleeper, hungry, under cover and never alone in the street, collared and old in `game/rules/`. A dog runs to a noise, looks round for 7 s and goes back. A chase aims ahead of a running cat.
+- The trait's word stands on the aimed leader's line in a fight, beside its weak point.
+- Not built: hides, the trait's word while the look button is held, the bulldog's guard (it chases like the others), and a sight shape cut at walls.
 - Speeds, which this note does not give: the terrier 6.8, the hound 8.2 and the leader 6.0 tiles a second, up from 5.6, 7.4 and 4.4, because a playtest found the dogs too slow. The code's holds. [ASSUMPTION] Tux runs 7.5.
 - The leader of a marked road is 20 in play, not the 24 of rule 13.
 - [ASSUMPTION] A chase aims at most 0.5 s ahead and runs on 1 s the way a lost cat went. A dog looks 7 s where a noise was. A dog that slept goes back to sleep. Smell goes through a wall. A noise's radius counts height too. The pack appears at the start of its rounds. A dog's eye is 0.6 up.

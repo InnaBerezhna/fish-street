@@ -36,6 +36,7 @@ static func new_dog(kind: String, opts := {}) -> Dictionary:
 		"kind": kind, "n": data.n, "full": 0, "weak": data.weak, "shrug": data.shrug,
 		"state": "up", "pos": Vector3.ZERO, "noticed": false, "wary": false, "ate": false, "plan": {},
 		"eating": false, "bait": null, "skip": false, "follow": 0, "after": {}, "down": 0, "misses": 0, "yapped": false, "gone": false,
+		"trait": "", "struck": false, "lay": false,
 	}
 	dog.merge(opts, true)
 	if not opts.has("full"):
@@ -112,6 +113,8 @@ static func preview(dog: Dictionary, move: String, amount: int, opts := {}) -> D
 		hit += int(opts.get("tag", 0)) + (TIMED if opts.get("timed", false) and move != "yowl" else 0)
 	if shrugged:
 		hit >>= 1
+	if dog["trait"] == "collared" and not dog.struck:      # the first hit on it each turn, halved after a shrug (hole 4's order)
+		hit >>= 1
 	var was_back: bool = dog.state == "back"
 	if was_back:
 		hit *= 2
@@ -144,6 +147,7 @@ static func preview(dog: Dictionary, move: String, amount: int, opts := {}) -> D
 static func apply(dog: Dictionary, move: String, amount: int, opts := {}) -> Dictionary:
 	var out := preview(dog, move, amount, opts)
 	dog.n = out.left
+	dog.struck = dog.struck or amount > 0                  # a growl is no hit
 	if out.result == "flat" or out.result == "back":
 		dog.state = out.result
 	return out
@@ -213,12 +217,16 @@ class Fight:
 		var shown: Array = []
 		for dog: Dictionary in active():
 			dog.plan = {}
-			if dog.state == "up" or dog.kind == "leader":      # a leader gets up and still acts, so it shows its move
+			if dog.state == "up" or (dog.kind == "leader" and not stays_down(dog)):      # a leader gets up and still acts, so it shows its move
 				dog.plan = _plan(dog)
 				var row: Dictionary = dog.plan.duplicate()
 				row.dog = dog                                  # not in the plan itself: that would be a ring of references
 				shown.append(row)
 		return shown
+
+	## Does a dog on its back lie through the next dogs' side? An old leader gets up only on every second one.
+	func stays_down(dog: Dictionary) -> bool:
+		return dog.state == "back" and (dog.down > 0 or (dog["trait"] == "old" and not dog.lay))
 
 	## A dog that follows the bell. When she is out of the fight it is itself again.
 	func _follows(dog: Dictionary) -> bool:
@@ -408,6 +416,7 @@ class Fight:
 			cat.saved = {}
 		var out: Array = []
 		for dog: Dictionary in active():
+			dog.struck = false                                 # a collar halves the first hit of the next turn again
 			if dog.state == "back" and dog.n <= KITTEN_LEFT and R._ask(geo, "kitten", [dog], true):
 				dog.state = "flat"
 				dog.n = 0
@@ -500,10 +509,14 @@ class Fight:
 		if dog.state == "back":
 			dog.eating = false
 			dog.bait = null
-			if dog.down > 0:
-				dog.down -= 1
+			if stays_down(dog):
+				if dog.down > 0:
+					dog.down -= 1
+				else:
+					dog.lay = true
 				e.word = "stays down"
 				return
+			dog.lay = false
 			dog.state = "up"
 			e.got_up = true
 			if dog.kind != "leader":
@@ -714,7 +727,7 @@ class Fight:
 	func _join(dog: Dictionary) -> bool:
 		if dog.state == "flat" or R._has(dogs, dog):
 			return false
-		dog.merge({"gone": false, "misses": 0, "yapped": false, "ate": false, "bait": null, "skip": false, "follow": 0, "after": {}}, true)
+		dog.merge({"gone": false, "misses": 0, "yapped": false, "ate": false, "bait": null, "skip": false, "follow": 0, "after": {}, "lay": false}, true)
 		dogs.append(dog)
 		return true
 

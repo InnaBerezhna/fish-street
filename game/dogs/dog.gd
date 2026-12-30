@@ -119,6 +119,14 @@ func hear(where: Vector3, radius: float) -> void:
 	_route = _pack.ground.way(global_position, where)
 
 
+## Something woke it where it lies: it sits up and looks. It sleeps again when it next comes home.
+func wake() -> void:
+	if mind != "sleep" or down == "flat":
+		return
+	_set_mind("sit", "")
+	set_down(down)
+
+
 ## Forget the cat and walk back to the nearest point of the round.
 func go_home() -> void:
 	has_noticed = false

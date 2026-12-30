@@ -17,6 +17,7 @@ var quiet := Callable()
 var baits: Array = []       # where small fish lie
 var carried := false        # the watched cat has the big fish in his mouth: the game sets it
 
+var _beside: Node3D         # the hound that sleeps beside a leader that is never alone
 var _to_come: Array = []    # the pack that comes out when the big fish is taken
 
 
@@ -33,8 +34,14 @@ func start(t: TownScript, stage: Dictionary) -> void:
 	for d: Dictionary in stage.dogs + stage.last:
 		_add(d)
 	var boss: Dictionary = stage.leader.duplicate()    # the deal gives the leader a post and no round
-	boss.merge({"how": "guard", "round": [Vector2i(boss.x, boss.z)]})
+	var post := Vector2i(boss.x, boss.z)
+	if boss.get("trait", "") == "under cover":
+		post = boss.cover
+	boss.merge({"how": "guard", "round": [post]})
 	_add(boss)
+	_beside = null
+	if boss.get("trait", "") == "never alone":
+		_add_beside(post)
 	_to_come = stage.pack.duplicate()
 
 
@@ -57,6 +64,22 @@ func hunt(on := true) -> void:
 		if not on and dog.down == "":
 			dog.frozen = false
 			dog.go_home()
+
+
+## The leader was hit: the hound that sleeps beside it wakes.
+func wake() -> void:
+	if is_instance_valid(_beside):
+		_beside.wake()
+
+
+## The hound of a leader that is never alone, on the next tile. The deal has no row for it, so its id is none of the deal's.
+func _add_beside(post: Vector2i) -> void:
+	for step: Vector2i in [Vector2i.DOWN, Vector2i.UP, Vector2i.RIGHT, Vector2i.LEFT]:
+		var at := post + step
+		if ground._dog_node(at.x, at.y) >= 0 and town.ground[town.idx(at.x, at.y)] == town.ground[town.idx(post.x, post.y)]:
+			_add({"row": -2, "kind": "hound", "n": Dog.M.DOG.hound.n, "how": "sleep", "round": [at]})
+			_beside = dogs[-1]
+			return
 
 
 ## Rule 9. [ASSUMPTION] they appear at the start of their rounds.

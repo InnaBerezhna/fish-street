@@ -98,7 +98,7 @@ func know(dog: Node3D) -> Dictionary:
 	if not facts.has(dog):
 		var o := {"n": dog.n, "body": dog}
 		if dog.kind == "leader":
-			o.merge({"weak": game.stage.leader.get("weak", ""), "shrug": game.stage.leader.get("shrug", ""), "wary": not LEADER_AMBUSH})
+			o.merge({"weak": game.stage.leader.get("weak", ""), "shrug": game.stage.leader.get("shrug", ""), "wary": not LEADER_AMBUSH, "trait": game.stage.leader.get("trait", "")})
 		facts[dog] = Rules.new_dog(dog.kind, o)
 		var tag := Ui.DogTag.new()
 		game.labels.add_child(tag)
@@ -317,6 +317,8 @@ func _show(dog: Node3D, out: Dictionary, move: String, timed := false) -> void:
 	_stats.biggest = maxi(_stats.biggest, out.dealt)
 	_stats.run = _stats.run + 1 if out.again else 0
 	_stats.chain = maxi(_stats.chain, _stats.run)
+	if out.dealt > 0 and d.kind == "leader":
+		game.pack.wake()
 	if out.dealt > 0:
 		learned.get_or_add(d.kind, {})[move] = "weak" if out.weak else ("shrug" if out.shrugged else "none")
 	_pose(d)
@@ -347,7 +349,15 @@ func _pose(d: Dictionary) -> void:
 	if dog.down != ("back" if d.state == "back" else ""):
 		dog.set_down("back" if d.state == "back" else "")
 	var plan: Dictionary = d.plan if fight != null and d.state == "up" else {}
-	tags[dog].set_dog(d.n, plan.get("word", "gets up" if fight != null and d.state == "back" else ""), _marks_words(d) if fight != null else "")
+	tags[dog].set_dog(d.n, plan.get("word", ("stays down" if fight.stays_down(d) else "gets up") if fight != null and d.state == "back" else ""), _line_words(d) if fight != null else "")
+
+
+## What stands beside the aimed dog's number: its weak point or shrug, and a leader's trait (dogs note, rule 12).
+func _line_words(d: Dictionary) -> String:
+	var words := _marks_words(d)
+	if d["trait"] == "":
+		return words
+	return "%s, %s" % ([d["trait"], words] if words.ends_with("?") else [words, d["trait"]])      # the tag draws its star or its bar by how the line begins and ends
 
 
 func _marks_words(d: Dictionary) -> String:
@@ -620,6 +630,8 @@ func _pounce_words(d: Dictionary) -> String:
 	var floored := cat.is_on_floor()
 	var street: bool = floored and cat.position.y - d.body.home_y < M.STOMP_MIN
 	var top: float = cat.position.y + M.JUMP_H if floored else cat.top
+	if cat.roofed(d.body, top):
+		return "under a roof"
 	return Rules.preview(d, "pounce", Rules.move_amount(me, "pounce", {"ground": d.body.home_y, "top": top, "street": street}), {"street": street, "tag": me.get("tag", 0)}).words
 
 

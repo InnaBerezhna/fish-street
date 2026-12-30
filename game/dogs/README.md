@@ -18,6 +18,7 @@ pack.bit.connect(_on_bit)              # (dog): the bite landed; that dog is alr
 | `pack.carried = true` | the watched cat has the big fish. The dogs that `fish_taken()` brought out smell it from 14 tiles at any height while he runs, come under him at their run and wait there (`mind` is `follow`); 7 s after he sneaks, stands or is out of reach they go back. They notice and bite by the usual rules |
 | `pack.fish_taken()` | adds the stage's pack to `pack.dogs`, on its rounds. Safe to call twice |
 | `pack.bait(where)` | a small fish lies here; `bait_eaten(where)` says when to remove yours. To take it back: `pack.baits.erase(where)` |
+| `pack.wake()` | the leader was hit: the hound that sleeps beside a leader that is `never alone` wakes |
 | `pack.dogs` | every dog: the stage's dogs, the leader (it sits at its post) and, on the last day, those before the ways out |
 
 | On a dog | |
@@ -38,7 +39,7 @@ A chase aims a little ahead of a running cat, runs on the way it went when it is
 
 ## Not here
 
-Hides, the leader's fish, its traits but two (`light sleeper` and `hungry` are here), the kitten, and the bulldog's 2 tiles round its post: it chases like the others. The fan is not cut at walls, so it can show past a corner where the dog does not see. Lines marked `[ASSUMPTION]` in the code are guesses to play.
+Hides, the leader's fish, its traits `collared` and `old` (`game/rules/`), the kitten, and the bulldog's 2 tiles round its post: it chases like the others. The fan is not cut at walls, so it can show past a corner where the dog does not see. Lines marked `[ASSUMPTION]` in the code are guesses to play.
 
 ## Check
 

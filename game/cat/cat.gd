@@ -190,7 +190,7 @@ func step(dt: float, want: Vector2, pressed: bool, held: bool, sneak_held: bool)
 ## Rule 13: falling, the feet reach the dog's back, and the fall began at least 0.9 above the dog's ground.
 func _land_on_dog() -> bool:
 	for dog: Node3D in dogs:
-		if dog == _thrown_by or top - dog.home_y < M.STOMP_MIN:
+		if dog == _thrown_by or top - dog.home_y < M.STOMP_MIN or roofed(dog, top):
 			continue
 		var gap := Vector2(dog.position.x - position.x, dog.position.z - position.z).length()
 		if gap <= M.STOMP_MIN and position.y <= dog.position.y + BACK and position.y >= dog.position.y - 0.3:
@@ -207,7 +207,7 @@ func _pull(want: Vector2, dt: float) -> Vector2:
 		var best := M.PULL_R
 		for dog: Node3D in dogs:
 			var d := Vector2(dog.position.x - position.x, dog.position.z - position.z).length()
-			if dog != _thrown_by and d <= best and position.y > dog.position.y + BACK and top - dog.home_y >= M.STOMP_MIN and not _roofed(dog):
+			if dog != _thrown_by and d <= best and position.y > dog.position.y + BACK and top - dog.home_y >= M.STOMP_MIN and not roofed(dog, top):
 				best = d
 				_aim = dog
 	if _aim == null:
@@ -218,9 +218,9 @@ func _pull(want: Vector2, dt: float) -> Vector2:
 	return to.normalized() * minf(M.PULL_V, to.length() / dt)
 
 
-## Rule 16: nothing drops through a roof, so a dog under one is not aimed at.
-func _roofed(dog: Node3D) -> bool:
-	var q := PhysicsRayQueryParameters3D.create(Vector3(dog.position.x, position.y + 0.1, dog.position.z), dog.position + Vector3.UP * BACK, 1)
+## Rule 16: nothing drops through a roof, so a dog under one is not aimed at nor landed on in a fall from `from_y`, past its edge either.
+func roofed(dog: Node3D, from_y: float) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(Vector3(dog.position.x, from_y + 0.1, dog.position.z), dog.position + Vector3.UP * BACK, 1)
 	return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
