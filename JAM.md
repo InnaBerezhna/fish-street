@@ -155,26 +155,43 @@ Copy, fill the square brackets, paste.
 
 ### Machine A: the first prompt of the jam
 
+This one prompt starts the whole build and keeps it going. The main session leads, sub-agents build beside it, and every beat ends with a push that machine B can play.
+
 ```
-Read README.md, JAM.md, design.md and story.md, then the notes for movement, fight, dogs and cats.
-We are building Ship 1 from JAM.md. Start with the first block: the toy.
+The jam starts now, at [time]. It is four hours long. You are the lead on machine A.
+Read JAM.md in full, "First version" in PRODUCT.md, design.md and story.md, then the notes for movement, fight, dogs, cats and the-day in features/.
+We are building Ship 1 from JAM.md, block by block on its clock. AGENTS.md holds the rules: build on the kits, take every number from the notes, and main runs from a cold start after every commit.
 
-Before any code:
-1. Propose the folder layout and write the two ownership columns into JAM.md.
-2. Write one check command that runs every headless test and exits with an error when one fails. Put it in README.md.
-3. Tell me in ten lines what you will build in this block and what I will be able to play at the end of it.
+First, in ten minutes or less and before any game code:
+1. Write the folder layout and the two ownership columns into JAM.md.
+2. Set the main scene and write the check command as AGENTS.md describes it. Add both to README.md and AGENTS.md.
+3. Tell me in ten lines what this block builds, what I will be able to play at the end of it, and which sub-agents you start: each with its model, its folder and its check.
 
-Then build it. Rules:
-- Read "What is already made, and what the jam builds" in JAM.md first. Build on the kits and make nothing in them again.
-- Use the look kit in look/ for everything on screen. Do not draw new animals.
-- The town comes from levels/ (the places, the solid ground from levels/collide, the month from levels/deal.gd). Do not build a second town.
-- Take every number from the feature notes. If a note is silent or two notes disagree, stop and ask me.
-- The game must run from a cold start after every commit.
-- Do the movement, the fight flow and the camera yourself. Use sub-agents only as JAM.md says.
-- When the block is playable, run the check, start the game through the Godot MCP, look at a screenshot, and tell me exactly what to press to try it.
+How to work:
+- You write movement, the fight's flow, the camera and every merge yourself.
+- Everything else that has a clear note goes to sub-agents, as "Which model does what" in JAM.md says: opus for a system with rules and tests, sonnet for narrow work. Start them in the background, so they work while you build. At most three that write code at once, each in its own folder, each with the brief from JAM.md and a check command, each job under half an hour.
+- A sub-agent's report is a claim. Run its check and play its part before you merge it.
+- A first wave that fits the first block: the fight's rules as plain code with tests (opus), what the dogs see and hear and their rounds (opus), the check command (sonnet). Change the split if you see a better one.
+
+The loop, in beats of 20 to 30 minutes:
+1. Pull. Read the newest file in playtests/ and fix its top two points.
+2. Build the smallest next slice of the current block, and merge what the sub-agents finished.
+3. Run the check, start the game through the Godot MCP, play the new part and look at a screenshot.
+4. Sync the notes whose numbers changed. Commit and push.
+5. Give me five lines: the time on the jam's clock, what is new, what to press to try it, what you did not check, and what you would cut if we are late.
+Then start the next beat without waiting for me.
+
+Stop and wait for me only for these:
+- The end of the first block. Both of us play a fight and say whether it is fun. If it is not, nothing else is built until it is.
+- A cut. Name the next one from the cut list in JAM.md and wait for my yes.
+- A gap in a note, or two notes that disagree.
+- Anything under "Ask first" in AGENTS.md.
+At the end of every block, do what "Both machines: the end of a block" in JAM.md says.
 ```
 
 ### Machine A: every beat
+
+The first prompt runs this loop without being asked. Paste this one to steer a single beat by hand, or to start again after the session stopped.
 
 ```
 Beat [number]. Pull main. Read the newest file in playtests/.
