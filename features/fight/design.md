@@ -44,7 +44,7 @@ The owner asked for this direction on 30 December 2026: the fight "must be Perso
 10. **Tag.** A cat that has just earned Again can hand it to another cat (LB, or Q). That cat takes the go, and its next hit counts 2 more. If it earns Again and hands on, the bonus is 3, then 4. A cat cannot be handed to twice in one chain.
 11. **Pile-on.** When every dog left in the fight is on its back on the cats' side, the pile-on is offered (LB and RB together, or Enter). Every cat leaps. Each dog takes the sum of the cats' pile numbers. A cat's pile number is its number where it stands plus 3. The pile-on is not doubled, and it ends the cats' side.
 12. **Timed press.** Pressing the move's button again within 0.12 seconds of the moment the hit connects adds 1 to it: the landing of a Pounce, the swipe of a Claw, the moment a batted thing strikes. A Yowl has no timed press. For a Pounce the button is jump, and a good press also makes the bounce higher.
-13. **Weak points and shrugs.** Every kind of dog is weak to one of the four moves and may shrug one off. A shrugged hit counts half, rounded down, and never puts the dog on its back. Four small marks over each dog stand for the four moves. A mark shows "?" until that move has hit that kind of dog once. After that it shows a star for a weak point, a bar for a shrug, or nothing. Marks that have been found stay found through every death. A pack leader's weak point and shrug are dealt by the seed for each day and are found the same way.
+13. **Weak points and shrugs.** Every kind of dog is weak to one of the four moves and may shrug one off. A shrugged hit counts half, rounded down, and never puts the dog on its back. Four small marks over a dog stand for the four moves, shown on the dog being aimed at. A mark shows "?" until that move has hit that kind of dog once. After that it shows a star for a weak point, a bar for a shrug, or nothing. Marks that have been found stay found through every death. A pack leader's weak point and shrug are dealt by the seed for each day and are found the same way.
 
 ### The dogs' side
 
@@ -99,8 +99,8 @@ The owner asked for this direction on 30 December 2026: the fight "must be Perso
 ## Feel and UI
 
 - The freeze is a beat of its own: a short hit-stop, a slanted ink banner that names the start (Ambush, Face-off, Caught), and the camera moves about 15 percent closer.
-- The four moves sit as four chips in the shape of the pad's face buttons. Each chip shows the button, the move and the live result, for example "5 on 8: on its back" or "weak point". A chip that cannot be used is dim.
-- Over each dog: its number, its four marks, and one word for its next move.
+- The four moves sit as four chips in the shape of the pad's face buttons. Each chip shows the button, the move and the live result, for example "5 on 8: on its back" or "weak point". A move that cannot be used has no chip.
+- Over each dog: its number and one word for its next move. The dog being aimed at also shows its four marks.
 - "AGAIN" and the pile-on get the loudest feedback in the game (the large tier in [feel](../feel/design.md)).
 - A fight never opens a second screen. Everything happens in the street where the hit landed.
 
@@ -111,7 +111,7 @@ The owner asked for this direction on 30 December 2026: the fight "must be Perso
 - The last standing dog gives up: the fight ends and nothing is won from it.
 - A hit that is both shrugged and on a dog on its back: half, then double.
 - An ambush on a leader that shrugs that move: the ambush wins, and the dog goes on its back.
-- The player presses a move with no target: the chip shakes and says why, and nothing is spent.
+- The player presses a move with no target: a short line says why, and nothing is spent.
 - Tux is carrying the big fish when a fight starts: he keeps it and has no moves until he puts it down.
 - Quitting during a fight: the morning starts again from its beginning, as a chosen return. Fights are never saved in the middle. Pausing changes nothing.
 

@@ -41,7 +41,7 @@ In the afternoon he walks to the wet sand by the quay and stands beside somethin
 
 The day's leader stands on the quay with the big fish in its mouth. It is a 12, and no roof in town is that high. You drop a small fish where it can see. It puts the big fish down to eat, and you take it. That brings the pack out. You walk home next to the old cat, at his pace, with the fish in your mouth, straight past them, because nothing chases a cat that does not run. You put the fish down in the hollow and lie down against him. The picture pulls back to show the whole town: the dogs hunting below, a big tomcat on a wall who is watching you instead of eating, a grey cat with a bell at the edge of the water. Only the cat you lie against purrs. The kitten climbs onto the old cat's belly. In the morning he pushed it off. Now he lets it stay.
 
-Then ten days run past in a few seconds. On the first morning the old cat's place is empty. He goes on the first night, in every month, whatever you do, and you and the kitten spend those ten days without him. Every morning the kitten walks his round, calling for him, and by the tenth morning it has stopped calling. The tin goes down. More dogs come, and they are thinner.
+Then ten days run past in under a minute. On the first morning the old cat's place is empty. He goes on the first night, in every month, whatever you do, and you and the kitten spend those ten days without him. Every morning the kitten walks his round, calling for him, and by the tenth morning it has stopped calling. The tin goes down. More dogs come, and they are thinner.
 
 Your night beside him leaves you his trick: from now on you can tap a thing twice and see what it is without dying to learn it.
 

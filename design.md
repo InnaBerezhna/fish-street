@@ -2,8 +2,6 @@
 
 **Version:** 0.4 · **Updated:** 2026-12-30 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log)
 
-"Fish Street" is a working title.
-
 ## Summary
 
 You are a young cat in a sunny seaside town that the people have left. The food is running out and the dogs are hungry. On the last day the dogs kill you, and you wake up a month earlier with the scar of that death. You live the month again: each day you cross the town over roofs, ledges and lanes, take the day's big fish from the leader of the dog pack, and carry it to the one cat you will sleep beside that night. Your hit is how high you are standing when you drop on a dog, and when one drop is not enough the street freezes into a turn-based fight in which every cat beside you is a whole toy. On the last day you find out whether the cats you kept, the things you took and the things you learned are enough to get out of town with the kitten. They never get everyone out.
@@ -39,7 +37,7 @@ Each pillar is how the game keeps a foundation, and each one rules something out
 3. **Dying is how you learn.** A death puts you back on that morning with one fact written on the town. This rules out lives, and it rules out danger that cannot be read and learned.
 4. **Every dusk goes to one cat and to no other.** Three dusks, four cats, three finds in your row, three ways out. Each choice closes another, and nobody ends the month with everyone. This rules out a run that ends with everything.
 5. **The deal decides the fit.** One seed deals the month: the dogs, the leaders, the finds and which way out is the trap. A build that walks out of one month dies in the next. This rules out one best build.
-6. **The story is told by what cats do.** No narrator, no people, no stated feeling. A cat's character is in its moves, its habits and where it sleeps. This rules out cutscenes that explain.
+6. **The story is told by what cats do.** No narrator in play, ever. A cut-scene may carry a narrator's line, off by default, and every cut-scene reads fully without it. [ASSUMPTION] No people, no stated feeling. A cat's character is in its moves, its habits and where it sleeps. This rules out cutscenes that explain.
 
 ## Core loop
 
@@ -55,7 +53,7 @@ a month:   die on the last day -> wake a month back with a scar -> three days, t
 
 - **Seconds:** run, jump, sneak, land on a dog ([movement](features/movement/design.md)); Pounce, Claw, Bat, Yowl ([the fight](features/fight/design.md)).
 - **Minutes:** a day in the town: what to spend its three steps on, how to get the fish, whose place to carry it to ([the day](features/the-day/design.md), [the town](features/town/design.md)).
-- **A run:** the month. Who you slept beside ([dusk and bonds](features/dusk-and-bonds/design.md)), what you built ([the build](features/build/design.md)), what your deaths taught you ([regression and the seed](features/regression-and-seed/design.md)), and how it ends ([the end](features/the-end/design.md)).
+- **A run:** the month, five stages in one town that never changes its layout, each harder than the last ([regression and the seed](features/regression-and-seed/design.md)). Who you slept beside ([dusk and bonds](features/dusk-and-bonds/design.md)), what you built ([the build](features/build/design.md)), what your deaths taught you ([regression and the seed](features/regression-and-seed/design.md)), and how it ends ([the end](features/the-end/design.md)).
 - **Between runs:** a new seed, a new deal, and the same five cats. The telling is in [the story](story.md).
 
 ## Feature index
@@ -146,7 +144,7 @@ How the original design was joined with the newer play is Claude's work and has 
 
 **To settle before or while building.** These are the blanks.
 
-1. The name of the game.
+1. Settled: the game is called Fish Street.
 2. The joins listed above: approve them or change them.
 3. The fight as written: the four moves, weak points, the dodge and the numbers have not been played by a person ([the fight](features/fight/design.md)).
 4. The town as terraces up a hill, with the sea always behind the camera ([the town](features/town/design.md), [the camera](features/camera/design.md)).
@@ -155,7 +153,7 @@ How the original design was joined with the newer play is Claude's work and has 
 7. Whether the first music tracks are good enough to keep ([sound](features/sound/design.md)).
 8. Which milestone is the goal for the two jam days.
 9. Desktop only, or the web as well.
-10. A narrator in the cut-scenes, or none ([the cut-scenes](features/cutscenes/design.md)). They are written to work without one.
+10. A narrator in the cut-scenes, or none ([the cut-scenes](features/cutscenes/design.md)). It is off by default and they are written to work without one. [ASSUMPTION]
 11. Only the cat with two nights leaves town with Tux (decision D-018). Confirm it or change it.
 
 **Assumptions to confirm:** every line marked [ASSUMPTION] in the feature notes. The checker lists them.

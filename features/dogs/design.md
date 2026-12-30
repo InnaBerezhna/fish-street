@@ -35,7 +35,7 @@ The first grey-box street had three kinds of dog (terrier, hound, leader) and it
 
 ### The leader's trait
 
-12. Each day's leader has one trait, dealt by the seed from a short list. The trait is shown as a word under its number once the player has met it, and stays shown through deaths.
+12. Each day's leader has one trait, dealt by the seed from a short list. Once the player has met it, the trait is known through deaths. Its word shows under the number on the dog being aimed at, in a fight, and while the look button is held; at rest only the number shows. [ASSUMPTION]
 
 | Trait | What it changes |
 |---|---|

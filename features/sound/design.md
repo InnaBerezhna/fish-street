@@ -51,7 +51,7 @@ The owner's ruling on 30 December 2026: the game needs music and sound effects, 
 | Dusk light | after the third step, and with the big fish | the same tune, slower in feel, the music box louder |
 | Fight | while the street is frozen | the same tune with drums; a layer joins at each "AGAIN" and leaves when the chain ends |
 | The dusk frame | lying down | no music; the purr, the dogs far below, the sea |
-| The ten days | the cut-scene after a dusk | the music box alone carries the tune, and one instrument comes back on the last beat, when tomorrow's leader is shown [ASSUMPTION] |
+| The ten days | the cut-scene after a dusk | the music box alone carries the tune, and one instrument comes back when tomorrow's leader is shown, the beat before the camera goes home [ASSUMPTION] |
 | The last day | the opening and the end | the tune with its guitar gone |
 | The day without you | after "stay" | the music box alone |
 | The town running backwards | after the opening death | the tune played backwards |

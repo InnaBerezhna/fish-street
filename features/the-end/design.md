@@ -27,7 +27,7 @@ The three ways out, who each one leaves, staying and the last frame come from th
 ### Staying
 
 9. Every return screen on the last day offers "again" and "stay". "Stay" has to be held, and it cannot be undone. It ends the month.
-10. The last day then plays once more without Tux, for sixty seconds, with no input.
+10. The last day then plays once more without Tux, for 40 to 60 seconds, with no input. [ASSUMPTION]
 11. The dogs hunt grown cats and pay a kitten no attention unless it gets in their way. The kitten leaves by the way it saw Tux take most often during the month: over the roofs, along the ground, or through the dogs.
 12. On that way it meets the kinds of dog the seed put there. It gets past a kind it has finished. A kind it has not finished stops it, and it goes back to the corner and sits.
 13. If no way had more than 40 percent of Tux's time, it sits at the corner. [ASSUMPTION]
@@ -50,7 +50,7 @@ The three ways out, who each one leaves, staying and the last frame come from th
 | The road | 20, or 24 when marked | the leader's number | How often does a fight build get out? |
 | The wall | 9, or 11 when marked | tiles above the awning | |
 | The shutter | 7, or 9 when marked | weight | |
-| The day without Tux | 60 | seconds | Does the player watch all of it? |
+| The day without Tux | 40 to 60 | seconds | Does the player watch all of it? |
 | The opening | 4 minutes the first time, 1 after | | |
 | A first-timer gets out | about 1 month in 10 | | |
 | A practised player gets out | about 1 month in 2 | | |

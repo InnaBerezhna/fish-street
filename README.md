@@ -1,7 +1,6 @@
 # Fish Street
 
-A small game about a cat in an empty seaside town, made in Godot 4.8 for a two-day game jam. "Fish Street" is a working title.
-
+A small game about a cat in an empty seaside town, made in Godot 4.8 for a two-day game jam.
 This repository is the starting point for the jam. It holds a Godot project with no game in it yet, the design, the story, the maps, the balance, and the code that draws the game's look. The game itself is built here from scratch.
 
 ## What the game is

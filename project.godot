@@ -42,3 +42,7 @@ window/stretch/aspect="expand"
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/godot_ai/plugin.cfg")
+
+[rendering]
+
+limits/global_shader_variables/buffer_size=262144

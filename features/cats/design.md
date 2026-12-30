@@ -20,6 +20,8 @@ The five cats, their habits and their refusals come from the original story and 
 | The big tomcat | He will not let anyone leave hungry, and he cannot eat alone. | On his wall behind the fish shop, watching instead of eating. |
 | The grey cat | She is always half on her way out of town, and she is the only one who checks on everybody. She wears a small bell. | On a high place, with her back turned and one ear turned Tux's way. |
 
+[ASSUMPTION] Every cat has its own coat colour, and no two cats share one, so that two cats never read as one cat at two ages. Tux is black with one white front paw. The kitten is ginger with the same white front paw and a pale chin, at every age. The old cat is ivory with a grey muzzle and smoky grey lower legs, ears and tail tip, so that his one white front paw shows. The grey cat is grey, with a teal collar and her bell. The big tomcat is a dark brown tabby with a cream muzzle and no white paws. The one white front paw is the family's mark: it belongs to Tux, the kitten and the old cat only, and no other cat has a white paw or a white tail tip.
+
 1. Each cat is built on a kind of person most families have. The game never says so. It only shows the habits.
 2. In the street the player runs as Tux. The kitten lands where Tux lands, a beat late. A jump that is too long for it makes it go round, or wait at the last perch and cry.
 3. A cat that walks with Tux follows in its own way: the big tomcat along the ground, the grey cat along the high places. In the street the dogs go for Tux only. The cats beside him are drawn in when a fight starts.
@@ -76,7 +78,7 @@ The five cats, their habits and their refusals come from the original story and 
 ### How the story is told
 
 18. No people, now or in memory, and no cause for the empty town. The food people left is running out: the tin at home is full on the first morning and empty on the last day, and hunger is what brings the dogs. The dogs were pets too. One wears a collar.
-19. No narrator, no flashback, no diary and no stated feeling.
+19. No narrator in play, ever. A cut-scene may carry a narrator's line, off by default, and every cut-scene reads fully without it. [ASSUMPTION] No flashback, no diary and no stated feeling.
 20. The cats say about 150 words in a month, counted apart from the interface's hints. No line is over ten words, and none comes before the first death. ("Keep up. I'll show you once." "Which way?" "This way.")
 21. Nothing a cat would not do.
 
@@ -109,4 +111,5 @@ The table above owns the cats' numbers. Shared values:
 ## History
 
 - 2026-12-30: designed, with the five cats of the original story. The big tomcat has the heavy toy and the grey cat the high one.
+- 2026-12-30: every cat has its own coat colour, after the first cut-scene was watched.
 - 2026-12-30: after a cold read. The big tomcat's Pounce and pile number as figures, the grey cat's act without a sit button, and what the growl and the bell count as.

@@ -54,8 +54,20 @@ These come from the original design. Where each one stands is in [docs/levels](.
 
 ### What is proposed and not yet approved
 
-20. [ASSUMPTION] The town climbs a hill in terraces above the harbour, and the roofs of each row are level with the lane behind it, so a cat steps from a lane onto a roof.
-21. [ASSUMPTION] Home is near the middle, and the leader stands at a different end each day, so every day goes somewhere else.
+20. [ASSUMPTION] The town climbs a hill in terraces above the harbour.
+21. [ASSUMPTION] Home is the Laundry. The seed deals where the leader stands each day, and it is not the same place two days running.
+
+### Rulings for the layout
+
+- [ASSUMPTION] Ruling 1. A roof is never level with a lane beside it. Every roof costs at least one jump.
+- [ASSUMPTION] Ruling 2. No layer runs through a valley unbroken. Every lane and every roof row is cut, each at a different column, and there are north to south alleys.
+- [ASSUMPTION] Ruling 3. Home to every leader's post takes at least 20 seconds by the quickest way, and the quickest way is at least 1.4 times the straight line at the median.
+- [ASSUMPTION] Ruling 4. A dog's round turns at least one corner. No round is a plain east to west line, and two neighbouring rounds are never parallel.
+- [ASSUMPTION] Ruling 5. Thing names in the level data (`yard-1`, `fm-4`, the sleeping places, the ways out, the cut-scene marks) stay as they are, because other code finds them by name. A thing may move freely and is not renamed.
+- [ASSUMPTION] Ruling 6. Each of these may move inside its place and never out of it: home (the laundromat roof and the old cat's hollow) in the Laundry; the kitten's hole and the road out in Road End; the fish shop with its shutter and the big tomcat's wall behind it in the Fish Market; the grey cat's perch by the water and the sea wall in the Harbour Square.
+- [ASSUMPTION] Ruling 7. A leader's post is kept far from the sleeping places (ruling 9 says how far). This is reached by making the ways wind and by moving a leader's post inside its place or onto the rock between two places, never by moving a cat's place. Each played day has two or more posts the seed can deal, not all in one place, and the dealt post makes one cat near and another far (30 seconds or more).
+- [ASSUMPTION] Ruling 8. A wall that would hide ground the player needs to see is a see-through railing (iron posts and a top rail). It blocks walking like a wall of the same height, a cat jumps onto it and walks it, and a dog sees through it.
+- [ASSUMPTION] Ruling 9. A leader's post is legal with the fish if the quickest way to the nearest open sleeping place takes 12 seconds or more, or crosses two different troubles the player has to answer (a dog's line of sight, a jump the fish makes harder, a gate that needs a number). The best place for a fight is never given up to meet a number. Every played day has at least two legal posts for the seed to choose from.
 
 ## Numbers
 
@@ -63,10 +75,10 @@ These come from the original design. Where each one stands is in [docs/levels](.
 |---|---|---|---|
 | Way up from the ground | at least every 8 | tiles | |
 | Longest stretch with nothing to do | 12 | tiles | |
-| Longest straight run | 15 | tiles | Does any lane still feel like a corridor? |
-| Lane width | 3 to 4 | tiles | Wide enough for a dog and a cat to pass? |
+| Longest straight run on dog ground, at any angle | 16 or less | tiles | Does any lane still feel like a corridor? |
+| Lane width | 2 to 6, mostly 3 to 4 | tiles | 2 at a cut, and 6 only where a lane opens into a yard or the square. Wide enough for a dog and a cat to pass? |
 | Something to use on each route | every 8 to 12 | tiles | |
-| Home to the leader, by the shortest way with no dogs | at least 40 | seconds | A first grey-box town took 6 seconds and felt far too small. |
+| Home to each leader's post, by the quickest way with no dogs | at least 20 | seconds | A first grey-box town took 6 seconds and felt far too small. |
 
 ## Open questions
 
@@ -76,5 +88,6 @@ These come from the original design. Where each one stands is in [docs/levels](.
 
 ## History
 
+- 2026-12-30: the layout rulings written in. A roof is no longer level with the lane behind it, and home to a leader is at least 20 seconds.
 - 2026-12-30: designed. Replaces the single straight street of the first grey-box, which the owner turned down as too wide and too straight.
 - 2026-12-30: after a cold read. Four sleeping spots, three open on any one day. A weight shows once Tux knows it.

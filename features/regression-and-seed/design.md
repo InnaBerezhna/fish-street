@@ -10,7 +10,7 @@ The owner's words: regression "is not a gimmick, it is a mechanic", the game mus
 
 ### The month
 
-1. A run is one month with four played days: thirty days left, twenty days left, ten days left, and the last day. Between them are three dusks.
+1. A run is one month with four played days: thirty days left, twenty days left, ten days left, and the last day. Between them are three dusks. With the opening, the month is five stages: the opening last day, the days with thirty, twenty and ten days left, and the last day again. All five happen in the same whole town. Its layout never changes, because what the player learns in one life has to stay true in the next. Each stage is harder than the one before, and one seed deals what stands in the town.
 2. The game opens on the last day with a cat that has nothing, and that cat dies (see [the end](../the-end/design.md)). The town then runs backwards through the whole month, inside the cut-scene "A month back" (see [the cut-scenes](../cutscenes/design.md)): the shadows sweep back, the tin fills, the kitten shrinks. It stops thirty days earlier. Only this death goes back a month.
 3. The regression is real, and the game shows it without a word: Tux wakes on the first morning with the scar of a death that has not happened yet, and the kitten sniffs at it. He already knows where the last leader will stand.
 

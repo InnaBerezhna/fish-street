@@ -10,7 +10,7 @@ The trip for the fish was played in a grey-box street. The three steps of light 
 
 ### The morning
 
-1. The day starts at home, where the kitten is and where the tin stands. The tin shows the month: it is full on the first morning and empty on the last day.
+1. The day starts at home, where the kitten is and where the tin stands. The tin shows the month: it is full on the first morning and empty on the last day. Every day is played in the same whole town, each one harder than the last (see [regression and the seed](../regression-and-seed/design.md)).
 2. The day's leader is seen from the morning, faded, wearing its number, with the big fish in its mouth.
 
 ### Three steps of light

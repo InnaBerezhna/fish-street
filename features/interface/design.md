@@ -11,20 +11,31 @@ Nothing here has been played. The fight chips were built once as a first sketch.
 ### In the town
 
 1. Dogs wear their numbers over their heads. Everything a dog knows or intends is on the ground: yellow for what it sees, coral for what it will do.
-2. The always-on display is small: Tux's hearts, the three steps of light, the three find slots with the scar beside them, the small fish carried, and how many days are left.
+2. The display is small, and only part of it stays up at rest (see "Uncluttered and input aware" below): Tux's hearts, the three steps of light, the three find slots with the scar beside them, the small fish carried, and how many days are left.
 3. A hint is one short line near the bottom, shown when the player first meets a thing and has not done it within 5 seconds, and never again once they have done it. No hint is shown in the first minute of the game. A whole run uses about 150 words of hints, counted apart from the cats' own words. [ASSUMPTION]
 4. Button names in hints follow the device that was last used.
 5. A round shadow under the cat and a ring on the dog it will land on are always shown (see [movement](../movement/design.md)).
-6. The day's leader and the three ways out are seen from the first morning, faded, each wearing its number (see [the end](../the-end/design.md)).
-7. The strip of receipts runs along one edge of the screen: one short line for each return, and a blank one is grey (see [regression and the seed](../regression-and-seed/design.md)).
+6. The day's leader and the three ways out are seen from the first morning, faded, each wearing its number (see [the end](../the-end/design.md)). The ways' numbers are painted in the town at its edge and are not part of the screen's furniture, so they are always there. [ASSUMPTION]
+7. The strip of receipts runs along one edge of the screen: one short line for each return, and a blank one is grey (see [regression and the seed](../regression-and-seed/design.md)). It shows when it changes, for about three seconds, and while the look button is held. [ASSUMPTION]
 8. After the old cat's night, the tap shows what a thing is: a dog's four marks, a leader's trait, a gate's weight, what a find is worth this month.
+
+### Uncluttered and input aware
+
+The owner asked: "make sure that UI is not cluttered at all ... it must be useful and minimal, at the same time input aware, i.e. controller vs the keyboard."
+
+- [ASSUMPTION] At rest the street shows only the hearts, the steps of light and the number over each dog in view.
+- [ASSUMPTION] Everything else shows when it changes, for about three seconds, or while a look button is held.
+- [ASSUMPTION] In a fight the second line of a dog's chip (its four marks) shows only on the dog being aimed at.
+- [ASSUMPTION] At rest a leader shows only its number. Its trait word shows on the dog being aimed at, in a fight, and while the look button is held.
+- [ASSUMPTION] An action that cannot be used is not shown.
+- [ASSUMPTION] Every prompt shows the device last used and switches at once, with brand-neutral pad glyphs.
 
 ### In a fight
 
-9. Four chips sit in the shape of the pad's face buttons, near the active cat: Pounce, Claw, Bat, Yowl. Each shows the button, the move and the live result. A chip that cannot be used is dim and says why when pressed.
+9. Four chips sit in the shape of the pad's face buttons, near the active cat: Pounce, Claw, Bat, Yowl. Each shows the button, the move and the live result. A move that cannot be used has no chip, and pressing its button says why.
 10. Two more prompts appear only when they apply: Tag, and the pile-on.
 11. The ring under the active cat shows its range and turns coral where ending the turn would cost a heart.
-12. Each dog shows its number, its four marks and one word for its next move.
+12. Each dog shows its number and one word for its next move. The dog being aimed at also shows its four marks.
 13. A slanted banner names how the fight started, and a short card closes it.
 
 ### Screens
@@ -78,11 +89,12 @@ Nothing here has been played. The fight chips were built once as a first sketch.
 
 - [ASSUMPTION] The tap is a click of the right stick. In the story Tux taps a thing twice with his paw.
 - [ASSUMPTION] No map screen. Lookouts show the rounds on the town itself.
-- [ASSUMPTION] Button names are Xbox names. PlayStation and Switch glyphs can follow the same code.
+- [ASSUMPTION] The controls table names the buttons by their Xbox letters. The screen draws brand-neutral pad glyphs.
 - Does the game need words at all beyond hints and the cards?
 
 ## History
 
+- 2026-12-30: the display is cut to what is useful, after the owner asked for an uncluttered and input aware interface.
 - 2026-12-30: designed. Added for the original design: the steps of light, the find slots, the strip of receipts, the tap, the dusk frame.
 - 2026-12-30: after a cold read. No hint in the first minute. Bat pushes a gate.
 - 2026-12-30: the cut-scenes added to the flow, with their one input.
