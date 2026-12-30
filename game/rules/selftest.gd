@@ -592,6 +592,19 @@ func test_bait() -> bool:
 	eq(f.bait(tux, Vector3.ZERO), {}, "each dog takes bait once")
 	dogs_go(f)
 	eq(tux.hearts, 2, "and then it bites")
+	# the nearest standing dog that sees it, along the way the town gives
+	tux = Rules.new_cat("tux", at(9))
+	var near := Rules.new_dog("terrier", {"pos": Vector3(1, 0, 0), "state": "back"})
+	var blind := Rules.new_dog("terrier", at(2))
+	var sees := Rules.new_dog("hound", at(4))
+	f = fight([tux], [near, blind, sees])
+	var geo := {"sees": func(d: Dictionary, _p: Vector3) -> bool: return not is_same(d, blind), "way": func(_a: Vector3, to: Vector3, _far: float, _n: float) -> Vector3: return to + Vector3(0.5, 0, 0)}
+	check(is_same(f.bait_dog(tux, Vector3.ZERO, geo), sees) and not tux.baited, "asking who would come lays nothing")
+	check(is_same(f.bait(tux, Vector3.ZERO, geo), sees), "a dog on its back and one that does not see it are passed over")
+	eq([sees.plan.word, sees.plan.shape], ["eats", "none"], "the dog now shows that it eats")
+	eq(f.bait(tux, Vector3.ZERO), {}, "one fish on a cat's turn")
+	dogs_go(f, geo)
+	eq(sees.pos.x, 0.5, "it stands where its way to the fish ends")
 	return true
 
 

@@ -93,6 +93,7 @@ func _run() -> void:
 
 	await _timed(cat, flow)
 	await _cut_short(cat, flow, home)
+	await _bait(cat, flow)
 
 	# Bat: a loose thing slides along the ground into a hound, whose weak point it is
 	main.morning()
@@ -340,6 +341,105 @@ func _cut_short(cat: CharacterBody3D, flow: Node, home: Vector3) -> void:
 		_ok(cat.position.distance_to(home) < 0.5, "a morning in the %s: Tux wakes at home and stays there: %.1f away" % [moment, cat.position.distance_to(home)])
 		_ok(flow.fight != null and flow.fight.round == 1 and not flow.busy, "and a new fight is in its own first round: %s" % [flow.fight.round if flow.fight != null else "none"])
 		flow._close()
+
+
+## Presses the bait button, as a player does.
+func _press_bait() -> void:
+	for down: bool in [true, false]:
+		var e := InputEventAction.new()
+		e.action = "bait"
+		e.pressed = down
+		Input.parse_input_event(e)
+		await process_frame
+		await process_frame
+	await _wait(0.1)
+
+
+## Rule 20: once on a cat's turn, a small fish for the nearest standing dog that sees it; each dog takes one in a fight.
+func _bait(cat: CharacterBody3D, flow: Node) -> void:
+	main.morning()
+	await _wait(0.3)
+	var hound: Node3D
+	var spot := Vector3.INF
+	for dog: Node3D in main.pack.dogs:
+		if dog.kind != "hound":
+			continue
+		for turn: float in [0.0, 0.5 * PI, PI, 1.5 * PI]:
+			var at: Vector3 = dog.position + Vector3(cos(turn), 0, -sin(turn)) * 3.0
+			var y: float = Collide.height_at(main.town, at.x, at.z)
+			dog.look.feel.heading = turn               # for this one look: the next frame has its own again
+			if spot == Vector3.INF and not is_nan(y) and absf(y - dog.home_y) < 0.1 and dog._sees(at) and Rules.flat_dist(main.pack.ground.along(dog.position, at, INF, 0.0), at) < 1.0:
+				hound = dog
+				spot = Vector3(at.x, y, at.z)
+				dog.set_meta("turn", turn)
+	_ok(hound != null, "a hound of day 1 sees level ground 3 tiles off")
+	if hound == null:
+		return
+	hound.frozen = true
+	hound.look.feel.face_toward(hound.position - spot)
+	cat.put(spot)
+	await _wait(1.0)
+	main.today.small_fish = 3
+	var d: Dictionary = flow.facts[hound]
+	var mind: String = hound.mind
+	hound.mind = "eat"
+	hound.look.feel.state = "eat"
+	flow._sync()
+	_ok(d.eating and Rules.preview(d, "claw", 2).result == "back", "in the street too, a hit on a dog that eats is one on its weak point")
+	hound.mind = mind
+	flow._sync()
+	_ok(not d.eating, "and not once it has eaten")
+	hound.look.feel.state = ""
+	flow._open(hound, "faceoff")
+	flow.fight.dogs = [d]                              # alone, so that nobody else bites or eats
+	await _press_bait()
+	_ok(main.today.small_fish == 3 and not flow.hud.bait.visible and d.bait == null, "a dog that looks away takes no fish, none is spent and none is offered")
+	flow.paw("yowl")
+	flow.fight._heard = []                             # nobody else is to come
+	await _wait(1.0)
+	_ok(flow.hud.bait.visible and hound._sees(spot), "a Yowl turns it to Tux, and the prompt offers a fish")
+	await _press_bait()
+	_ok(main.today.small_fish == 2 and d.plan.get("word", "") == "eats" and not flow._marks[hound].visible, "the fish is laid, and the dog shows that it eats and no bite: %d left, %s" % [main.today.small_fish, d.plan.get("word", "")])
+	_ok(main.pack.baits.is_empty(), "the dogs outside the fight are not called to it")
+	await _press_bait()
+	_ok(main.today.small_fish == 2 and not flow.hud.bait.visible, "one fish a turn")
+	flow.tux.jump = false
+	flow._end_turn()
+	await _wait(3.0)
+	_ok(flow.fight != null and flow.fight.round == 2 and not flow.busy and flow.tux.hearts == 3, "it spends its whole turn on it and bites nobody")
+	_ok(Rules.flat_dist(hound.position, spot) < 1.0 and hound.look.feel.state == "eat", "it stands at the fish and eats: %.1f away" % Rules.flat_dist(hound.position, spot))
+	_ok(_baits() == 1, "the fish lies there while it eats")
+	await _press_bait()
+	_ok(main.today.small_fish == 2 and not flow.hud.bait.visible, "each dog takes one fish in a fight")
+	cat.put(hound.position + Vector3(cos(hound.get_meta("turn")), 0, -sin(hound.get_meta("turn"))) * 0.8)
+	await _wait(0.2)
+	flow.paw("claw")
+	await _wait(0.4)
+	_ok(d.state == "back" and flow.learned.get("hound", {}).get("claw", "") != "weak", "a Claw of 2 on a hound that eats is a hit on its weak point, and nothing false is learned: %s %d" % [d.state, d.n])
+	flow._end_turn()
+	await _wait(3.0)
+	_ok(flow.fight != null and flow.fight.round == 3 and _baits() == 0, "then the fish is gone")
+	flow._close("left")
+
+	# a fight that ends before the dog has eaten leaves the fish to the street
+	d.merge({"state": "up", "n": 8}, true)
+	hound.set_down("")
+	hound.frozen = true
+	hound.look.feel.face_toward(Vector3(cos(hound.get_meta("turn")), 0, -sin(hound.get_meta("turn"))))
+	hound.position = spot - Vector3(cos(hound.get_meta("turn")), 0, -sin(hound.get_meta("turn"))) * 3.0
+	cat.put(spot)
+	await _wait(1.0)
+	flow._open(hound, "faceoff")
+	flow.fight.dogs = [d]
+	await _press_bait()
+	flow._close("left")
+	_ok(main.today.small_fish == 1 and main.pack.baits.size() == 1 and _baits() == 1, "a fight that ends first leaves the fish to the street's dogs")
+	main.morning()
+	_ok(main.pack.baits.is_empty(), "and a new morning has none of it")
+
+
+func _baits() -> int:
+	return main.today._things.filter(func(t: Dictionary) -> bool: return t.bait).size()
 
 
 func _dog(kind: String) -> Node3D:

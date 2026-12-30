@@ -44,7 +44,7 @@ fight.over()                            # "" | "won" | "lost" | "left"
 - A Yowl: `spend(cat, "paw")`, then `fight.yowl(cat)`. It strikes every dog in reach, and those further off join later.
 - The grey cat's Yowl is a bell: `fight.bell_dog(cat)` is the dog it would take, or `{}`. That dog's plan becomes word `follows`, shape `none` (draw nothing), for two moves. Without `geo.way` it follows on the spot.
 - `Rules.claw_reaches(cat, dog)`: 1.2 tiles, and the grey cat claws a dog up to 2 under her. `Rules.YOWL_FAR[kind]` is the Yowl's reach, `Rules.SPRING` how near a perch must be for her spring after a Pounce, which the caller does.
-- Bait: `fight.bait(cat, pos, geo)` returns the dog that will come, or `{}`.
+- Bait: `fight.bait(cat, pos, geo)` returns the dog that will come, or `{}`. Its plan becomes word `eats`, shape `none`. `fight.bait_dog(cat, pos, geo)` only asks.
 - An event is `{dog, word, from, to, bit, dodged, shaken, knocked, got_up, gave_up, joined}`. `bit`, `dodged` and `shaken` are arrays of cats, `knocked` and `joined` of dogs; an empty array is false in an `if`.
 - Words: `chase`, `yap`, `charge`, `ram`, `gets up`, `stays down`, `backs off`, `eats`, `follows`, `falls in the sea`, `joins`.
 - When `fight.loud` turns true, spend the step of light. A fight that was left and begun again: set `round` to the old one before the first `begin_cats_side()`.

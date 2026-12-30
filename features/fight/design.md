@@ -150,9 +150,11 @@ Settle these by play at the fight gate, in the first hours of the jam. Each has 
 - [ASSUMPTION] A dog that is still showing its "!" has not noticed the cat, so a Pounce that lands inside those 0.45 seconds is still an ambush. Without this a falling cat is smelled in the last tenth of a second of every fall, and no ambush can happen.
 - [ASSUMPTION] In a fight every landing on a dog is the Pounce and costs the jump, also a drop off a ledge with no jump pressed and the landing after a bounce. With no jump left, a landing does nothing.
 - [ASSUMPTION] The turn does not end by itself when the jump and the paw move are spent, because the range is still the cat's to use. The player ends it.
-- Built so far in `game/fight/flow.gd` and `game/rules/rules.gd`: rules 1 to 9, 11 to 19, 23 and 25 for Tux alone. Bat is in, with the loose things of `game/things/`. Tag and the big tomcat's turn are in: his slam is on the jump button. Not built yet: the grey cat, bait, catnip, the kitten's finish, and what a loud fight costs the day.
+- Built so far in `game/fight/flow.gd` and `game/rules/rules.gd`: rules 1 to 9, 11 to 20, 23 and 25 for Tux alone. Bat is in, with the loose things of `game/things/`. Tag and the big tomcat's turn are in: his slam is on the jump button. Not built yet: the grey cat, catnip, the kitten's finish, and what a loud fight costs the day.
 
 - [ASSUMPTION] Rule 12 is built for the Pounce, the Claw, the Bat and the big tomcat's slam, and it is read before the hit only. A Claw and the slam connect when the paw is right out, 0.18 seconds after the press. A second press more than 0.12 seconds before the hit, or more than one, earns nothing with any move.
+- [ASSUMPTION] Rule 20 is built with hole 7's first answer: a dog takes one small fish in a fight. Only Tux carries small fish, so only he lays one, where he stands. "Can see it" is the dog's sight in the street: its length, its angle and no wall between, and a way to walk there. With no such dog nothing is spent. The dogs outside the fight are not called to it. A fight that ends before it is eaten leaves it in the street. A leader that eats in a fight keeps the big fish in its mouth.
+- [ASSUMPTION] A dog that eats a small fish in the street counts a hit as one on its weak point too, as the leader's line above promises.
 - [ASSUMPTION] Rule 4 names no button for changing which cat the player moves. Tag (LB, or Q) does it: with an Again it hands the go on, and without one it only changes the cat.
 
 ### Found by a test build and its challenger

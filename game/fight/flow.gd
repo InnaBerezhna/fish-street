@@ -59,6 +59,8 @@ var _presses := 0                # how often: more than once is mashing, and ear
 var _move: Tween                 # the dogs' side is moving an animal: a fight that closes stops it there
 var _flying := 0                 # batted things still on their way
 var _tag_down := false           # Tag was pressed in this fight: the same button is Sneak in the street, and its release must not hand the go over
+var _fish: Array = []            # the small fish laid in this fight: {at, dog}
+var _fish_offered := 0           # the count the bait prompt shows now, 0 when it is not up
 var _offered := ""               # the cat the Tag prompt names now
 
 
@@ -116,6 +118,8 @@ func _sync() -> void:
 		facts[dog].pos = dog.position
 		# [ASSUMPTION] A dog still in its "!" has not noticed yet: a falling cat is smelled in its last tenth of a second, and that would end every ambush.
 		facts[dog].noticed = dog.has_noticed and dog.mind != "alert"
+		if fight == null:                         # [ASSUMPTION] rule 20 holds in the street too: a hit on a dog at a fish is one on its weak point
+			facts[dog].eating = dog.mind == "eat" and dog.look.feel.state == "eat"
 
 
 ## The rules' dogs within `far` of a place that are not flat.
@@ -220,7 +224,7 @@ func paw(move: String) -> void:
 			return
 		for hit: Dictionary in fight.yowl(me):
 			var body: Node3D = hit.dog.body
-			body.look.feel.heading = atan2(-(cat.position.z - body.position.z), cat.position.x - body.position.x)
+			body.look.feel.face_toward(cat.position - body.position)
 			_show(body, hit, "yowl")
 		_after()
 	elif move == "bat":
@@ -238,6 +242,42 @@ func paw(move: String) -> void:
 		cat.look.feel.act("bat")
 		Sound.play("bat", cat.position)
 		game.things.bat(thing, _bat_dir(thing), game.cat.dogs, me.kind == "tom")
+
+
+## Rule 20, on the bait button: Tux lays a small fish where he stands, for the nearest dog that sees it.
+func bait() -> void:
+	if fight == null or busy or _swing != "" or not hand.control:
+		return
+	_sync()
+	var why := _no_bait()
+	if why != "":
+		hud.banner.set_banner(why, "", "", 0.8)
+		return
+	var at: Vector3 = game.cat.position
+	game.today.drop_bait()
+	game.pack.baits.erase(at)                     # the dogs outside the fight are not called to it
+	var d := fight.bait(me, at, _geo())
+	_fish.append({"at": at, "dog": d})
+	_pose(d)
+
+
+## Why no small fish can be laid now, or "".
+func _no_bait() -> String:
+	if me.kind != "tux":                          # [ASSUMPTION] only Tux carries small fish
+		return "Tux has the fish"
+	if game.today.small_fish == 0:
+		return "No small fish"
+	if me.baited:
+		return "One fish a turn"
+	if not hand.is_on_floor():
+		return "Land first"
+	return "No hungry dog sees it" if fight.bait_dog(me, hand.position, _geo()).is_empty() else ""
+
+
+func _offer_fish(count: int) -> void:
+	if count != _fish_offered:
+		_fish_offered = count
+		hud.set_bait(count)
 
 
 ## A thing is batted away from the cat.
@@ -337,7 +377,7 @@ func _show(dog: Node3D, out: Dictionary, move: String, timed := false) -> void:
 func _pose(d: Dictionary) -> void:
 	var dog: Node3D = d.body
 	if _marks.has(dog):
-		_marks[dog].visible = d.state == "up"         # a dog that is down does not do its shown move
+		_marks[dog].visible = d.state == "up" and d.plan.get("shape", "") != "none"         # a dog that is down does not do its shown move, and one that eats bites nobody
 	if d.state == "flat":
 		if dog.down != "flat":
 			dog_flat.emit(dog)
@@ -361,6 +401,8 @@ func _line_words(d: Dictionary) -> String:
 
 
 func _marks_words(d: Dictionary) -> String:
+	if d.eating:
+		return "weak to all: it eats"
 	var known: Dictionary = learned.get(d.kind, {})
 	for move: String in known:
 		if known[move] == "weak":
@@ -536,6 +578,7 @@ func _process(dt: float) -> void:
 			paw(move)
 	hud.chips.visible = fight != null and not busy          # the dogs' side offers the cat nothing
 	if fight == null or busy:
+		_offer_fish(0)
 		_pounce.visible = false
 		return
 	_sync()
@@ -591,6 +634,7 @@ func _process(dt: float) -> void:
 		_end_turn()
 	elif Input.is_action_just_pressed("tag"):
 		_tag()
+	_offer_fish(game.today.small_fish if fight != null and not busy and _no_bait() == "" else 0)
 	var other := _next() if fight != null and not busy else {}
 	var offer: String = NAMES[other.kind] if not other.is_empty() else ""
 	if offer != _offered:
@@ -702,6 +746,12 @@ func _dogs_side(events: Array) -> void:
 	Music.chain_ended()
 	var was: int = tux.hearts
 	var on := fight
+	for f: Dictionary in _fish.duplicate():
+		if f.dog.eating:                          # it ate through the cats' side, and now the fish is gone
+			_fish.erase(f)
+			game.pack.bait(f.at)
+			game.pack.eaten(f.at)
+			_leave_fish(f.dog)
 	events.append_array(fight.dogs_side(_geo()))
 	for e: Dictionary in events:
 		await _play(e)
@@ -731,7 +781,7 @@ func _play(e: Dictionary) -> void:
 	if e.get("got_up", false):
 		dog.set_down("")
 	if Rules.flat_dist(to, dog.position) > 0.05:
-		dog.look.feel.heading = atan2(-(to.z - dog.position.z), to.x - dog.position.x)
+		dog.look.feel.face_toward(to - dog.position)
 		dog.look.feel.state = "charge" if e.word == "charge" else "chase"
 		_move = create_tween()
 		_move.tween_property(dog, "position", to, clampf(Rules.flat_dist(to, dog.position) / 20.0, 0.08, 0.3))
@@ -753,6 +803,8 @@ func _play(e: Dictionary) -> void:
 		Fx.splash(game, dog.position)
 		dog.visible = false
 	_pose(d)
+	if e.word == "eats":
+		dog.look.feel.state = "eat"
 	for k: Dictionary in e.get("knocked", []):
 		_pose(k)
 	if e.get("gave_up", false):
@@ -782,13 +834,22 @@ func _geo() -> Dictionary:
 		"others": func(pos: Vector3, radius: float) -> Array:
 			return _near(pos, radius).filter(func(d: Dictionary) -> bool: return not fight.dogs.has(d)),
 		"way": game.pack.ground.along,
+		"sees": func(d: Dictionary, pos: Vector3) -> bool:              # as in the street, and it can walk there
+			return d.body._low(pos) and d.body._sees(pos) and Rules.flat_dist(game.pack.ground.along(d.pos, pos, INF, 0.0), pos) <= 1.5,
 		"kitten": func(_d: Dictionary) -> bool: return false,       # no kitten in the game yet
 	}
+
+
+func _leave_fish(d: Dictionary) -> void:
+	if d.body.look.feel.state == "eat":
+		d.body.look.feel.state = ""
 
 
 ## A dog leaves the fight standing: it is the street's again.
 func _let_go(d: Dictionary) -> void:
 	var dog: Node3D = d.body
+	_leave_fish(d)
+	d.eating = false
 	dog.look.set_kept(false)
 	dog.frozen = false
 	if d.state == "back":
@@ -822,6 +883,10 @@ func _close(how := "") -> void:
 	for d: Dictionary in old.dogs:
 		if d.state != "flat" and is_instance_valid(d.body):
 			_let_go(d)
+	if how != "":                                 # a new morning has already cleared the street
+		for f: Dictionary in _fish:               # not eaten yet: it lies in the street like any other
+			game.pack.bait(f.at)
+	_fish.clear()
 	_clear_marks()
 	_chips.clear()
 	_aimed = null

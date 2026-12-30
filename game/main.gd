@@ -690,7 +690,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		street.hint_done("bait")
 		if today.has_big:
 			today.put_down()                           # fight rule 22: it costs nothing. [ASSUMPTION] the bait button lays it down: no note names a button
-		elif flow.fight == null and today.drop_bait() and not opening and cats.with_tux.is_empty() and cats.tom.position.distance_to(cat.position) <= 2.0:
+		elif flow.fight != null:
+			flow.bait()
+		elif today.drop_bait() and not opening and cats.with_tux.is_empty() and cats.tom.position.distance_to(cat.position) <= 2.0:
 			cats.fed_tom()                             # shortcut: within 2 tiles of him, not checked to be in front
 	if e.is_action_pressed("bat") and today.has_big and cat.control and not flow.busy:
 		today.put_down()                               # the interface note's table: Bat also puts the fish down

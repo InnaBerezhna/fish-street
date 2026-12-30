@@ -364,19 +364,25 @@ class Fight:
 		_again = {}
 		return true
 
-	## Once on a cat's turn. The fish itself is the caller's to take away. Returns the dog that will come, or {}.
-	func bait(cat: Dictionary, pos: Vector3, geo := {}) -> Dictionary:
+	## The dog a small fish at `pos` would draw now: the nearest standing one that sees it and has had none in this fight, or {}.
+	func bait_dog(cat: Dictionary, pos: Vector3, geo := {}) -> Dictionary:
 		if side != "cats" or cat.out or cat.done or cat.baited:
 			return {}
 		var best := {}
 		for dog: Dictionary in active():
-			if dog.state == "up" and not dog.ate and R._ask(geo, "sees", [dog, pos], true) \
-					and (best.is_empty() or R.flat_dist(dog.pos, pos) < R.flat_dist(best.pos, pos)):
+			if dog.state == "up" and not dog.ate and (best.is_empty() or R.flat_dist(dog.pos, pos) < R.flat_dist(best.pos, pos)) \
+					and R._ask(geo, "sees", [dog, pos], true):
 				best = dog
+		return best
+
+	## Once on a cat's turn. The fish itself is the caller's to take away. Returns the dog that will come, or {}.
+	func bait(cat: Dictionary, pos: Vector3, geo := {}) -> Dictionary:
+		var best := bait_dog(cat, pos, geo)
 		if not best.is_empty():
 			cat.baited = true
 			best.ate = true
 			best.bait = pos
+			best.plan.merge({"word": "eats", "shape": "none"}, true)      # it bites nobody, so there is no shape to draw
 		return best
 
 	## One cat is finished. A jump it did not use stays with it as its dodge.
@@ -529,7 +535,7 @@ class Fight:
 			return
 		dog.eating = false
 		if dog.bait != null:
-			dog.pos = Vector3(dog.bait.x, dog.pos.y, dog.bait.z)
+			dog.pos = geo.way.call(dog.pos, dog.bait, INF, 0.0) if geo.has("way") else Vector3(dog.bait.x, dog.pos.y, dog.bait.z)
 			dog.bait = null
 			dog.eating = true                                  # through the cats' next side
 			e.word = "eats"
