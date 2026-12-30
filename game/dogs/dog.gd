@@ -1,0 +1,304 @@
+extends CharacterBody3D
+## One dog in the street: its look, its sight fan, its round and its mind. pack.gd makes it. See README.md.
+## Rules: features/dogs/design.md, "In the street". Numbers: levels/metrics.gd.
+
+const Animal := preload("res://look/animals/animal.gd")
+const Marks := preload("res://look/marks/marks.gd")
+const Probe := preload("res://look/anim/probe.gd")
+const M := preload("res://levels/metrics.gd")
+
+const EYE := 0.6            # where its look starts, and the middle of a cat [ASSUMPTION]
+const CAT_MID := 0.35
+const REPLAN := 0.15        # seconds between two looks at the way during a chase
+const CALM: Array[String] = ["round", "sleep", "sit", "noise", "return"]
+
+var kind := ""
+var n := 0
+var id := -1
+var home_y := 0.0           # the ground it stands on now
+var mind := "round"         # round, sleep, sit, alert, chase, crouch, eat, noise, return
+var has_noticed := false
+var frozen := false:        # the fight has it
+	set(v):
+		frozen = v
+		if v:
+			velocity = Vector3.ZERO
+var down := ""              # "", back or flat: change it with set_down()
+var look: Node3D
+var fan: MeshInstance3D
+
+var _pack: Node3D
+var _num: Dictionary        # its row in M.DOG
+var _how := ""
+var _loop: PackedVector3Array   # its round, tile by tile; one point for a dog that sits or sleeps
+var _at := 0
+var _step := 1
+var _route: PackedVector3Array  # the points it is walking to now
+var _seen := Vector3.ZERO   # where it last noticed the cat
+var _bait := Vector3.ZERO
+var _refused: Array = []    # small fish it could not reach
+var _t := 0.0               # seconds in this mind, or since it got where it was going
+var _lost := 0.0
+var _plan := 0.0
+
+
+## `dealt` is a dog of the deal: {row, kind, n, how, round, ...}.
+func setup(dealt: Dictionary, pack: Node3D) -> void:
+	_pack = pack
+	kind = dealt.kind
+	n = dealt.n
+	id = dealt.row
+	_how = dealt.how
+	_num = M.DOG[kind]
+	name = "Dog_%d" % id
+	collision_layer = 4
+	collision_mask = 1
+	floor_max_angle = deg_to_rad(50)
+	floor_constant_speed = true
+	floor_snap_length = 0.2
+	var tile := func(c: Vector2i) -> Vector3: return Vector3(c.x + 0.5, pack.town.ground[pack.town.idx(c.x, c.y)], c.y + 0.5)
+	_loop = [tile.call(dealt.round[0])]
+	for k in range(1, dealt.round.size()):
+		_loop.append_array(pack.ground.way_tiles(_loop[-1], tile.call(dealt.round[k])))
+	position = _loop[0] + Vector3.UP * 0.05
+	home_y = _loop[0].y
+	look = Animal.make(kind)
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.4
+	shape.height = 1.2 if kind in ["terrier", "bulldog"] else 1.5       # [ASSUMPTION] about the back of the drawn dog, not its ears
+	var col := CollisionShape3D.new()
+	col.shape = shape
+	col.position.y = shape.height / 2.0
+	add_child(col)
+	add_child(look)
+	look.feel.ray = Probe.physics(self, 1)
+	look.feel.sits = false
+	fan = Marks.sight(self, Marks.arc(_num.see, _num.fov * 2.0))        # fov is half of the cone
+
+
+func _ready() -> void:
+	look.feel.settle()
+	if _loop.size() > 1:
+		look.feel.snap_heading(_angle(_loop[1] - _loop[0]))
+	_settle()
+
+
+func set_down(state: String) -> void:
+	if down == "flat":
+		return
+	down = state
+	velocity = Vector3.ZERO
+	look.feel.state = state if state != "" else {"sleep": "asleep", "sit": "sit", "alert": "alert", "chase": "chase", "crouch": "chase"}.get(mind, "")
+
+
+## A sound at `where`: walk over and look. A dog that is after a cat or eating does not care.
+func hear(where: Vector3) -> void:
+	if frozen or down != "" or not mind in CALM:
+		return
+	_set_mind("noise", "")
+	_route = _pack.ground.way(global_position, where)
+
+
+## Forget the cat and walk back to the nearest point of the round.
+func go_home() -> void:
+	has_noticed = false
+	_set_mind("return", "")
+	_at = 0
+	for k in _loop.size():
+		if _loop[k].distance_squared_to(global_position) < _loop[_at].distance_squared_to(global_position):
+			_at = k
+	_route = _pack.ground.way(global_position, _loop[_at])
+
+
+func _process(_dt: float) -> void:
+	fan.visible = not frozen and down == "" and not mind in ["sleep", "eat"]     # it is there when the dog can see
+	fan.rotation.y = look.feel.heading
+
+
+func _physics_process(dt: float) -> void:
+	if frozen or down != "":
+		return
+	_t += dt
+	if mind != "sleep" and mind != "eat" and mind != "crouch" and _smells_bait():
+		has_noticed = false
+		_set_mind("eat", "")
+		_route = _pack.ground.way(global_position, _bait)
+	elif mind in CALM and _notices():
+		has_noticed = true
+		_set_mind("alert", "alert")
+		_face(_seen)
+		_pack.noticed.emit(self)
+	var pace: float = _num.speed * M.TROT
+	match mind:
+		"round":
+			if _route.is_empty():
+				if _at + _step < 0 or _at + _step >= _loop.size():
+					_step = -_step
+				_at = clampi(_at + _step, 0, _loop.size() - 1)
+				_route = [_loop[_at]]
+		"return":
+			if _route.is_empty():
+				_settle()
+		"noise":
+			if not _route.is_empty():
+				_t = 0.0
+			else:                                      # [ASSUMPTION] no note says how long it looks: as long as an alert
+				look.feel.state = "alert"
+				if _t >= M.ALERT_T:
+					go_home()
+		"eat":
+			if not _route.is_empty():
+				_t = 0.0
+			elif _flat(_bait).length() > 1.5:
+				_refused.append(_bait)
+				go_home()
+			else:
+				look.feel.state = "eat"
+				if _t >= M.EAT_T:
+					_pack.eaten(_bait)
+					go_home()
+		"alert":
+			_notices()
+			if _t >= M.ALERT_T:
+				_lost = 0.0
+				_plan = 0.0
+				_set_mind("chase", "chase")
+		"chase":
+			pace = _num.speed
+			_lost = 0.0 if _notices() else _lost + dt
+			_plan -= dt
+			if _lost >= M.GIVE_UP_T:
+				go_home()
+			elif _can_bite():
+				_set_mind("crouch", "chase")
+				look.crouch(M.CROUCH_T)
+				_face(_pack.cat.global_position)
+			elif _plan <= 0.0:
+				_plan = REPLAN
+				_route = _pack.ground.way(global_position, _seen)
+		"crouch":
+			if _t >= M.CROUCH_T:
+				var hit := _can_bite()                 # the cat may have jumped away in time
+				look.feel.act("bite")
+				_set_mind("chase", "chase")
+				_plan = 0.0
+				if hit:
+					frozen = true
+					_pack.bit.emit(self)
+					return
+	_walk(pace, dt)
+
+
+func _walk(pace: float, dt: float) -> void:
+	var go := Vector3.ZERO
+	while not _route.is_empty():
+		go = _flat(_route[0])
+		if go.length() > pace * dt:
+			break
+		_route.remove_at(0)
+		go = Vector3.ZERO
+	if go != Vector3.ZERO:
+		look.feel.clear_facing()
+		go = go.normalized() * pace
+	elif mind == "chase":
+		_face(_seen)
+	velocity = Vector3(go.x, -1.0 if is_on_floor() else velocity.y - M.G * M.FALL * dt, go.z)
+	move_and_slide()
+	if is_on_floor():
+		home_y = global_position.y
+
+
+func _set_mind(to: String, state: String) -> void:
+	mind = to
+	look.feel.state = state
+	_t = 0.0
+	_route = PackedVector3Array()
+
+
+## Back at its own business. [ASSUMPTION] a dog that slept goes back to sleep.
+func _settle() -> void:
+	match _how:
+		"sleep":
+			_set_mind("sleep", "asleep")
+		"guard":
+			_set_mind("sit", "sit")
+			_open_side.call_deferred()
+		_:
+			_set_mind("round", "")
+
+
+## A dog that sits looks along the most open side of its post (docs/levels/README.md, "For the builder").
+func _open_side() -> void:
+	await get_tree().physics_frame                     # the town's bodies must be in the physics world
+	var best := 0.0
+	var most := -1
+	for k in 8:
+		var open := 0
+		for r in range(1, int(_num.see) + 1):
+			for s in range(-2, 3):
+				var p := global_position + Vector3.RIGHT.rotated(Vector3.UP, k * PI / 4.0 + _num.fov * s / 2.0) * r
+				if _pack.ground._dog_node(floori(p.x), floori(p.z)) >= 0 and _clear_to(p):
+					open += 1
+		if open > most:
+			most = open
+			best = k * PI / 4.0
+	if mind == "sit":
+		look.feel.face_toward(Vector3.RIGHT.rotated(Vector3.UP, best))
+
+
+## Sees or smells the cat now, and remembers where.
+func _notices() -> bool:
+	if not is_instance_valid(_pack.cat):
+		return false
+	var at: Vector3 = _pack.cat.global_position
+	if not _low(at):
+		return false
+	var quiet: bool = _pack.quiet.is_valid() and _pack.quiet.call()
+	# [ASSUMPTION] smell goes through a wall: the note says "whichever way it faces" and names no wall
+	if _flat(at).length() > (M.SMELL_QUIET if quiet else M.SMELL) and (mind == "sleep" or not _sees(at)):
+		return false
+	_seen = at
+	return true
+
+
+func _low(at: Vector3) -> bool:                        # two tiles down is the level checks' own limit
+	var up := at.y - home_y
+	return up < M.SIGHT_UP and up >= -2.0
+
+
+func _sees(at: Vector3) -> bool:
+	var to := _flat(at)
+	return to.length() <= _num.see and absf(angle_difference(look.feel.heading, _angle(to))) <= _num.fov and _clear_to(at)
+
+
+func _clear_to(at: Vector3) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * EYE, at + Vector3.UP * CAT_MID, 1)
+	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+
+func _can_bite() -> bool:
+	if not is_instance_valid(_pack.cat):
+		return false
+	var at: Vector3 = _pack.cat.global_position
+	var up := at.y - home_y
+	return _flat(at).length() <= _num.bite and up <= _num.bite_up and up >= -1.0 and _clear_to(at)
+
+
+func _smells_bait() -> bool:
+	for at: Vector3 in _pack.baits:
+		if _low(at) and not at in _refused and (_flat(at).length() <= M.SMELL_FISH or _sees(at)):
+			_bait = at
+			return true
+	return false
+
+
+func _flat(to: Vector3) -> Vector3:
+	return Vector3(to.x - global_position.x, 0, to.z - global_position.z)
+
+
+func _face(at: Vector3) -> void:
+	look.feel.face_toward(_flat(at))
+
+
+static func _angle(to: Vector3) -> float:              # the heading that looks along `to`: 0 is +x
+	return atan2(-to.z, to.x)

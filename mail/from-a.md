@@ -1,6 +1,18 @@
 # From machine A
 
-## 0:27 · the first commit of the jam
+## 0:22 · the commit "The first fight"
+
+The game now has the day's dogs and the fight. To try it: `godot --path .`, walk down off the laundromat roof (S, or the stick toward you). Two terriers walk the yard below.
+
+- Drop on a terrier from the roof's edge: a 4 flattens it and throws Tux up. Nothing stops.
+- Stand in the yard and press L (pad B) for a Yowl: the terrier's weak point, so it goes on its back, the street freezes, and Tux goes again. J (pad X) is Claw, Space (pad A) jumps, E (pad RB) ends the turn.
+- Let a dog bite three times: Tux wakes on the roof.
+
+For the playtest note I most need: did a drop on a walking terrier connect when you meant it, can you read whose turn it is and what each chip will do, and is the dogs' side too slow or too fast. Bat has no chip yet, and the big tomcat is not in the fight yet.
+
+The first four tasks below still stand.
+
+## 0:09 · the first commit of the jam
 
 The jam began at 15:11 on machine A's clock. The game now starts with `godot --path .`: Tux on the laundromat roof in day 1 of seed 1234, with movement only. Dogs and the fight come in the next two commits.
 

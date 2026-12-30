@@ -1,5 +1,5 @@
 extends Node3D
-## The game's main scene: the dealt town, Tux in the street, and the morning again.
+## The game's main scene: the dealt town, Tux in the street, the dogs, the fight, and the morning again.
 
 const Look := preload("res://look/look.gd")
 const Dress := preload("res://look/town/dress.gd")
@@ -12,19 +12,24 @@ const Device := preload("res://look/ui/device.gd")
 const Fx := preload("res://look/fx/fx.gd")
 const Keys := preload("res://game/input.gd")
 const Cat := preload("res://game/cat/cat.gd")
+const Pack := preload("res://game/dogs/pack.gd")
+const Flow := preload("res://game/fight/flow.gd")
 
 const HEARTS := 3
 const LEAD := 0.25                # the camera looks this many seconds ahead of the cat
 
 var seed_value := 1234
 var month: Dictionary
+var stage: Dictionary             # the day being played, as the deal made it
 var town: TownScript
 var cam: Camera3D
 var cat: CharacterBody3D
+var pack: Node3D                  # the dogs in the street
+var flow: Node                    # hits and fights
 var street: Control               # the street display
+var labels: CanvasLayer           # numbers over dogs, and the fight display
 var eye := Vector3.ZERO           # where the camera looks, trailing the cat
 var zoom := 1.0
-var hearts := HEARTS
 
 
 func _ready() -> void:
@@ -40,10 +45,11 @@ func _ready() -> void:
 
 
 ## Builds the town as one stage of the month holds it, and starts its morning.
-func day(stage: int) -> void:
+func day(index: int) -> void:
+	stage = month.stages[index]
 	town = TownScript.new()
 	town.load_places()
-	Deal.apply(town, month.stages[stage])
+	Deal.apply(town, stage)
 	add_child(Dress.dress(town, seed_value).node)
 	Collide.build(town, self)
 	var sun: DirectionalLight3D = Look.light(self, "noon").sun
@@ -57,10 +63,24 @@ func day(stage: int) -> void:
 	cat.touched.connect(func(fallen: float) -> void:
 		if fallen > 0.5:
 			Fx.land(self, cat.position, fallen))
+	labels = CanvasLayer.new()
+	add_child(labels)
 	var layer := CanvasLayer.new()
+	layer.layer = 2
 	add_child(layer)
 	street = Hud.Town.new()
 	layer.add_child(street)
+	pack = Pack.new()
+	add_child(pack)
+	pack.watch(cat, func() -> bool: return cat.sneak or cat.velocity.length() < 0.2)
+	flow = Flow.new()
+	flow.game = self
+	add_child(flow)
+	pack.bit.connect(flow.bitten)
+	flow.hearts_changed.connect(_hearts)
+	flow.ended.connect(func(how: String) -> void:
+		if how == "lost":
+			morning.call_deferred())
 	morning()
 
 
@@ -69,14 +89,28 @@ func morning() -> void:
 	var home: Dictionary = town.things_of(["home"])[0]
 	cat.put(Vector3(home.x + 0.5, home.y, home.z + 0.5))
 	eye = cat.position
-	hearts = HEARTS
-	street.hearts.set_hearts(hearts, HEARTS)
+	Engine.time_scale = 1.0
+	pack.start(town, stage)
+	cat.dogs = pack.dogs.duplicate()
+	flow.morning()
+	_hearts()
 	street.light.set_light(3)
 
 
+func _hearts() -> void:
+	street.hearts.set_hearts(flow.tux.hearts, HEARTS)
+
+
 func _process(dt: float) -> void:
-	var to := cat.position + Vector3(cat.velocity.x, 0, cat.velocity.z) * LEAD
+	var fight: Dictionary = flow.frame()
+	var to: Vector3 = fight.get("at", cat.position + Vector3(cat.velocity.x, 0, cat.velocity.z) * LEAD)
 	eye.x = lerpf(eye.x, to.x, 1.0 - exp(-8.0 * dt))
 	eye.z = lerpf(eye.z, to.z, 1.0 - exp(-8.0 * dt))
 	eye.y = lerpf(eye.y, maxf(to.y, 0.0), 1.0 - exp(-4.0 * dt))      # slower, so a jump does not pump the screen; it does not follow him into the sea
+	zoom = lerpf(zoom, fight.get("zoom", 1.0), 1.0 - exp(-5.0 * dt))
 	Look.aim(cam, eye, zoom)
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e.is_action_pressed("ui_cancel"):
+		Music.quit_game()                              # it stops the music first, or Godot reports its files as left over

@@ -1,0 +1,113 @@
+extends SceneTree
+## The game's own test of a hit and a fight, played in the real main scene with no window.
+##   godot --headless --fixed-fps 60 --path . --script res://game/fight/selftest.gd
+
+var failed := 0
+var main: Node3D
+
+
+func _init() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	main = load("res://game/main.tscn").instantiate()
+	root.add_child(main)
+	await _wait(0.5)
+	var cat: CharacterBody3D = main.cat
+	var flow: Node = main.flow
+	var home := cat.position
+	_ok(cat.is_on_floor(), "Tux stands on the laundromat roof at the start")
+	_ok(main.pack.dogs.size() >= 9, "the day's dogs are in the town: %d" % main.pack.dogs.size())
+
+	# a drop of 4 on a terrier flattens it, throws Tux up, and nothing stops
+	var terrier := _dog("terrier")
+	terrier.frozen = true
+	cat.put(terrier.position + Vector3(0, 4, 0))
+	var top := 0.0
+	for i in 150:
+		await physics_frame
+		if flow.facts[terrier].state == "flat":
+			top = maxf(top, cat.position.y - terrier.position.y)
+	_ok(flow.facts[terrier].state == "flat", "a drop of 4 flattens a terrier of 4")
+	_ok(flow.fight == null, "the street does not freeze for a stomp")
+	_ok(top > 4.0, "the flattened terrier throws Tux up: %.1f" % top)
+
+	# a drop of 2 on a sleeping hound is an ambush: on its back, and the street freezes
+	await _wait(1.5)
+	var hound := _dog("hound")
+	cat.put(hound.position + Vector3(0, 2, 0))
+	await _wait(0.8)
+	_ok(flow.fight != null, "a hit that is not enough freezes the street")
+	_ok(flow.fight != null and flow.fight.start == "ambush", "an unseen Pounce is an ambush")
+	_ok(flow.facts[hound].state == "back" and flow.facts[hound].n == 6, "the hound is on its back with 6 left: %s %d" % [flow.facts[hound].state, flow.facts[hound].n])
+	_ok(flow.tux.jump and flow.tux.paw, "putting a dog on its back gives the go again")
+	await _wait(1.5)
+	_ok(cat.is_on_floor(), "Tux comes down again")
+
+	# a Claw on a dog on its back counts double: 2 becomes 4
+	cat.put(hound.position + Vector3(0.9, 0, 0))
+	await _wait(0.2)
+	flow.paw("claw")
+	await _wait(0.3)
+	_ok(flow.facts[hound].n == 2, "a Claw of 2 on a dog on its back takes 4: %d left" % flow.facts[hound].n)
+	_ok(not flow.tux.paw, "the paw move is spent")
+
+	# the turn ends, the dogs' side plays, and the cats go again in round 2
+	await process_frame                               # a press made here is seen by this frame's _process
+	Input.action_press("end_turn")
+	await process_frame
+	Input.action_release("end_turn")
+	await _wait(4.0)
+	_ok(flow.fight != null and flow.fight.round == 2 and not flow.busy, "after the dogs' side it is round 2: %s" % [[flow.fight.round, flow.busy] if flow.fight != null else "no fight"])
+	_ok(flow.facts[hound].state == "up", "the hound spent its side getting up")
+
+	# at no hearts the morning starts again
+	flow.tux.hearts = 1
+	flow._close()
+	flow.bitten(hound)
+	await _wait(0.5)
+	_ok(cat.position.distance_to(home) < 1.0, "at no hearts Tux wakes at home")
+	_ok(flow.tux.hearts == 3 and flow.fight == null, "with three hearts and no fight")
+	_ok(flow.facts[_dog("terrier")].state == "up", "and every dog stands again")
+
+	# a Yowl takes 1 from every dog within 4 tiles, and it is the terrier's weak point
+	var pair: Array = main.pack.dogs.filter(func(d: Node3D) -> bool: return d.kind == "terrier").slice(0, 2)
+	for d: Node3D in pair:
+		d.frozen = true
+	pair[1].position = pair[0].position + Vector3(1.5, 0, 0)
+	cat.put(pair[0].position + Vector3(0.7, 0, 1.2))
+	await _wait(0.3)
+	flow.paw("yowl")
+	await _wait(0.3)
+	_ok(flow.fight != null and flow.fight.start == "faceoff", "a Yowl opens a face-off, never an ambush")
+	for d: Node3D in pair:
+		_ok(flow.facts[d].n == 3 and flow.facts[d].state == "back", "a Yowl takes 1 from a terrier and puts it on its back: %d %s" % [flow.facts[d].n, flow.facts[d].state])
+	_ok(flow.fight != null and flow.fight.pile_offered(), "with both dogs down the pile-on is offered")
+
+	print("RESULT failed=%d" % failed)
+	main.free()
+	preload("res://look/fx/fx.gd").clear()
+	preload("res://look/look.gd").clear()
+	root.get_node("Music").death()                    # quitting while the music plays makes Godot report its files as left over
+	await process_frame
+	OS.delay_msec(300)                                # real time: with a fixed frame rate a timer of the tree's would pass at once
+	await process_frame
+	quit(1 if failed > 0 else 0)
+
+
+func _dog(kind: String) -> Node3D:
+	for dog: Node3D in main.pack.dogs:
+		if dog.kind == kind:
+			return dog
+	return null
+
+
+func _wait(seconds: float) -> void:
+	await create_timer(seconds).timeout
+
+
+func _ok(ok: bool, what: String) -> void:
+	print("%s  %s" % ["ok  " if ok else "FAIL", what])
+	if not ok:
+		failed += 1
