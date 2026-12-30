@@ -73,6 +73,7 @@ var memory: Node                  # what the month remembers: receipts, fear, th
 var seen: Array = []              # the ids of the dogs the player has watched, kept through deaths, emptied on a new day
 var met: Array = []               # the kinds of dog fought
 var deaths: Array = []            # where a dog killed him this month: the marks stay (regression rule 6)
+var again := 0                    # the deaths of the day being played
 var pack_seen := false            # a death came after today's pack was out: its rounds are written
 var written: Node3D               # what his deaths wrote on the town
 var days_left := 30
@@ -179,6 +180,7 @@ func day(stage_index: int) -> void:
 	hunted = false
 	watch = null
 	pack_seen = false
+	again = 0
 	if index > 0:
 		days_left = 40 - 10 * index
 	var learned: Dictionary = flow.learned if flow != null else {}     # what the fights taught lasts the month
@@ -410,14 +412,24 @@ func _find(find: Dictionary, where: Vector3) -> void:
 ## What the day asks for now, and where it is: the leader, then the nearest sleeping place; on the last day the nearest way out.
 func _goal() -> void:
 	if last():
-		goal.set_goal("GET OUT OF TOWN", ways.where[ways.nearest(cat.position, INF)])
+		goal.set_goal(_when() + "GET OUT OF TOWN", ways.where[ways.nearest(cat.position, INF)])
 	elif today.has_big:
 		var beds: Array = town.things_of(["sleep"]).map(func(b: Dictionary) -> Vector3: return Vector3(b.x + 0.5, b.y, b.z + 0.5))
 		beds.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_to(cat.position) < b.distance_to(cat.position))
 		goal.set_goal("CARRY IT TO A CAT · STAND STILL THERE", beds[0])
 	else:
 		var leaders: Array = pack.dogs.filter(func(d: Node3D) -> bool: return d.kind == "leader")
-		goal.set_goal("TAKE THE LEADER'S BIG FISH", leaders[0] if not leaders.is_empty() else null)
+		goal.set_goal(_when() + "TAKE THE LEADER'S BIG FISH", leaders[0] if not leaders.is_empty() else null)
+
+
+## Which morning this is, at the head of the goal line. The second playthrough: "nothing on screen said which day it was",
+## and a skipped film says nothing either.
+func _when() -> String:
+	if opening:
+		return ""
+	if again > 0:
+		return "THE SAME MORNING AGAIN · "
+	return ["", "A MONTH BACK, 30 DAYS LEFT · ", "20 DAYS LEFT · ", "10 DAYS LEFT · ", "THE LAST DAY · "][index]
 
 
 ## Tux's three numbers: what his finds add now, and the scar's 1 (build rules 5 and 9).
@@ -581,6 +593,7 @@ func _died(by: String) -> void:
 		return
 	if by == "dog":
 		deaths.append(cat.position)
+	again += 1
 	pack_seen = pack_seen or today._taken
 	if by == "dog" and flow.killer == "leader" and index < 4:
 		_trick()

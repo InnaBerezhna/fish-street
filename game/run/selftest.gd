@@ -60,6 +60,7 @@ func _run() -> void:
 			_ok(false, "the %s at %s is not on solid ground: %s" % [thing.what, thing.at, y])
 
 	_ok(main.goal.under == "THE WAY OUT ASKS 20, 9 OR 7 · THIS CAT: " + main.memory.chance([], false).to_upper(), "the morning says what the month asks and this cat's chance: %s" % main.goal.under)
+	_ok(main.goal.words.begins_with("A MONTH BACK, 30 DAYS LEFT"), "and the goal line says which morning it is: %s" % main.goal.words)
 	_part("plain play")
 	await _hold("down", 400)
 	_ok(cat.position.distance_to(home) > 3.0, "holding down walks him off the roof: %s to %s" % [home, cat.position])
@@ -181,6 +182,7 @@ func _run() -> void:
 	await _wait(0.5)
 	_ok(main.memory.receipts.size() == line_count + 1, "at no hearts the death writes one receipt: %s" % [main.memory.receipts])
 	_ok(cat.position.distance_to(home) < 1.0, "Tux wakes at home")
+	_ok(main.goal.words.begins_with("THE SAME MORNING AGAIN"), "after the death the goal line says it is the same morning: %s" % main.goal.words)
 	var crosses: int = main.deaths.size()
 	var rounds: int = main.written.get_child_count() - crosses - main.stage.pack.size()
 	_ok(crosses == 1 and main.written.get_child(0).position.distance_to(home) > 3.0 and main.pack_seen and rounds >= 1,
