@@ -8,10 +8,10 @@ The aim, in the owner's words: "the game jam must result in a ready game". So th
 
 | | |
 |---|---|
-| Length | [blank: how many days, and which hours each day] |
-| Start and end | [blank] |
+| Length | One day, four hours, on 30 December 2026. The owner said so on the day. |
+| Start and end | [blank: the start time. The end is four hours later.] |
 | People and machines | Two. Machine A does the deep work with Claude Code. Machine B works with a smaller local model, tunes, and plays. |
-| Where the game is shown | [blank: run from Godot on one machine, or a build other people can start] |
+| Where the game is shown | [ASSUMPTION] for the owner to approve or change: run from Godot on machine A. A build other people can start needs Godot's export templates, and they are not installed. |
 | Done means | A person who has never seen the game starts it, plays it to an ending without help, and can start it again. |
 
 ## The game in one sentence
@@ -66,17 +66,17 @@ Ship 1 is the design's milestones M1 and M2. Ship 2 is M3 and the rules of M4. S
 
 ## The clock
 
-Written for two working days. Move the blocks to the real hours.
+The jam is four hours long. [ASSUMPTION] for the owner to approve or change: in four hours the ready game is Ship 1, one whole day with its opening, its end card and a restart. Ship 2 starts in the jam only if Ship 1 is tagged with time left. The rest of Ship 2 and Ship 3 are built after the jam from the same notes, in the same order.
+
+Times count from the start of the jam.
 
 | Block | Machine A builds | Machine B does | The block ends when |
 |---|---|---|---|
-| Day 1, first 3 hours | The toy: Tux moves, lands on a terrier, the street freezes, the four-move fight works against a terrier and a hound, death restarts. Grey boxes and the look kit's animals. One check command. | Sets up, runs the checks, plays every build A pushes. Writes the first playtest notes. | Both have played a fight and said whether it is fun. **If it is not fun, nothing else is built until it is.** |
-| Day 1, middle | A day: the lower town from the level data, the three steps of light, a find, the big tomcat's act, the leader and the fish, the pack, the way home. | Places and tunes the first day's dogs, finds and hazards in the level data. Plays. | The first day can be won and lost. |
-| Day 1, last 3 hours | The opening death and its cut-scene, receipts, the dusk frame, the title and the end card. Then only fixes. | Plays the whole of Ship 1 three times from a cold start. Tunes sounds by ear. | **Ship 1 is tagged**, and it has been played from start to end on both machines. |
-| The night between | Optional and unattended: fixes from the playtest notes, tests, notes synced. Nothing new. | | |
-| Day 2, first 3 hours | The month: days two and three, the nights, the cut-scenes between the days, the finds and numbers, the kitten's lessons, the seed. | Writes the finds as data. Places days two and three. Plays. | Two different builds have reached the last day. |
-| Day 2, middle | The last day, the three ways out, "stay", the last frame. Then sound and music hooked up. | Chooses and trims the music by ear. Plays whole months. | **Ship 2 is tagged.** |
-| Day 2, last fifth of the time | **Feature freeze.** Only crashes, dead ends and unfair deaths. The large feel tier and look polish only where a playtest note asks. A build, if one is wanted. | Plays whole months from a cold start and reports only what blocks an ending. | **`ship-final` is tagged** an hour before the end. |
+| 0:00 to 1:00 | The toy: Tux moves, lands on a terrier, the street freezes, the four-move fight works against a terrier and a hound, death restarts. The town's solid ground and the look kit's animals, both already made. One check command. | Sets up, runs the checks, plays every build A pushes. Writes the first playtest notes. | Both have played a fight and said whether it is fun. **If it is not fun, nothing else is built until it is.** |
+| 1:00 to 2:00 | A day: the lower town from the level data and the deal, the three steps of light, a find, the big tomcat's act, the leader and the fish, the pack, the way home. | Places and tunes the first day's dogs, finds and hazards in the level data. Plays. | The first day can be won and lost. |
+| 2:00 to 2:45 | The opening death and its cut-scene, which is already made, receipts, the dusk frame, the title and the end card. Sound and music from the kit's two autoloads, where one line does it. Then only fixes. | Plays the whole of Ship 1 twice from a cold start. | **Ship 1 is tagged**, and it has been played from start to end on both machines. |
+| 2:45 to 3:12 | Only if Ship 1 is tagged: day two from the deal, with one dusk and its night. If Ship 1 is not tagged, this block is spent on Ship 1. | Plays, and reports only what blocks an ending. | Day two can be reached and the game still ends, or the slice is taken out again. |
+| 3:12 to 4:00, the last fifth | **Feature freeze.** Only crashes, dead ends and unfair deaths. A build, if one is wanted. | Plays from a cold start and reports only what blocks an ending. | **`jam-final` is tagged** at 3:45, on the newest commit that plays from a cold start. `ship-final` stays for a finished Ship 3. |
 
 Rules of the clock:
 
@@ -119,10 +119,10 @@ The first task on machine A is to write the real folder names for these two colu
 - Before every push, run the one check command. A push that breaks the check is fixed before anything else.
 - Tag the three ships.
 
-**The beat.** Work in beats of 45 to 90 minutes. Every beat is the same loop:
+**The beat.** Work in beats of 20 to 30 minutes, two or three to each block of the clock. Every beat is the same loop:
 
 1. Machine A builds one slice and pushes it.
-2. Machine B pulls, plays for ten minutes, and writes one new file in `playtests/`: what was tried, where it got stuck, what felt bad, what felt great, and one number to change.
+2. Machine B pulls, plays for five to ten minutes, and writes one new file in `playtests/`: what was tried, where it got stuck, what felt bad, what felt great, and one number to change.
 3. Machine A reads the newest playtest note first and fixes its top two points before starting the next slice.
 
 Claude cannot hear sound, cannot feel a controller, and cannot tell whether a jump is fun. The two people are the only judges of feel, sound and fun, and the playtest notes are how that judgement reaches the code.
@@ -140,7 +140,7 @@ A wrong fight that looks right costs more jam time than slow typing. So the stro
 
 What the Claude Code documentation says, read on 30 December 2026: Opus is "the recommended starting point for most coding and other complex, multi-step work", Sonnet "suits lighter, well-scoped tasks", Haiku is for simple tasks, and Fable is for "your hardest and longest-running tasks" and is never a default, so it has to be chosen by hand. A sub-agent runs on the model of the session that starts it unless its definition or the call names another: the `model` field takes `sonnet`, `opus`, `haiku`, `fable`, a full model name or `inherit`. The table above follows that.
 
-This split is a judgement, and nobody has measured it on this game. In the first hour, give one small task with a check (for example the fight's hit rules as plain code with tests) to one sub-agent on each of the two smaller models, compare what comes back, and move the line between them by what you see.
+This split is a judgement, and nobody has measured it on this game. A four-hour jam has no time to compare models, so start with this split. The first time a brief comes back wrong, move that kind of work up one model.
 
 Rules for sub-agents:
 
@@ -256,7 +256,7 @@ The block is over. Do not start anything new.
 ```
 Feature freeze. From now on change only what stops a player from reaching an ending: crashes, dead ends, a death the player could not have seen coming.
 Play a whole month from a cold start on seed [number], then on two more seeds. After each, list what blocked or confused, and fix in order of harm.
-Do not add, rename or restructure anything. When three months in a row reach an ending without help, tag ship-final.
+Do not add, rename or restructure anything. When three months in a row reach an ending without help, tag ship-final. In the four-hour jam the same test is three plays of the newest ship in a row, and the tag is jam-final.
 ```
 
 ## Before the first hour

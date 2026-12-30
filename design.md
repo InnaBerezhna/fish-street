@@ -13,7 +13,7 @@ You are a young cat in a sunny seaside town that the people have left. The food 
 | Platforms and input | Desktop first. A controller and a keyboard both play the whole game. [ASSUMPTION] |
 | Session | A day takes 5 to 10 minutes. A month takes about 25 minutes without a death and about 40 for a first-timer. [ASSUMPTION] |
 | Engine | Godot 4.8, GDScript only, for the game, its tests and its tools. |
-| Scope | Built in a two-day game jam from this prepared design, then polished. One town, one month, five cats, a handful of rules, a new deal every run. |
+| Scope | Built from this prepared design, starting with a four-hour game jam, then polished. One town, one month, five cats, a handful of rules, a new deal every run. |
 | References | Super Mario Bros. Wonder for platforming that teaches by play. Persona 5 Royal for the flow of a turn-based fight and the ambush. Mario + Rabbids and Super Mario RPG for platforming and turns blended in one place. Balatro for size and for a seeded build that fits one deal and fails the next. The open map of The Legend of Zelda: Breath of the Wild for a place with no start and no end. Only ways of building are borrowed. No look, name, character, level or word is copied from any game. |
 
 ## Foundations
@@ -151,7 +151,7 @@ How the original design was joined with the newer play is Claude's work and has 
 5. Whether the player can run as another cat in the street.
 6. How many words the cats say. The first rule was about 150 words in a month and no line over ten.
 7. Whether the first music tracks are good enough to keep ([sound](features/sound/design.md)).
-8. Which milestone is the goal for the two jam days.
+8. Which milestone is the goal for the four-hour jam. [ASSUMPTION] M1 and M2, which `JAM.md` calls Ship 1.
 9. Desktop only, or the web as well.
 10. A narrator in the cut-scenes, or none ([the cut-scenes](features/cutscenes/design.md)). It is off by default and they are written to work without one. [ASSUMPTION]
 11. Only the cat with two nights leaves town with Tux (decision D-018). Confirm it or change it.

@@ -2,7 +2,7 @@
 
 One scene in which the kits meet: a town place from the level data, the animals, a few loose things, the two screens and the morning music.
 It is not the game: there is no jumping and there are no rules, and the game is built from the kits, not from this folder.
-Open it from the folder that holds `project.godot`: `godot --path .` (the first time on a machine, run `godot --headless --path . --import` once).
+Open it from the folder that holds `project.godot`: `godot --path . res://sampler/sampler.tscn` (the first time on a machine, run `godot --headless --path . --import` once).
 Left stick or WASD walks, 1 to 4 pick the place, N is noon or dusk, G is the fight screen, held Tab shows the rest of the street screen, Esc quits.
 Pictures of every place: `godot --path . res://sampler/sampler.tscn -- --shots <folder>`. The first cut-scene on the dressed town: `godot --path . res://sampler/film.tscn`.
 

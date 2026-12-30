@@ -1,6 +1,6 @@
 # Fish Street
 
-A small game about a cat in an empty seaside town, made in Godot 4.8 for a two-day game jam.
+A small game about a cat in an empty seaside town, made in Godot 4.8 for a four-hour game jam.
 This repository is the starting point for the jam. It holds a Godot project with no game in it yet, the design, the story, the maps, the balance, and the code that draws the game's look. The game itself is built here from scratch.
 
 ## What the game is
@@ -8,6 +8,8 @@ This repository is the starting point for the jam. It holds a Godot project with
 You are a young cat. The dogs kill you on the last day, and you wake a month earlier with the scar. Every day you cross the town over roofs, ledges and lanes, take a big fish from the leader of a hungry dog pack, and carry it to the one cat you will sleep beside that night. Your strength is how high you are standing when you drop on a dog. When one drop is not enough, the street freezes and cats and dogs take turns where they stand. You die often and always wake on the same morning, knowing more. The whole design is on one page in [design.md](design.md).
 
 ## Read in this order
+
+A coding agent starts with [AGENTS.md](AGENTS.md): the commands, the limits and what done means. [PRODUCT.md](PRODUCT.md) says what the first version holds, line by line, and [PRINCIPLES.md](PRINCIPLES.md) settles an argument between two good options.
 
 1. [design.md](design.md): the game on one page, the foundations, the pillars, the list of features, what is decided, and the blanks still to fill.
 2. [story.md](story.md): one month told from start to finish, and a second month that goes differently.
@@ -24,7 +26,7 @@ You are a young cat. The dogs kill you on the last day, and you wake a month ear
 
 **Gameplay goes first.** This is the owner's main rule for everything: any design, any place, any picture, any placement of a box. Before adding anything, say what the player does with it.
 
-**What is here is a prototype, and the job is a real game.** The look code, the target pictures, the maps and the numbers are a prepared start. None of it is finished and none of it is a limit. The aim is a polished game that stands beside Super Mario Bros. Wonder for its platforming, Persona 5 Royal for its fights and ambushes, and Mario + Rabbids and Super Mario RPG for how the two blend. Borrow how those games are built. Copy nothing from them.
+**What is here is a prototype, and the job is a real game.** The look code, the target pictures, the maps and the numbers are a prepared start. The kits are made and checked, so build on them and do not make them again. Nobody has played them, so none of them is a limit: change one when play asks for it. The aim is a polished game that stands beside Super Mario Bros. Wonder for its platforming, Persona 5 Royal for its fights and ambushes, and Mario + Rabbids and Super Mario RPG for how the two blend. Borrow how those games are built. Copy nothing from them.
 
 **Small on purpose.** One town, one month, five cats, a handful of rules, a new deal every run. When in doubt, cut.
 
@@ -95,7 +97,7 @@ godot --headless --path . --script res://look/stack/selftest.gd                 
 godot --headless --path . --script res://look/town/selftest.gd                     # the town's pieces and dressing
 godot --headless --path . --script res://look/ui/selftest.gd                       # the interface and its budget
 godot --headless --fixed-fps 60 --path . --script res://look/fx/selftest.gd        # the effects
-godot --headless --path . --script res://levels/checks/run_checks.gd               # the town's layout; the last line is RESULT failed=N
+godot --headless --path . --script res://levels/checks/run_checks.gd               # the town's layout; it prints RESULT failed=N
 godot --headless --path . --script res://levels/checks/deal_checks.gd              # the deal, over many seeds
 godot --headless --path . --script res://levels/collide/selftest.gd                # the solid ground
 godot --headless --path . --script res://sound/selftest.gd                         # the sound kit; the last line is SELFTEST PASS
@@ -116,7 +118,7 @@ The Godot AI MCP server is registered in `.mcp.json` and talks to the editor thr
 
 ## Rules to keep
 
-- Godot 4.8 and GDScript only, for the game, its tests and its tools.
+- Godot 4.8 and GDScript only, for the game, its tests and its tools. The notes checker is the one exception: it is Python, belongs to a skill in `.claude/skills/`, and checks documents.
 - The look is made in code. No picture files in the game. The pictures in `docs/look-two/targets/` were made with an AI image tool as targets and must never ship.
 - Do not recreate an existing game. No names, characters, art, levels or interface shapes from another game.
 - Every screen and every action works with a controller alone.
