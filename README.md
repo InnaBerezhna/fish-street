@@ -47,7 +47,9 @@ A coding agent starts with [AGENTS.md](AGENTS.md): the commands, the limits and 
 | `docs/quality-bar.md` | The bar |
 | `addons/godot_ai/` | The editor plugin for the Godot AI MCP server |
 | `.claude/skills/` | Game development skills for Claude Code, installed for this project only |
-| `project.godot` | A Godot 4.8 project. Physics is Jolt, and `Sound` and `Music` are autoloads. There is no game scene yet: the jam makes it |
+| `game/` | The game: the main scene, Tux's movement, the fight, the dogs' minds and the check command. `JAM.md` lists its folders under "Two machines" |
+| `mail/` | Notes between the sessions on the two machines, one file each way. `mail/README.md` has the rules |
+| `project.godot` | A Godot 4.8 project. Physics is Jolt, `Sound` and `Music` are autoloads, and the main scene is `res://game/main.tscn` |
 
 **The kits were written the night before the jam.** Each passes its own test, and the tests were run again from inside this repository. Nobody has played any of it, and nobody has heard the music or the effects. Judge everything by eye, by ear and by hand in the first hour, and change what does not hold. `JAM.md` says what each kit is for and what the jam adds to it.
 
@@ -76,6 +78,16 @@ python3 .claude/skills/game-docs/scripts/check_docs.py . --gdd design.md
 ## Running things
 
 Godot 4.8 is needed. On a Mac the binary is usually `/Applications/Godot.app/Contents/MacOS/Godot`; below it is written as `godot`. The first time on a machine, run `godot --headless --path . --import` once. Godot's exit code does not show script errors, so read the output for lines with `SCRIPT ERROR` or `ERROR`.
+
+To play, and to check everything before a push:
+
+```
+godot --path .                                                                # the game: the main scene is res://game/main.tscn
+godot --headless --path . --script res://game/checks/check.gd                 # the check, under two minutes: every test below and the game's own, the deal on 20 seeds, no solid ground
+godot --headless --path . --script res://game/checks/check.gd -- --full       # at the end of a block and after any change in levels/: everything, over ten minutes
+```
+
+The check's last line is `CHECK RESULT failed=N known=K`, and it exits 1 when N is above 0. The one known red is the town's `sleeps` check. The game's own tests are the files named `selftest.gd` under `game/`.
 
 To look and listen:
 

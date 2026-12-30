@@ -1,6 +1,6 @@
 # Fish Street: for coding agents
 
-Fish Street is a small story-driven roguelike about a cat in an empty seaside town, built in Godot 4.8 in a four-hour game jam. The kits it is built from are made, and each passes its own test. Nobody has played them. The game itself is not built yet.
+Fish Street is a small story-driven roguelike about a cat in an empty seaside town, built in Godot 4.8 in a four-hour game jam. The kits it is built from are made, and each passes its own test. Nobody has played them. The game is being built in `game/`, and `JAM.md` says under "Two machines" which folder holds what.
 
 ## Read first
 
@@ -19,6 +19,9 @@ Fish Street is a small story-driven roguelike about a cat in an empty seaside to
 
 ```
 godot --headless --path . --import                                        # once per machine, before anything else
+godot --path .                                                            # the game
+godot --headless --path . --script res://game/checks/check.gd             # the check, before every push: under two minutes; prints CHECK RESULT failed=N known=K
+godot --headless --path . --script res://game/checks/check.gd -- --full   # the check at the end of a block and after any change in levels/: over ten minutes
 godot --path . --editor                                                   # open the project
 godot --path . res://sampler/sampler.tscn                                 # the showroom: every kit in one scene
 godot --path . res://sampler/walk.tscn                                    # walk Tux through the dressed town
@@ -37,8 +40,9 @@ python3 .claude/skills/game-docs/scripts/check_docs.py . --gdd design.md  # the 
 
 - Godot's exit code says nothing about script errors. After every run, save the output and scan it: `grep -nE "SCRIPT ERROR|^ERROR|Parse Error" run.log`. No match means clean.
 - Four results are red on the first run and each is known. `README.md` lists them under "Four results are red". One of them is in the list above: the town check prints `RESULT failed=1`, and its one failing check is `sleeps`. Anything else red is new.
-- The game has no run command and no check command yet. The first hour sets the main scene, so that `godot --path .` starts the game. It also builds one check command that runs every test under "To check" in `README.md` and the game's own tests, scans each output as above, and fails on anything red that is not known. Put both commands in `README.md` under "Running things" and here once they have run.
-- [ASSUMPTION] The check command is a GDScript started with `--script` that runs each test through `OS.execute`, so it keeps to the GDScript rule and runs the same on both machines. Before a push it runs the deal on 20 seeds and leaves out the solid-ground test. At the end of a block, and after any change in `levels/`, it runs everything.
+- `godot --path .` starts the game: the main scene is `res://game/main.tscn`. The check command is `game/checks/check.gd`. It runs every test under "To check" in `README.md` and every `selftest.gd` under `game/`, each through `OS.execute`, scans each output as above, and fails on anything red that is not known. Both ran on 30 December 2026. The full check has not been run yet.
+- Before a push the check runs the deal on 20 seeds and leaves out the solid-ground test. With `-- --full`, at the end of a block and after any change in `levels/`, it runs everything.
+- A test of the game is a file named `selftest.gd` in its part's folder under `game/`. It ends with `RESULT failed=N` and quits with 1 on a failure. The check has no time limit, so a test that never quits hangs it.
 
 ## Stack
 
@@ -94,6 +98,7 @@ python3 .claude/skills/game-docs/scripts/check_docs.py . --gdd design.md  # the 
 ## How to build
 
 - Work on `main` in small commits. Run `git pull --rebase` before every push, and run the check command before every push.
+- After every pull, read the other machine's file in `mail/`, and answer in your own. `mail/README.md` has the rules.
 - Build one slice at a time, from start to finish, and choose the smallest next slice. Before code, give a plan of ten lines and say what will be playable.
 - After each slice, start the game through the Godot MCP, look at a screenshot, and tell the person exactly what to press to try it.
 - `main` runs from a cold start after every commit. If it does not, fixing that comes first.

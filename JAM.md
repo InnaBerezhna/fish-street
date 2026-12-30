@@ -9,7 +9,7 @@ The aim, in the owner's words: "the game jam must result in a ready game". So th
 | | |
 |---|---|
 | Length | One day, four hours, on 30 December 2026. The owner said so on the day. |
-| Start and end | [blank: the start time. The end is four hours later.] |
+| Start and end | 15:11 to 19:11 on machine A's clock. Feature freeze at 18:23, `jam-final` at 18:56. |
 | People and machines | Two. Machine A does the deep work with Claude Code. Machine B works with a smaller local model, tunes, and plays. |
 | Where the game is shown | [ASSUMPTION] for the owner to approve or change: run from Godot on machine A. A build other people can start needs Godot's export templates, and they are not installed. |
 | Done means | A person who has never seen the game starts it, plays it to an ending without help, and can start it again. |
@@ -110,7 +110,31 @@ Never cut: landing on a dog as the hit; weak point, on its back and "again"; a d
 |---|---|
 | The game's code and scenes: movement, the fight, dogs, cats, the day, the month, the interface, the look, sound playback | The level data (where dogs, finds, hazards and small things stand each day), the data tables (the twelve finds, the dog kinds, the sound recipes, the hints and the cats' words), the playtest notes, the music files |
 
-The first task on machine A is to write the real folder names for these two columns into this section.
+The real folders, written at the start of the jam:
+
+| Machine A | Machine B |
+|---|---|
+| `game/`, all of it | `levels/places/` |
+| `look/`, `cutscene/`, `sampler/`, `balance/` | `levels/deal/`, with a rebuilt `ways.gd` in the same commit as each map change |
+| `sound/`, except `sound/music/` | `sound/music/` |
+| The code in `levels/`: `town.gd`, `loader.gd`, `nav.gd`, `deal.gd`, `metrics.gd`, `collide/`, `checks/` | `data/`: the tables of finds, hints and the cats' words, one file each, made when the game first reads them |
+| `project.godot` (the main session only), `README.md`, `AGENTS.md`, `JAM.md`, `features/`, `docs/` | `playtests/`, and the cut log's rows in this file for cuts B asks for |
+
+[ASSUMPTION] The dog kinds stay where the kits put them, in `DOG` in `levels/metrics.gd`, which is machine A's file. Machine B asks for a change to one of those numbers in a playtest note, under "One number I would change", and machine A makes it in the next beat.
+
+Inside `game/`, one folder for each part, and each sub-agent works in one folder only:
+
+| Folder | What it holds | Who writes it |
+|---|---|---|
+| `game/main.tscn`, `game/main.gd`, `game/input.gd` | The main scene: it builds the dealt town, starts the street and the fight, and restarts a morning. The input actions, added in code | The main session |
+| `game/cat/` | Tux's body and movement | The main session |
+| `game/fight/` | The fight's flow: the freeze, whose turn, the chips, the camera | The main session |
+| `game/rules/` | The fight's rules as plain code, with a test | A sub-agent on Opus |
+| `game/dogs/` | The dogs' minds: sight, smell, hearing, rounds, the pack | A sub-agent on Opus |
+| `game/checks/` | The one check command | A sub-agent on Sonnet |
+| `game/day/`, `game/month/`, `game/screens/` | The steps of light and the fish; receipts and the deal; the title and the cards. Made in the second and third blocks | Named when the block starts |
+
+A test of the game is a file named `selftest.gd` in its part's folder. The check command finds every one.
 
 **Git.**
 
