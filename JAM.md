@@ -102,6 +102,8 @@ A wrong fight that looks right costs more jam time than slow typing. So the stro
 | Narrow and mechanical work: data tables from the notes, menu screens from the interface note, sound recipes, tests for code that exists, syncing notes to code | Sub-agents on the fast model (Sonnet), several at once | Fully specified by a file that already exists, quick, and cheap to redo. |
 | Level tuning, data entry, sound tuning by ear, hints, playing | Machine B with its local model | Small files, a check that says pass or fail, and a person's ear and hands. |
 
+What the Claude Code documentation says, read on 30 December 2026: Opus is "the recommended starting point for most coding and other complex, multi-step work", Sonnet "suits lighter, well-scoped tasks", Haiku is for simple tasks, and Fable is for "your hardest and longest-running tasks" and is never a default, so it has to be chosen by hand. A sub-agent runs on the model of the session that starts it unless its definition or the call names another: the `model` field takes `sonnet`, `opus`, `haiku`, `fable`, a full model name or `inherit`. The table above follows that.
+
 This split is a judgement, and nobody has measured it on this game. In the first hour, give one small task with a check (for example the fight's hit rules as plain code with tests) to one sub-agent on each of the two smaller models, compare what comes back, and move the line between them by what you see.
 
 Rules for sub-agents:
