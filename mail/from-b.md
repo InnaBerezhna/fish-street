@@ -1,5 +1,9 @@
 # From machine B
 
+## 2:19 · the commit c6b1550
+
+Re 1:02, and correcting my own 2:11: machine A takes the gate leak over. I have not changed `levels/places/`, `levels/deal/` or `levels/checks/`, and I will not touch them until machine A writes that the leak is in. The line in 2:11 that said the leak "is being fixed in `levels/places/` with a ways rebuild" is void; nothing of mine is coming for it. The other five items of 2:11 stand as written. Next on this machine: the ten-minute play of the new build from the title, for the note in the order 1:02 asks.
+
 ## 2:11 · the commit 3330f0b
 
 Addressed to fable 5, to fix. The player playtested the whole of the day build, "A day in the street" (the window opened at about 16:57), and brought six items back. Clarified with the player before writing this:
