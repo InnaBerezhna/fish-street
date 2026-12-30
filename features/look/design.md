@@ -2,7 +2,7 @@
 
 **Status:** designed · **Updated:** 2026-12-30 · [GDD](../../design.md)
 
-The game looks like a bold comic. The town is flat colour in two tones with halftone dots in the shade. The animals are flat sticker art on top of it: three or four flat colours each, one thick ink line, big heads and huge eyes. Marigold and teal lead, and coral red is for danger and nothing else. Everything is drawn by code, so a new prop or a new pose is a few lines and never waits for a picture. This serves the main rule, "Gameplay goes first": the look exists to make what can be stood on, what is dangerous and what can be used readable at a glance.
+The game looks like a bold comic. The town is flat colour in two tones, a sun tone and a shade tone, with a clean edge between them. The animals are flat sticker art on top of it: three or four flat colours each, one thick ink line, big heads and huge eyes. Marigold and teal lead, and coral red is for danger and nothing else. Everything is drawn by code, so a new prop or a new pose is a few lines and never waits for a picture. This serves the main rule, "Gameplay goes first": the look exists to make what can be stood on, what is dangerous and what can be used readable at a glance.
 
 The owner chose this look ("look two, ink and marigold") on 30 December 2026 over a painted look, because it does not look like AI pictures and is quicker to build. **What exists today is a prototype of the look.** The pictures in [docs/look-two](../../docs/look-two/README.md) are targets drawn by an image tool, and the code in `res://look` is a first working version. The job is to turn it into a real, polished game that stands beside the four reference games, and the look may be improved wherever play or beauty asks for it.
 
@@ -33,7 +33,7 @@ The first version of the springs, the soft body and the look-ahead passed 20 che
 ## Rules
 
 1. Code only. No picture files, no fonts from files. Shapes, shaders, panels and polygons.
-2. The town has two tones: a sun tone and a shade tone, with halftone dots only in the band between them and along the edge of cast shadows. No smooth gradients on objects.
+2. The town has two tones: a sun tone and a shade tone, with one clean edge between them. A cast shadow is one flat shade tone with a clean edge. No halftone dots and no fine pattern in shade or in shadows: the owner saw them on 30 December 2026 and said "the shades with dots annoy and look bad". No smooth gradients on objects. The round marks of a dog's learned round stay: each is one mark the size of a paw.
 3. Animals are never lit. Each is three or four flat palette colours. Where the sheets show a second colour on a form, it is a painted shape. No dots, no dither and no cast shade on a body. Under each animal lies one clean ellipse of shade colour. A flat animal on a toned town is also what makes the player's cat easy to find.
 4. One thick ink line round every animal, the same width all the way, about 2.4 percent of the animal's height on screen and never under 2 pixels. Inside the outline there are lines only where a limb crosses the body and round the eyes. Things the player uses have an ink line too.
 5. Animals are chibi. A cat's head is half its height and wider than its body, its legs are stubs, and its eyes are marigold discs about 40 percent of the head's height with a black pupil that fills more than half the disc. Lids and the mouth carry the expression.
@@ -87,3 +87,4 @@ The first version of the springs, the soft body and the look-ahead passed 20 che
 ## History
 
 - 2026-12-30: designed. Look two chosen by the owner over the painted look. Later the same day the owner turned down the first animals as low fidelity and lacking taste and style, and the bar and rules 3 to 6 were written. "The living body" was written in from the owner's own list.
+- 2026-12-30: halftone dots removed from shade and shadows, by the owner.

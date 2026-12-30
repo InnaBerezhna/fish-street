@@ -1,6 +1,6 @@
 # Fish Street: the design on one page
 
-**Version:** 0.3 · **Updated:** 2026-12-30 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log)
+**Version:** 0.4 · **Updated:** 2026-12-30 · [Features](#feature-index) · [Decisions](#decisions) · [Change log](#change-log)
 
 "Fish Street" is a working title.
 
@@ -72,8 +72,9 @@ a month:   die on the last day -> wake a month back with a scar -> three days, t
 | The build | designed | MVP | The scar, three finds in a row, what the kitten has learned, and how the seed makes a build fit or fail | [design](features/build/design.md) |
 | Regression and the seed | designed | MVP | The month lived again; a death writes a fact and costs the day; no lives; one seed deals everything | [design](features/regression-and-seed/design.md) |
 | The end | designed | MVP | The last day: three ways out, who each one leaves behind, staying, and the last frame | [design](features/the-end/design.md) |
+| The cut-scenes | designed | MVP | A scene of 30 to 60 seconds joins each played day to the next: the month running back, the ten days nobody plays, who has gone, who walks out | [design](features/cutscenes/design.md) |
 | The camera | designed | MVP | A raised view with the sea behind the viewer that follows and never has to be steered | [design](features/camera/design.md) |
-| The look | designed | MVP | Ink and marigold: two tones, halftone dots, ink line, coral for danger only, all in code | [design](features/look/design.md) |
+| The look | designed | MVP | Ink and marigold: two flat tones, ink line, coral for danger only, all in code | [design](features/look/design.md) |
 | Feel | designed | MVP | Three tiers of feedback from one place; shake, hit-stop and pops that never block input | [design](features/feel/design.md) |
 | The interface | designed | MVP | Everything on the town itself; four fight chips; the light of the day; the strip of receipts | [design](features/interface/design.md) |
 | Sound and music | designed | MVP | A sunny picture with an uneasy sound; effects made in code; one tune in several states; no voices | [design](features/sound/design.md) |
@@ -136,6 +137,8 @@ Build in this order. Each milestone is playable, and each later one makes the ea
 | D-018 | 2026-12-30 | Only the cat with two nights leaves town with Tux. A cat with one night walks and fights beside him by day and stays behind. [ASSUMPTION, for the owner to confirm] | One night is enough to follow him out, as the original design's rules read | The original story and the owner's rule that no month ends with every cat close. | dusk and bonds, the end |
 | D-019 | 2026-12-30 | Leap counts on cloth only, never on a bounce off a dog. | Leap on every bounce | With Leap on dogs, a row of Leap finds opened the road as well as the wall. | the build, movement |
 | D-020 | 2026-12-30 | No leader falls to one long drop: the original design's cap on perches over a leader is kept, scaled to these numbers. | Any roof may stand over a leader | Without it one drop and a jump beat most leaders, and weak points, Tag and the other cats stop mattering. | the dogs, the town, the day |
+| D-021 | 2026-12-30 | A cut-scene of 30 to 60 seconds joins each played day to the next. Set by the owner: "the cut-scenes are the core delivery of the story too". | Ten days shown in five seconds | The story between the played days had nowhere to be told. | the cut-scenes, dusk and bonds, regression and the seed, the interface, sound |
+| D-022 | 2026-12-30 | No halftone dots in shade or in shadows. Set by the owner: "the shades with dots annoy and look bad". | Two tones with halftone dots between them | On walls and shadows the dots read as noise. | the look, the camera |
 
 How the original design was joined with the newer play is Claude's work and has not been ruled on. The joins are marked [ASSUMPTION] where they are made: a cat's three numbers became bonuses on top of "height is the hit" ([the build](features/build/design.md)), the day gained the big fish and its way home ([the day](features/the-day/design.md)), and the one street became a town ([the town](features/town/design.md)).
 
@@ -152,7 +155,7 @@ How the original design was joined with the newer play is Claude's work and has 
 7. Whether the first music tracks are good enough to keep ([sound](features/sound/design.md)).
 8. Which milestone is the goal for the two jam days.
 9. Desktop only, or the web as well.
-10. Scenes between the played days: five seconds of days running past, as designed, or 15 to 25 seconds of beats that change with the player's choices ([dusk and bonds](features/dusk-and-bonds/design.md)). No narrator in either.
+10. A narrator in the cut-scenes, or none ([the cut-scenes](features/cutscenes/design.md)). They are written to work without one.
 11. Only the cat with two nights leaves town with Tux (decision D-018). Confirm it or change it.
 
 **Assumptions to confirm:** every line marked [ASSUMPTION] in the feature notes. The checker lists them.
@@ -166,6 +169,8 @@ How the original design was joined with the newer play is Claude's work and has 
 - Does a look made only of code look finished? Judge the diorama scene in the look code at game size, at noon and at dusk.
 
 ## Change log
+
+**0.4 (2026-12-30):** the cut-scenes added as a feature, set by the owner (D-021). Halftone dots removed from shade and shadows, by the owner (D-022).
 
 **0.3 (2026-12-30):** a reader who knew nothing of the game read every note twice. Contradictions fixed, three rulings added (D-018 to D-020), and the holes left in the fight listed in its note with a first answer each.
 

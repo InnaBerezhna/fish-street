@@ -48,27 +48,7 @@ The dusks, the nights and what each cat gives come from the original design. Car
 ### The dusk frame
 
 12. When Tux lies down, the view pulls back to the whole street for five seconds, with no input. The dogs hunt below. Nobody sleeps: eyes are open and ears turn. The cats who walk with Tux lie against him. Each of the others is at its own evening with one thing turned his way. The place of a cat that has gone is empty. Only the cat he lies against purrs, and the purr is felt in the controller.
-13. Then about ten days run past in five seconds, with no input: the shadows sweep, the tin goes down, the dogs are thinner and there are more of them, the kitten is bigger. Those days are lived beside the cat Tux lay against. After the first dusk they are lived without the old cat.
-
-### The ten days, a longer version (proposed, not approved)
-
-On 30 December 2026 the owner asked whether each dusk could be followed by a scene of 30 to 60 seconds, made in the engine by code, as the glue between played days. Rule 13 is that glue at five seconds, and it ships first. This is how a longer one would work. All of it is an [ASSUMPTION] until the owner has watched one.
-
-14. The ten days are a string of short beats on the same street, with the same animals and nothing new drawn. The sun crosses once for each day. A beat is one thing a cat or a dog does, and it lasts 2 to 4 seconds.
-15. The beats are chosen by what the player did, so no two months show the same days:
-
-| What the month holds | The beat |
-|---|---|
-| The cat Tux lay against | That cat's habit, with Tux beside it. |
-| A second night with that cat | Its gift is shown here. The big tomcat takes Tux behind the fish shop, where five places are laid and four are untouched. |
-| A cat who got no night | It is seen once, at its own evening, with one thing turned Tux's way, and further off than the time before. |
-| The old cat, after the first dusk | The hollow at home, empty. |
-| The kitten | It misses a jump early in the ten days and makes it at the end. |
-| The town | The tin goes down, the dogs are thinner, one more dog joins the round, and the next leader's number rises over its head. |
-
-16. No words, no narrator and no label, as everywhere in the game (see [the cats](../cats/design.md)). The purr carries over from the dusk frame and the tune comes back in under it (see [sound](../sound/design.md)).
-17. From the second time on it can be skipped by holding a button. A return after a death never shows it: the morning starts at once.
-18. What the player does with it: reads what the night bought and what it cost, before the next morning asks for the next choice.
+13. Then about ten days run past in a cut-scene of 30 to 60 seconds (see [the cut-scenes](../cutscenes/design.md)): the shadows sweep, the tin goes down, the dogs are thinner and there are more of them, the kitten is bigger. Those days are lived beside the cat Tux lay against. After the first dusk they are lived without the old cat.
 
 ## Numbers
 
@@ -77,8 +57,7 @@ On 30 December 2026 the owner asked whether each dusk could be followed by a sce
 | Dusks in a month | 3 | | |
 | Sleeping places | 3 | | Is each way home a different kind of play? |
 | The dusk frame | 5 | seconds | |
-| Days running past | 5 | seconds | |
-| The ten days, longer version | 15 to 25, in 5 to 7 beats | seconds | The owner suggested 30 to 60. A month has three of them and months are replayed. Watch one and decide. |
+| Days running past | 30 to 60 | seconds | See [the cut-scenes](../cutscenes/design.md). |
 | The tomcat's gift | a fourth heart | | |
 
 ## Edge cases
@@ -100,3 +79,4 @@ On 30 December 2026 the owner asked whether each dusk could be followed by a sce
 - 2026-12-30: designed, from the original design's nights.
 - 2026-12-30: after a cold read. One night makes a cat walk beside Tux by day, and only two nights make it leave town with him. A lent cat stays until Tux lies down. The old cat waits by the quay at dusk.
 - 2026-12-30: a longer version of the ten days proposed, after the owner asked for scenes between the played days.
+- 2026-12-30: the ten days are a cut-scene of 30 to 60 seconds, approved by the owner. Its rules moved to the note on the cut-scenes.

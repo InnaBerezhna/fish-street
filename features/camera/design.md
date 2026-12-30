@@ -11,7 +11,7 @@ A camera with these numbers ran in two grey-box builds. Nobody has judged it in 
 1. The camera looks toward the land from the sea side, about 28 degrees down, with a field of view of 40 degrees. One screen is about 31 tiles wide.
 2. It follows the cat along the town and up and down the hill. It never makes a quarter turn. In a lane it may swing by up to 30 degrees to look along the lane.
 3. It leads the cat a little in the direction of travel, and the right stick looks further ahead.
-4. Anything that stands between the camera and the cat is drawn as a pattern of dots, so the cat is never hidden.
+4. Anything that stands between the camera and the cat is drawn see-through, as a flat tint with its ink line kept, so the cat is never hidden. [ASSUMPTION]
 5. No roof in front of a lane is higher than the lane behind it wants to show. Levels are built so that rule 4 is rarely needed.
 6. When the street freezes into a fight, the camera frames every animal in the fight, and it moves up to 15 percent closer if they all still fit. Framing everyone comes first.
 7. The cat is small on screen, about 40 pixels long at a width of 1280, and dogs are clearly bigger.
@@ -29,7 +29,7 @@ A camera with these numbers ran in two grey-box builds. Nobody has judged it in 
 
 ## Edge cases
 
-- The cat is behind a tall house: the house is drawn as dots where it covers the cat.
+- The cat is behind a tall house: the house is drawn see-through where it covers the cat.
 - Two cats in a fight are far apart: the camera pulls back until both and every dog in the fight are on screen.
 - The cat falls into the sea: the camera stays and does not follow it down.
 
@@ -43,3 +43,4 @@ A camera with these numbers ran in two grey-box builds. Nobody has judged it in 
 
 - 2026-12-30: designed from two grey-box builds.
 - 2026-12-30: after a cold read. In a fight, framing every animal comes before moving closer.
+- 2026-12-30: a house that hides the cat is a flat see-through tint. The owner ruled fine dots out of shade and shadows, and the same pattern here would read as the same noise.

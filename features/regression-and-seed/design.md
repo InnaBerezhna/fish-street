@@ -11,7 +11,7 @@ The owner's words: regression "is not a gimmick, it is a mechanic", the game mus
 ### The month
 
 1. A run is one month with four played days: thirty days left, twenty days left, ten days left, and the last day. Between them are three dusks.
-2. The game opens on the last day with a cat that has nothing, and that cat dies (see [the end](../the-end/design.md)). The town then runs backwards for a few seconds: the shadows sweep back, the tin fills, the kitten shrinks. It stops thirty days earlier. Only this death goes back a month.
+2. The game opens on the last day with a cat that has nothing, and that cat dies (see [the end](../the-end/design.md)). The town then runs backwards through the whole month, inside the cut-scene "A month back" (see [the cut-scenes](../cutscenes/design.md)): the shadows sweep back, the tin fills, the kitten shrinks. It stops thirty days earlier. Only this death goes back a month.
 3. The regression is real, and the game shows it without a word: Tux wakes on the first morning with the scar of a death that has not happened yet, and the kitten sniffs at it. He already knows where the last leader will stand.
 
 ### Dying
@@ -56,7 +56,7 @@ The owner's words: regression "is not a gimmick, it is a mechanic", the game mus
 | A blank receipt | 1 heart grey for that morning | | Does it stop players from restarting on every small mistake? |
 | Chance bands | 90, 50, 25, less than 5, less than 1 | percent | Does the reading change what players do next? |
 | Gentle start | 5 | minutes | |
-| The town running backwards | about 6 | seconds | |
+| The town running backwards | 12 to 15 | seconds | Inside the cut-scene "A month back". |
 
 ## Edge cases
 
@@ -79,3 +79,4 @@ The owner's words: regression "is not a gimmick, it is a mechanic", the game mus
 
 - 2026-12-30: designed from the grey-box street, then rewritten for the original design's month: four played days, receipts, fear, the chance reading, and a seed that deals the finds and the mark.
 - 2026-12-30: after a cold read. The chance reading is a distance, as in the original design. Closing the game in the middle of a day counts as a chosen return.
+- 2026-12-30: the town running backwards is part of the cut-scene "A month back".

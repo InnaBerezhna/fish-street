@@ -28,7 +28,7 @@ Three research notes in [tech/](tech/) cover their own subjects and are not repe
 | Menu and number motion | `Tween` | Snappy pops and slides | Built-in |
 | Trails | `Trail3D` (new in 4.8) | Claw swipes and dash ribbons | Built-in |
 | Dust and stars | `GPUParticles3D`, one-shot | Readable landings and hits | Built-in |
-| Look | `spatial` shaders, one sun, Linear tonemap | Exact flat colours, dots and ink | Built-in |
+| Look | `spatial` shaders, one sun, Linear tonemap | Exact flat colours and ink | Built-in |
 | Screen effects | `CanvasLayer` with a `ColorRect` shader | Flashes, wipes, dot corners | Built-in |
 | Interface | `Control` nodes, one `Theme`, offset transforms | A fast slanted comic menu that works on a pad | Built-in |
 | Interface sound | Theme sound items (new in 4.8) | Every button answers with a sound | Built-in |
@@ -273,7 +273,7 @@ Dates are from each repository on 30 December 2026. "Confirmed" means the projec
 - We found no clear 4.8 statement from Phantom Camera, GUT, Beehave, Godot State Charts, gdfxr, Controller Icons, Limbo Console or Debug Draw 3D.
 - We do not know whether sounds built in code as `AudioStreamWAV` play correctly in the default web sound mode. The manual only says that procedural audio is not supported there.
 - We do not know whether layered or interactive music works in the default web sound mode.
-- We do not know whether the halftone and ink look survives in the Compatibility renderer.
+- We do not know whether the flat tones and the ink line survive in the Compatibility renderer.
 - "Next beat" music changes with `AudioStreamWAV` were judged from the class page and not tested.
 - Most bug reports lack a fix date. Some may be fixed in a later 4.8 update.
 - The frame rate with a whole town on screen was not measured.

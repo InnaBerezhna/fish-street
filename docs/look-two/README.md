@@ -71,7 +71,7 @@ The pictures in `first-engine-tests/` are real output from Godot 4.8, made befor
 
 | File | What it proved |
 |---|---|
-| `2-ink-and-marigold-street.png`, `2-ink-and-marigold-close.png` | Two tones with halftone dots, the ink outline, numbers and slanted panels work in the engine |
+| `2-ink-and-marigold-street.png`, `2-ink-and-marigold-close.png` | Two tones, the ink outline, numbers and slanted panels work in the engine. These pictures still show halftone dots in the shade, which the owner ruled out on 30 December 2026 |
 | `feel-solid.png` | A cat built from solids walks, jumps, braces, lands and blinks through procedural animation |
 | `town-lane.png`, `town-quay.png` | Houses with roofs, shutters, balconies and awnings from boxes |
 | `1-quay-start.png` to `4-steps-under-the-arch.png` | An early grey-box town dressed in the look. It shows what is still wrong: steps and lanes read alike, the flat sea fills the screen, and the picture is busy without being rich. Its on-screen text shows controls from an older design. |

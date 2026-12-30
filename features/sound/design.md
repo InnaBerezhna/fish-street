@@ -51,6 +51,7 @@ The owner's ruling on 30 December 2026: the game needs music and sound effects, 
 | Dusk light | after the third step, and with the big fish | the same tune, slower in feel, the music box louder |
 | Fight | while the street is frozen | the same tune with drums; a layer joins at each "AGAIN" and leaves when the chain ends |
 | The dusk frame | lying down | no music; the purr, the dogs far below, the sea |
+| The ten days | the cut-scene after a dusk | the music box alone carries the tune, and one instrument comes back on the last beat, when tomorrow's leader is shown [ASSUMPTION] |
 | The last day | the opening and the end | the tune with its guitar gone |
 | The day without you | after "stay" | the music box alone |
 | The town running backwards | after the opening death | the tune played backwards |
@@ -104,8 +105,9 @@ The owner's ruling on 30 December 2026: the game needs music and sound effects, 
 - Does music made by a model sound good enough to ship, and does the owner want it in a released game? The first tracks decide.
 - Are code-made meows and barks good enough, or do those few sounds need recordings?
 - Should the fight's layers be made as separate stems of one track, or as separate tracks in the same tempo and key?
-- If the longer ten days are approved (see [dusk and bonds](../dusk-and-bonds/design.md)), they need their own state of the tune, or the Dusk light state played once through. No voice either way.
+- A narrator for [the cut-scenes](../cutscenes/design.md) is the owner's open choice. If it is turned on, each line is one recorded file made with a local voice tool, and the same line is always on screen as text, so nothing depends on hearing it.
 
 ## History
 
 - 2026-12-30: designed. The owner ruled that the game needs music and sound effects and no voice acting, and that music can be made with a local music tool.
+- 2026-12-30: a music state for the cut-scenes after a dusk; the narrator is an open choice.

@@ -22,8 +22,8 @@ You drop on dogs from the roofs to get a kitten out of town, while each night yo
 
 | | What it is | Notes it carries out | Tag |
 |---|---|---|---|
-| **Ship 1: one day** | The opening death, the wake a month back, and the first day whole: movement, landing on dogs, the fight with Tux and the big tomcat, three steps of light, one find, the old cat's round, the leader and the big fish, the way home to a sleeping place, deaths that write receipts, the dusk frame, an end card, restart. | movement, fight, dogs (terrier, hound, leader), the-day, part of town, feel (small and medium), interface | `ship-1` |
-| **Ship 2: the month** | Three days and three dusks, the nights and what they give, the finds and the three numbers, the kitten's lessons, the seed, and the last day with its three ways out and "stay". | dusk-and-bonds, build, regression-and-seed, the-end, cats (all five), the rest of town | `ship-2` |
+| **Ship 1: one day** | The opening death, the cut-scene "A month back", and the first day whole: movement, landing on dogs, the fight with Tux and the big tomcat, three steps of light, one find, the old cat's round, the leader and the big fish, the way home to a sleeping place, deaths that write receipts, the dusk frame, an end card, restart. | movement, fight, dogs (terrier, hound, leader), the-day, part of town, feel (small and medium), interface | `ship-1` |
+| **Ship 2: the month** | Three days and three dusks, the cut-scenes between them, the nights and what they give, the finds and the three numbers, the kitten's lessons, the seed, and the last day with its three ways out and "stay". | dusk-and-bonds, cutscenes, build, regression-and-seed, the-end, cats (all five), the rest of town | `ship-2` |
 | **Ship 3: the finish** | Sound and music, the large feel tier, the look polished to the bar, the mark, the leader's traits, the day without you, tuning from play. | sound, look, feel, quality bar | `ship-final` |
 
 Ship 1 is the design's milestones M1 and M2. Ship 2 is M3 and the rules of M4. Ship 3 is the rest of M4.
@@ -36,9 +36,9 @@ Written for two working days. Move the blocks to the real hours.
 |---|---|---|---|
 | Day 1, first 3 hours | The toy: Tux moves, lands on a terrier, the street freezes, the four-move fight works against a terrier and a hound, death restarts. Grey boxes and the look kit's animals. One check command. | Sets up, runs the checks, plays every build A pushes. Writes the first playtest notes. | Both have played a fight and said whether it is fun. **If it is not fun, nothing else is built until it is.** |
 | Day 1, middle | A day: the lower town from the level data, the three steps of light, a find, the big tomcat's act, the leader and the fish, the pack, the way home. | Places and tunes the first day's dogs, finds and hazards in the level data. Plays. | The first day can be won and lost. |
-| Day 1, last 3 hours | The opening death, receipts, the dusk frame, the title and the end card. Then only fixes. | Plays the whole of Ship 1 three times from a cold start. Tunes sounds by ear. | **Ship 1 is tagged**, and it has been played from start to end on both machines. |
+| Day 1, last 3 hours | The opening death and its cut-scene, receipts, the dusk frame, the title and the end card. Then only fixes. | Plays the whole of Ship 1 three times from a cold start. Tunes sounds by ear. | **Ship 1 is tagged**, and it has been played from start to end on both machines. |
 | The night between | Optional and unattended: fixes from the playtest notes, tests, notes synced. Nothing new. | | |
-| Day 2, first 3 hours | The month: days two and three, the nights, the finds and numbers, the kitten's lessons, the seed. | Writes the finds as data. Places days two and three. Plays. | Two different builds have reached the last day. |
+| Day 2, first 3 hours | The month: days two and three, the nights, the cut-scenes between the days, the finds and numbers, the kitten's lessons, the seed. | Writes the finds as data. Places days two and three. Plays. | Two different builds have reached the last day. |
 | Day 2, middle | The last day, the three ways out, "stay", the last frame. Then sound and music hooked up. | Chooses and trims the music by ear. Plays whole months. | **Ship 2 is tagged.** |
 | Day 2, last fifth of the time | **Feature freeze.** Only crashes, dead ends and unfair deaths. The large feel tier and look polish only where a playtest note asks. A build, if one is wanted. | Plays whole months from a cold start and reports only what blocks an ending. | **`ship-final` is tagged** an hour before the end. |
 
@@ -52,7 +52,7 @@ Rules of the clock:
 
 Cut from the top. Each cut leaves the game whole.
 
-1. The longer ten days between played days, if the owner approved them. The five-second version stays.
+1. Beats of rank 3 in the cut-scenes, then beats of rank 2. Every cut-scene keeps its rank 1 beats.
 2. The chance reading on the return screen. Keep the receipts.
 3. Conditional finds. Every find always counts.
 4. The leader's traits, except "Under cover" and "Never alone".
@@ -64,7 +64,7 @@ Cut from the top. Each cut leaves the game whole.
 10. The grey cat's turn in fights. She still walks with Tux, gives her gap, and leaves.
 11. The upper town. The month is played in the lower town.
 
-Never cut: landing on a dog as the hit; weak point, on its back and "again"; a death that returns to the morning and writes something; three dusks that each go to one cat; the three ways out; "stay".
+Never cut: landing on a dog as the hit; weak point, on its back and "again"; a death that returns to the morning and writes something; three dusks that each go to one cat; the cut-scenes between the days; the three ways out; "stay".
 
 ## Two machines
 

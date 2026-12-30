@@ -2,6 +2,8 @@
 
 **Main rule, set by the owner: gameplay goes first.** A look is only worth having if the cat, the dogs and every usable thing still read at a glance at 40 pixels.
 
+Halftone dots in shade and shadows were ruled out by the owner on 30 December 2026. What this note says about halftone is kept for the record and is not to be built.
+
 This is a research note from before the look code was written. Style 2, ink and marigold, was chosen on 30 December 2026, and the code that came out of this note is in `res://look`. What the note says about style 1 is kept for mood only.
 
 This note has two parts. Part 0 is what was run in Godot 4.8 on 29 December 2026 and what it showed. It covers the two styles that were still in the running then. Everything from section 1 on is the earlier desk research, written for four first ideas called A to D. Its findings and toolbox still apply, its four style sections do not, and its snippets were **not compile-checked**. Numbers marked [inference] are starting values to tune by eye.

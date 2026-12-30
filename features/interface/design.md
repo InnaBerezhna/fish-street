@@ -29,10 +29,10 @@ Nothing here has been played. The fight chips were built once as a first sketch.
 
 ### Screens
 
-14. The flow is: title, the opening last day, the town, pause, the morning-again card, the dusk frame, the last frame, the end card, and back to the title. Screens are a stack: the top one takes the input, and the one below gets its focus back.
+14. The flow is: title, the opening last day, the cut-scene "A month back", the town, pause, the morning-again card, the dusk frame and the cut-scene after it, the last frame, the end card, and back to the title. Screens are a stack: the top one takes the input, and the one below gets its focus back.
 15. Every screen can be used with a controller alone: one control has the focus when a screen opens, and the focus cannot leave a screen that is on top.
 16. The morning-again card shows the new receipt, the chance reading and "again". On the last day it also shows "stay", which has to be held.
-17. The dusk frame and the last frame take no input and show no panel.
+17. The dusk frame, the cut-scenes and the last frame show no panel. The frames take no input. A cut-scene takes one: the pause button, tapped to pause and held to skip, with a small ring that fills while it is held (see [the cut-scenes](../cutscenes/design.md)).
 18. The pause screen holds the three feel switches, the volume and the controls.
 
 ### Layout
@@ -85,3 +85,4 @@ Nothing here has been played. The fight chips were built once as a first sketch.
 
 - 2026-12-30: designed. Added for the original design: the steps of light, the find slots, the strip of receipts, the tap, the dusk frame.
 - 2026-12-30: after a cold read. No hint in the first minute. Bat pushes a gate.
+- 2026-12-30: the cut-scenes added to the flow, with their one input.
