@@ -6,6 +6,11 @@ const Cards := preload("res://look/ui/cards.gd")
 const Style := preload("res://look/ui/style.gd")
 const Look := preload("res://look/look.gd")
 
+const Track := preload("res://game/stay/track.gd")
+
+class Game extends Node:            # the main scene, as far as the card reads it
+	var track: Node
+
 var fails := 0
 var screens: Node
 var heard: Array = []
@@ -143,7 +148,34 @@ func _run() -> void:
 	await frames()
 	check(heard == ["stay"] and not screens.up(), "stay, held on the last day, says stay")
 
-	screens.queue_free()
+	screens.morning("", [], "25%", 0, 11, true)
+	var plain: String = card()._warning.text
+	check(plain.begins_with("Hold to stay") and plain.contains("cannot be undone"), "with no track beside it the last day's card keeps the kit's words")
+	var game := Game.new()
+	game.track = Track.new()
+	game.track.process_mode = Node.PROCESS_MODE_DISABLED
+	game.add_child(game.track)
+	root.add_child(game)
+	screens.reparent(game)
+	screens.morning("", [], "25%", 0, 11, true)
+	check(card()._warning.text.contains("waits at the corner"), "a month with no one way: the kitten waits at the corner")
+	game.track.time.roofs = 10.0
+	screens.morning("", [], "25%", 0, 11, true)
+	check(card()._warning.text.contains("knows no dog yet") and card()._warning.text.ends_with(plain), "nothing taught: the kitten knows no dog yet, and the warning stands")
+	for way: Array in [["roofs", "over the roofs"], ["ground", "along the ground"], ["dogs", "through the dogs"]]:
+		game.track.time = {"roofs": 0.0, "ledges": 0.0, "ground": 0.0, "dogs": 0.0}
+		game.track.time[way[0]] = 10.0
+		game.track.kinds = ["terrier", "hound"]
+		screens.morning("", [], "25%", 0, 11, true)
+		var said: String = card()._warning.text
+		check(said.contains(way[1]) and said.contains("terrier, hound") and said.ends_with(plain), "stay names the way and each dog: %s" % said.get_slice("\n", 0))
+		await frames()
+		check(root.get_visible_rect().encloses(card()._warning.get_global_rect()), "and the words are on the screen")
+	screens.morning("", [], "25%", 3, 11)
+	check(card()._warning.text == plain and not card()._warning.visible, "another day's card does not change")
+	screens.close()
+
+	game.queue_free()
 	await frames()
 	Look.clear()
 	Style.clear()

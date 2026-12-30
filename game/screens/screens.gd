@@ -83,9 +83,22 @@ func morning(receipt: String, receipts: Array, chance: String, days_left: int, m
 	var card := Cards.MorningCard.new()
 	card.set_morning(receipt, chance, days_left, last_day, morning_number)
 	card.set_receipts(receipts)
+	var track: Node = get_parent().get("track")
+	if last_day and track != null:
+		card._warning.text = _stay_words(track.most(), track.kinds) + "\n" + card._warning.text
 	card.again.connect(func() -> void: _chose(again))
 	card.stay.connect(func() -> void: _chose(stay))
 	_show(card)
+
+
+## What staying means for the kitten: the way it saw Tux take most, and what he taught it. It does not say how it ends.
+## [ASSUMPTION] the words.
+func _stay_words(way: String, kinds: Array) -> String:
+	if way == "":                                    # the end, rule 13
+		return "Tux stays. The kitten saw him keep to no one way, and it waits at the corner."
+	var goes: String = {"roofs": "over the roofs", "ground": "along the ground", "dogs": "through the dogs"}[way]
+	var knows := "It knows no dog yet." if kinds.is_empty() else "It can get past: %s." % ", ".join(PackedStringArray(kinds))
+	return "Tux stays. The kitten goes alone, %s. %s" % [goes, knows]
 
 
 func pause(receipts: Array) -> void:
