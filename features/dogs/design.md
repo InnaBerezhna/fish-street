@@ -28,7 +28,7 @@ The first grey-box street had three kinds of dog (terrier, hound, leader) and it
 | Hound | 8 | Bat | nothing | on the ground or on a low box (up to 2.5 tiles) | **Charge.** An arrow about 7 tiles long runs from the hound through the cat it picked. It runs that line even if the cat has left. A cat on the line is bitten. Another dog on the line: both go on their backs. A wall at the end: the hound goes on its back. |
 | Whippet | 6 | Pounce | Claw | on the ground | **Run down.** A long ring. It goes for the cat on the ground that is furthest from the other cats. It is faster than a cat carrying the big fish. |
 | Bulldog | 10 | Claw | Yowl | on the ground, within 2 tiles of its post | **Guard.** It does not chase. It bites whatever ends its turn within 2 tiles. It likes to stand under an awning or in a doorway, where nothing can drop on it. |
-| Leader | 12, 15, 18 | dealt by the seed | dealt by the seed | on the ground or on a low box | **Ram.** It bites a cat on the ground in reach. If the cat it wants stands on something low, it rams that thing: the cat is shaken off to the ground, loses no heart, and has no jump on its next turn. It holds the big fish and drops it when it is flattened. |
+| Leader | 12, 15, 18 on the three days; 20 on the last day | dealt by the seed | dealt by the seed | on the ground or on a low box | **Ram.** It bites a cat on the ground in reach. If the cat it wants stands on something low, it rams that thing: the cat is shaken off to the ground, loses no heart, and has no jump on its next turn. It holds the big fish and drops it when it is flattened. |
 
 10. Each of the four common kinds is the lesson for one move: the terrier for Yowl, the hound for Bat, the whippet for Pounce, the bulldog for Claw.
 11. The first day has terriers and hounds. The whippet arrives on the second day and the bulldog on the third. [ASSUMPTION]
@@ -46,7 +46,9 @@ The first grey-box street had three kinds of dog (terrier, hound, leader) and it
 | Hungry | It walks to a dropped fish from twice as far, and eats in half the time. |
 | Old | It gets up from its back only on every second turn, and its number is 2 higher. |
 
-13. The leader's number rises by 3 each day because the food is running out and the pack is hungrier.
+13. The leader's number rises through the month because the food is running out and the pack is hungrier: 12, 15 and 18 on the three days, and 20 on the last day, or 24 if the road is the month's mark (see [the build](../build/design.md)).
+14. On the last day no leader holds a fish. The whole pack stands on the road out with its leader (see [the end](../the-end/design.md)).
+15. Dogs hunt grown cats. They pay the kitten no attention unless it gets in their way.
 
 ## Numbers
 

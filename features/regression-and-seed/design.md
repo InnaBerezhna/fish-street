@@ -2,62 +2,77 @@
 
 **Status:** designed · **Updated:** 2026-12-30 · [GDD](../../design.md)
 
-The cat always wakes on this morning again. A death is paid for with time and bought back with knowledge: the town now shows what the cat learned. Each run is dealt from a seed like a hand of cards, so the same town asks a new question every day, and a day can be one that this cat, with these nights behind it, cannot win yet. This serves the pillar "Dying is how you learn".
+Tux dies on the last day and wakes a month earlier. From then on every death puts him back on that morning, and what the death taught him is written on the town. A death is paid for with the day and bought back with knowledge. Each month is dealt from a seed like a hand of cards, so a month can be one that this cat, with these nights and these finds, cannot get out of. This serves the pillars "Dying is how you learn" and "The deal decides the fit", and the owner's second foundation.
 
 The owner's words: regression "is not a gimmick, it is a mechanic", the game must keep cornering the player so that "the death is a payment for coming back stronger", and the balance should be like a seeded card game: "random but skillful and sometimes hard to beat, but still enjoyable".
 
 ## Rules
 
-### Dying
-
-1. When Tux loses his last heart, or falls into the sea, the same morning starts again. Nights already slept stay.
-2. The town shows what the cat learned: white dots for the round of every dog it met, red dots for where the pack walks once the fish is taken, a red mark where it died, a mark on every bird, loose tile and live wire it met, and every weak point, shrug and trait it found.
-3. There are no lives. The cat can die as often as the player needs.
-4. A return the player chooses (holding the "morning again" button) costs something small: Tux wakes with one heart greyed out for that morning. [ASSUMPTION]
-5. After every death the screen shows how far the cat is from getting the fish home today, as a chance, for example "less than 5%".
-
 ### The month
 
-6. A run is three played days of one month: thirty days before the end, fifteen days before, and the last day.
-7. The game opens on the last day with a cat that knows nothing, and that cat dies. The town then runs backwards for a few seconds and stops thirty days earlier. Only this first death goes back a month.
-8. **Staying.** After any death on the last day the screen offers "again" and "stay". Staying cannot be undone and ends the run: the cat carries the fish away from home, the pack follows the fish, and the kitten walks out of town. Who walks with it depends on the nights (see [the story](../../story.md)).
+1. A run is one month with four played days: thirty days left, twenty days left, ten days left, and the last day. Between them are three dusks.
+2. The game opens on the last day with a cat that has nothing, and that cat dies (see [the end](../the-end/design.md)). The town then runs backwards for a few seconds: the shadows sweep back, the tin fills, the kitten shrinks. It stops thirty days earlier. Only this death goes back a month.
+3. The regression is real, and the game shows it without a word: Tux wakes on the first morning with the scar of a death that has not happened yet, and the kitten sniffs at it. He already knows where the last leader will stand.
+
+### Dying
+
+4. When Tux loses his last heart, or falls into the sea, the same morning starts again, whole: the steps, the finds and the dogs are as they were. Nights already slept stay.
+5. There are no lives. The cat can die as often as the player needs.
+6. A death writes what Tux learned on the town, and the marks stay for the month: white dots for the round of every dog he met, red dots for where the pack walks once the fish is taken, a red mark where he died, a mark on every bird, loose tile and live wire he met, and every weak point, shrug and trait he found.
+7. Every return adds one receipt to a strip along the edge of the screen. A receipt is one line that says what the death bought, for example "the hound at the well turns left".
+8. A return that bought nothing new is a blank receipt, and a blank costs: Tux wakes with one heart grey for that morning. This is fear. Two blanks in a row grey two hearts, and one heart always stays. Catnip clears fear.
+9. The player can choose to return by holding the "morning again" button. On screen Tux walks out to the nearest dogs and sits still. A death he chooses teaches nothing, so a chosen return is always a blank.
+10. The return screen shows one reading: the chance that this cat, as built today, gets out on the last day. It reads 90%, 50%, 25%, "less than 5%" or "less than 1%". It is worked out from the numbers the player can see, so a mark nobody has seen is not in it.
+
+### Staying
+
+11. On the last day the return screen also offers "stay". It ends the month and cannot be undone (see [the end](../the-end/design.md)).
 
 ### The seed
 
-9. One seed deals a whole run. The same seed always gives the same three days.
-10. The buildings never change. The seed deals, for each day: which dogs stand where and how they walk, where the leader stands and its weak point, shrug and trait, where loose things, small fish, milk and catnip are, which roofs have pigeons, crows, loose tiles and wet tin, which wire is live, and whether an easy-looking fish is a trap.
-11. Every dealt day must be winnable by at least one of the three ways, and no single way wins every day. The level checks prove the first half for every seed they try (see [balance](../../docs/balance.md)).
-12. The first five minutes of the first day are always dealt gently: one terrier that a jump from a box flattens, then a fight that can be won from the ground, then a hound with its weak point in plain sight.
-13. A new run uses a new seed. The seed is shown on the end card and can be typed in to play the same run again.
+12. One seed deals a whole month. The same seed always gives the same month.
+13. The buildings never change. For each day the seed deals: which dogs stand where and how they walk; where the leader stands and its weak point, shrug and trait; where the loose things, small fish, milk and catnip are; which roofs have pigeons, crows, loose tiles and wet tin; which wire is live; where the grey cat sits; and whether an easy-looking fish is a trap.
+14. For the month the seed deals: which nine of the twelve finds appear and where; which conditions hold; the last leader; the kinds of dog on each way out; and the mark (see [the build](../build/design.md)).
+15. Every dealt day can be won by at least one of the three ways, and no single way wins every day. Every month lets at least one build out, and no build gets out of every month. The level checks and the balance runs prove this for the seeds they try (see [balance](../../docs/balance.md)).
+16. The first five minutes of the first day are always dealt gently: one terrier that a jump from a box flattens, then a fight that can be won from the ground, then a hound with its weak point in plain sight.
+17. A new month uses a new seed. The seed is shown on the end card and can be typed in to play the same month again.
 
-### The score
+### Between months
 
-14. The score is how many mornings the run took, and 3 is a perfect run. Small fish brought home are counted beside it.
-15. The end card also says how the run was won: time on roofs, on ledges and on the ground, fights and the longest chain, times seen, times knocked off a roof, bait used.
+18. Nothing the cat has carries over: the scar, the nights, the finds and the kitten's lessons all start again.
+19. What the player knows carries over, and the game does not pretend otherwise: a weak point found on a kind of dog stays drawn in later months. A leader's dealt marks, the finds and the mark of the month are new each time. [ASSUMPTION]
+
+### The end card
+
+20. The end card shows who walked out, the strip of receipts, the number of mornings the month took (4 is a month without a death), the small fish brought home, and how the month was played: time on roofs, on ledges and on the ground, fights and the longest chain, times seen, times knocked off a roof, bait used.
 
 ## Numbers
 
 | Name | Value | Unit | What to watch in playtests |
 |---|---|---|---|
-| Days in a run | 3 | | |
-| Perfect score | 3 | mornings | |
-| Chosen return | 1 heart greyed for that morning | | Does it stop players from restarting on every small mistake? |
-| Chance bands | less than 50, 20, 5 and 1 | percent | Placeholder. How is the chance worked out? |
+| Played days in a month | 4 | | |
+| Dusks | 3 | | |
+| A month without a death | 4 | mornings | |
+| A blank receipt | 1 heart grey for that morning | | Does it stop players from restarting on every small mistake? |
+| Chance bands | 90, 50, 25, less than 5, less than 1 | percent | Does the reading change what players do next? |
 | Gentle start | 5 | minutes | |
+| The town running backwards | about 6 | seconds | |
 
 ## Edge cases
 
-- The player dies before meeting any dog: the morning starts again with nothing marked.
-- The player types a seed: the run is marked as a chosen seed on the end card.
-- The game is closed in the middle of a morning: it resumes at the start of that morning with every mark kept.
+- The player dies before meeting any dog: the morning starts again with a blank receipt.
+- The player types a seed: the month is marked as a chosen seed on the end card.
+- The game is closed in the middle of a day: it resumes at the start of that morning with every mark kept.
+- A death on the last day: it is always a blank, because nothing is left to learn. The player feels the fear grow while "stay" waits on the screen.
+- Tux dies after lying down at dusk: this cannot happen. The dusk frame takes no input and nothing hunts him there.
 
 ## Open questions
 
-- [ASSUMPTION] Weak points found on a kind of dog stay known in later runs too, since the player knows them anyway. A leader's dealt marks are only known within their run.
-- How is the chance on the death screen worked out? A first version could count which of the three ways are still open with the cat's hearts and party.
+- How exactly is the chance worked out? A first version: for each way out, compare Tux's number with the number the way wears, and show the best of the three.
 - Is a daily seed that everyone plays wanted?
-- Does the opening death play in every run, or only in the first?
+- The opening last day takes one minute from the second month on. Can it be skipped?
+- [ASSUMPTION] Two blanks in a row grey two hearts.
 
 ## History
 
-- 2026-12-30: designed from the grey-box street and the story frame. New: the seed also deals each leader's weak point, shrug and trait, and the first five minutes are always gentle.
+- 2026-12-30: designed from the grey-box street, then rewritten for the original design's month: four played days, receipts, fear, the chance reading, and a seed that deals the finds and the mark.

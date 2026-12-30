@@ -2,39 +2,83 @@
 
 **Status:** designed · **Updated:** 2026-12-30 · [GDD](../../design.md)
 
-Every cat is a whole toy. Each one has the same four moves on the same four buttons, and each has its own version of every move, so learning a new cat means learning four new answers to the same four questions. Which cats stand beside Tux is decided by where the player slept. This serves the pillars "Every cat is a whole toy" and "You cannot keep everyone".
+Five cats live in the town, and the story is what happens between them. Three of them fight, and each of those is a whole toy: the same four moves on the same four buttons, with its own version of every one. Each cat also has things it will not do, and those are what break the player's heart at the end. This serves the pillars "Every cat is a whole toy" and "The story is told by what cats do".
 
-The owner set this on 30 December 2026: "every cat is a toy with its own but same actions", and "one cat, one button" was a weakness. The versions and numbers below are Claude's proposal.
+The owner set these: "every cat is a toy with its own but same actions", "one cat, one button" is a weakness, and the game is "built around serious themes of human relationships and emotions".
+
+The five cats, their habits and their refusals come from the original story and design. The four-move versions are Claude's proposal and have not been played.
 
 ## Rules
 
-1. All cats share the same movement (see [movement](../movement/design.md)) unless the table below says otherwise.
-2. All cats have Pounce, Claw, Bat and Yowl on the same buttons (see [the fight](../fight/design.md)). A cat differs only in the numbers and in one twist per move.
-3. Tux is the player's cat in the street. Other cats in the party follow along the high places and are steered by the player on their own turns in a fight.
-4. A cat joins the party when Tux walks up to it in the street, or starts the day beside Tux after a night slept beside it (see [dusk and bonds](../dusk-and-bonds/design.md)).
-5. A cat that loses its last heart leaves the day and is back the next morning. Tux at no hearts starts the morning again.
+### The five
+
+| Cat | Who it is | How the player meets it |
+|---|---|---|
+| Tux | The player's cat. Grown, but only just. Black and white, with one white front paw. He is the only grown cat in town that still meows, because people fed him once. That is all his past. | |
+| The kitten | It has the same white paw. It wants to do everything by itself, and it cries if Tux gets too far ahead. | It is with Tux from the first second. |
+| The old cat | The same white paw again. He cannot say a kind sentence, so he shows things once. | He lies in the hollow at home on the first morning, and walks his round that day. |
+| The big tomcat | He will not let anyone leave hungry, and he cannot eat alone. | On his wall behind the fish shop, watching instead of eating. |
+| The grey cat | She is always half on her way out of town, and she is the only one who checks on everybody. She wears a small bell. | On a high place, with her back turned and one ear turned Tux's way. |
+
+1. Each cat is built on a kind of person most families have. The game never says so. It only shows the habits.
+2. In the street the player runs as Tux. The kitten lands where Tux lands, a beat late. A jump that is too long for it makes it go round, or wait at the last perch and cry.
+3. A cat that walks with Tux follows in its own way: the big tomcat along the ground, the grey cat along the high places. In the street the dogs go for Tux only. The cats beside him are drawn in when a fight starts.
+4. Up to three cats fight: Tux and the two who can walk with him.
 
 ### The four moves, cat by cat
 
-| | Tux | Grey | The calico (later) |
+5. Every cat that fights has Pounce, Claw, Bat and Yowl on the same buttons (see [the fight](../fight/design.md)).
+
+| | Tux | The big tomcat | The grey cat |
 |---|---|---|---|
-| In one line | light, chains from dog to dog | heavy, one hit that stays | tough, holds the ground |
-| Hearts | 3 | 2 | 4 |
-| Pounce | His number is his height. He bounces off a dog he flattens or puts on its back, and can land on another. | His height plus 2. No bounce. A dog he puts on its back stays down one turn longer. | Her height. Every other dog within 2 tiles of where she lands takes 1. |
-| Claw | 2, and he can keep moving after it. | 3, and the dog slides 3 tiles. A dog that slides into a wall or another dog goes on its back, and so does the dog it hits. | 2, and until her next turn she claws the first dog that bites her for 2. |
-| Bat | Small loose things: pots, cans, tiles. | Heavy things too: crates and barrels roll along the ground and hit every dog in a line of 5 tiles for 4. | She throws a thing she is carrying up to 6 tiles for 3. |
-| Yowl | A sharp hiss. 1 to every dog within 4 tiles, and they turn to face him. | A low growl. Dogs with a number of 4 or less that hear it within 4 tiles back off and skip their next move. | A long call. Every cat's next hit counts 1 more. |
+| In one line | light, chains from dog to dog | heavy, holds the ground, takes the bite | high and far, never where the dogs are |
+| Hearts | 3 | 2 | 1 |
+| Moving | as in [movement](../movement/design.md) | He never climbs. He steps up 1 tile and no higher. | Her jump rises 4 tiles and carries 8, and she runs along wires. |
+| Pounce | His height, plus his Hit. He bounces off a dog he flattens or puts on its back, and can land on another. | A body slam: his height plus 2. No bounce. A dog he puts on its back stays down one turn longer. | Her height, and she reaches the highest perches in town. After it she springs back up to a perch within 3 tiles. |
+| Claw | 2, plus his Hit, and he can keep moving after it. | A shoulder: 3, and the dog slides 3 tiles. A dog that slides into a wall or another dog goes on its back, and so does the dog it hits. | 2, from above: she claws a dog up to 2 tiles under her perch without coming down. |
+| Bat | Things up to his Push, which starts at 2: pots, cans, tiles. | Things up to 6. Crates and barrels roll along the ground and hit every dog in a line of 5 tiles for 4. | Small things, from wires and high ledges, where a thing falls furthest. |
+| Yowl | A meow. 1 to every dog within 4 tiles, and they turn to face him. | A low growl. Dogs with a number of 4 or less within 4 tiles back off and skip their next move. | Her bell. One standing dog within 6 tiles follows her for its next two moves and bites nobody. |
+| Unasked | | He takes the first bite aimed at any cat within 3 tiles of him, once on each dogs' side. | |
+| It will not | | Start a fight. Climb. Go where he cannot walk back down. | End a turn on the ground if a perch is in reach. Go into a place with one door. |
+| It leaves the fight | never: at no hearts the morning starts again | at his second bite | at her first bite |
 
-6. Tux is the only cat who bounces, so he is the one who chains. Grey is the one to hand the go to for a single big hit. The calico is the one who can stand on the ground among dogs.
+6. Tux is the one who chains, the big tomcat is the one to hand the go to for a single heavy hit, and the grey cat is the one who is never where the dogs are.
+7. The numbers Tux can raise are in [the build](../build/design.md). The other cats' numbers never change. On a gate, the big tomcat's Push is 6 and the grey cat's is 1.
+8. A cat that leaves a fight is back the next morning.
 
-### Who they are
+### The kitten
 
-| Cat | Look | Where it is found |
-|---|---|---|
-| Tux | Black coat, cream chest, muzzle, paws and tail tip. A notch torn out of his right ear. | The player's cat. |
-| Grey | A grey tabby, a little bigger than Tux, with a bandage on one front leg. | On a high ledge, watching. He comes along if Tux walks up to him. |
-| The kitten | Cream and orange, a bit more than half of Tux. | In the home box. It does not fight. It is the one the fish is for. |
-| The calico | Broad, older, three colours. | [ASSUMPTION] On the ground in the market, where dogs walk around her. |
+9. The kitten takes no turn and has no hearts. Dogs ignore it unless it gets in their way.
+10. It copies Tux. Early in the month it hops sideways at a dog to ask it to play. After a lesson it wiggles for far too long before it pounces. By the end it wiggles exactly as long as Tux does.
+11. It learns a kind of dog by finishing one that a grown cat has left for it (see [the fight](../fight/design.md)).
+12. When Tux is on his last heart, the kitten comes to his side.
+
+### The old cat
+
+13. He does his round once, on the first day, and is gone the next morning (see [the day](../the-day/design.md)).
+14. He walks at a sneak's pace along the ground, straight through the dogs, and they leave him alone, because nothing chases a cat that does not run.
+15. He does not fight for Tux. When a terrier goes for him he puts it on its back, sits down beside it and washes, looking the other way. He has left it for the kitten.
+
+### Acts
+
+16. An act is something Tux does not do easily. It takes about three seconds, its conditions have to be found out, and it spends a step of the day (see [the day](../the-day/design.md)). It lends that cat until dusk.
+
+| Cat | The act |
+|---|---|
+| The old cat | Walk a stop of his round beside him, at his pace. |
+| The big tomcat | Carry a small fish past the kitten and put it down in front of him. |
+| The grey cat | Sit down near her with your back to her and press nothing. After three seconds she gets up and comes. |
+
+### A meow among cats
+
+17. A Yowl beside a cat, with no dog near, is answered by that cat as itself. The old cat cuffs Tux. The big tomcat lies down on what Tux was looking at. The grey cat turns one ear and moves one perch further. The kitten bumps Tux too hard and falls over.
+
+### How the story is told
+
+18. No people, now or in memory, and no cause for the empty town. The food people left is running out: the tin at home is full on the first morning and empty on the last day, and hunger is what brings the dogs. The dogs were pets too. One wears a collar.
+19. No narrator, no flashback, no diary and no stated feeling.
+20. The cats say about 150 words in a month. No line is over ten words, and none comes before the first death. ("Keep up. I'll show you once." "Which way?" "This way.")
+21. Nothing a cat would not do.
 
 ## Numbers
 
@@ -42,23 +86,26 @@ The table above owns the cats' numbers. Shared values:
 
 | Name | Value | Unit | What to watch in playtests |
 |---|---|---|---|
-| Cats in a party | up to 3 | | Is a third cat on screen still readable? |
+| Cats that fight | up to 3 | | Is a third cat on screen still readable? |
 | Follow distance | 4 to 8 | tiles | Does a following cat ever block a jump? |
+| The kitten follows a jump of | up to 3 | tiles | Does waiting for it ever feel like a chore? |
+| Words in a month | about 150 | | |
 
 ## Edge cases
 
-- A following cat cannot reach where Tux went: it waits at the last perch it could reach and joins a fight from there.
-- A cat in the party is out of the fight's 7 tiles when it starts: it joins on its first turn by moving in.
-- Grey pins a dog and is then bitten off it: the dog gets up as normal.
+- A following cat cannot reach where Tux went: it waits at the last place it could reach and joins a fight from there.
+- A cat beside Tux is further than 7 tiles away when a fight starts: it joins on its first turn by moving in.
+- The big tomcat would have to climb to reach a fight: he stays below and takes his turns from there.
+- The grey cat has no perch in reach at the end of her turn: she stays on the ground and can be bitten.
+- The kitten is left behind across a gap when a fight starts: it watches from there, and a dog left for it has to be within its reach.
 
 ## Open questions
 
-- [ASSUMPTION] The first build has Tux and Grey. The calico is the third cat and comes later.
-- [ASSUMPTION] The kitten never fights.
-- Can the player switch which cat they run as in the street? It would make every cat a platforming toy as well (Grey breaks loose tiles and pushes crates, Tux crosses wires). It is not in the first build.
-- Who is the third cat? The calico is a placeholder from an early concept picture.
-- Do the cats ever speak, and how much?
+- [ASSUMPTION] The versions of the four moves for the big tomcat and the grey cat. In the original design the tomcat hit by weight and shoved, and the grey cat hit by height and rang a bell that drew one dog away.
+- [ASSUMPTION] The grey cat leaves a fight when she herself is bitten. In the original she left at the first bite on anyone.
+- Can the player run as another cat in the street? It would make every cat a platforming toy as well. It is not in the first build.
+- Is "Tux" the cat's name in the game, or only in these notes?
 
 ## History
 
-- 2026-12-30: designed. Before this, Grey had one action (a tagged hit).
+- 2026-12-30: designed, with the five cats of the original story. The big tomcat has the heavy toy and the grey cat the high one.

@@ -16,7 +16,7 @@ The run, the jump and the forgiving timings below were played in a grey-box stre
 4. **Claw catch.** A cat that falls up to 0.45 tiles short of a ledge catches the edge and pulls itself up in 0.18 seconds.
 5. The cat walks up anything 0.35 tiles high or lower without a jump.
 6. **Sneak.** A light push of the stick, or holding LB (Shift), moves the cat at 0.45 of a run. Birds stay put, a wire holds, and dogs smell the cat from half as far.
-7. **Cloth bounces.** A jump pressed just as the cat lands on an awning or a washing line rises 4.5 tiles.
+7. **Cloth bounces.** A jump pressed just as the cat lands on an awning or a washing line rises 4.5 tiles. Tux's Leap is added to every bounce, off cloth and off a dog (see [the build](../build/design.md)).
 8. A cat can step or drop off any edge with no damage. Falling into the sea starts the morning again.
 9. With the big fish in its mouth a cat runs at 0.85 of its speed, jumps 2.3 tiles, cannot catch a ledge and has no moves.
 
@@ -85,7 +85,7 @@ The run, the jump and the forgiving timings below were played in a grey-box stre
 - [ASSUMPTION] The first street used ledges 3.5 tiles high. The grid moves them to 4 so that every standing number is even. This has not been played.
 - Should the cat be able to climb a drainpipe or a tree trunk without jumping?
 - [ASSUMPTION] The heights a dog throws Tux come from the grey-box, where a bounce was the only way to chain. With the fight's "Again" they may be too generous. The balance work sets them.
-- Should every cat move the same, or should Grey jump lower and the kitten higher?
+- The other cats' jumps are in [the cats](../cats/design.md). Should the kitten's jump grow over the month?
 
 ## History
 

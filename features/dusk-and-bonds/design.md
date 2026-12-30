@@ -2,49 +2,78 @@
 
 **Status:** designed · **Updated:** 2026-12-30 · [GDD](../../design.md)
 
-After a day is won the light turns and the dogs leave the streets near home. The player walks to one place and sleeps there. Each place gives one thing for tomorrow, there are more places than nights, and so every run ends with something missing. Who the player slept beside is the build, and it is also how the story ends. This serves the pillar "You cannot keep everyone".
+Each of the first three days ends at dusk, when Tux carries the day's fish to one cat's sleeping place and lies down there. That night belongs to that cat and to no other. A cat gives its best only after two nights, there are three dusks and four cats, and so every month ends with somebody missing. This serves the pillar "Every dusk goes to one cat and to no other" and the owner's third and fourth foundations.
 
-The owner's words for this: by putting one in front, "we can't find the same connections with others", and never "full all happy family of cats".
+The owner's words for it: by putting one in front, "we can't find the same connections with others", and never a "full all happy family of cats".
+
+The dusks, the nights and what each cat gives come from the original design. Carrying the fish to the sleeping place joins them to the day and has not been played.
 
 ## Rules
 
-1. Dusk comes after the first day and after the second. A run has two nights.
-2. Nothing is offered as a list. The player walks to a place and presses RB (E) to sleep there.
-3. What a night gives:
+### Where the night goes
 
-| Where | The first night there | A second night there |
+1. A month has three dusks: after the first, the second and the third day.
+2. There are three sleeping places, each out of the dogs' reach, and each asks for a different way home with the fish:
+
+| Place | Whose it is | The way there |
 |---|---|---|
-| Beside Grey, on his ledge | He starts tomorrow at Tux's side, and the Tag bonus with him starts at 3. | Once in each fight he takes a bite that was meant for Tux, if he is within 3 tiles. |
-| Beside the kitten, in the home box | Tux wakes with one more heart. | One more heart again. |
-| Out in the street, alone | Tomorrow every dog's round, every roof hazard and the leader's weak point, shrug and trait are marked from the first morning. | The pack's rounds for the way home are marked too, and catnip lasts 6 seconds longer. |
-| Beside the calico (later) | She starts tomorrow at Tux's side. | [ASSUMPTION] She teaches Tux her Claw: he claws the first dog that bites him. |
+| The wall behind the fish shop | the big tomcat's | Along the ground, through the pack. He never climbs, and neither does the way to him. |
+| The high perch by the water | the grey cat's | Over the roofs and across a gap no dog can cross. |
+| The hollow, then the hole | On the first day, the old cat's hollow at home. After that, the kitten's hole in a wall. | To the hollow: beside the old cat at his pace, straight through the pack. To the hole: through a gate or an opening that stops a dog. |
 
-4. The three first places feed the three ways through a day: Grey helps in fights, the kitten's heart pays for the roofs, and a night alone is what a sneaking cat needs to know.
-5. A cat Tux never slept beside can still join for a day if Tux walks up to it, with no night bonus.
-6. Between two played days many days pass in a few seconds on screen, and the town changes: the kitten is bigger, the dogs are thinner and there are more of them.
-7. Where the player slept decides who leaves town at the end (see [the story](../../story.md)).
+3. The choice is made by walking there. Nothing is offered as a list. Tux puts the fish down, lies down, and the day is fixed. It cannot be changed on a later day.
+4. Only the cat Tux lies against gets the night.
+5. A fight that gets loud at a sleeping place empties it. Its cat has gone for the night, even if it was lent and beside Tux. Tux lies there alone and the night counts for nobody. At the kitten's hole the kitten stays, and the night still does not count.
+6. The way to the old cat's hollow asks for no fight. Nothing chases a cat that does not run. If Tux breaks into a run, the pack comes. A fight that gets loud on that walk loses the old cat and his gift.
+
+### What a cat is to Tux
+
+7. There are three depths, and each one is earned:
+   - **Lent.** An act by day, which costs a step, makes a cat walk and fight beside Tux until dusk (see [the cats](../cats/design.md)).
+   - **One night.** The cat walks with Tux from then on.
+   - **Two nights.** The cat gives its gift, and it is the one who walks behind the kitten if Tux stays (see [the end](../the-end/design.md)).
+8. What the nights give:
+
+| Cat | One night | Two nights |
+|---|---|---|
+| The old cat | The tap. Tux taps a thing twice and it shows what it is, without a death: a dog's four marks, a leader's trait, a gate's weight, what a find is worth this month. It lasts the month. | He has only the first dusk. |
+| The big tomcat | He walks with Tux. | He takes Tux behind the fish shop, where five places are laid and four are untouched. Tux has a fourth heart. |
+| The grey cat | She walks with Tux. | She stays in town to the end. |
+| The kitten | It is always with Tux. It adds a bottle cap to the row in its hole. | It goes first. A dog left for it is finished at once, on the same side, and never gets up. |
+
+9. The old cat is gone on the first morning after the first dusk, in every month, whatever the player does.
+10. The grey cat takes the road out of town at the third dusk, unless she has had two nights or Tux lies at her place that night. Once she has left she is gone for the month.
+11. Three dusks, four cats, and the old cat has only the first. A gift takes two of the three dusks. A month that gives one dusk to each of three cats has no gift, and nobody walks behind the kitten.
+
+### The dusk frame
+
+12. When Tux lies down, the view pulls back to the whole street for five seconds, with no input. The dogs hunt below. Nobody sleeps: eyes are open and ears turn. The cats who walk with Tux lie against him. Each of the others is at its own evening with one thing turned his way. The place of a cat that has gone is empty. Only the cat he lies against purrs, and the purr is felt in the controller.
+13. Then about ten days run past in five seconds, with no input: the shadows sweep, the tin goes down, the dogs are thinner and there are more of them, the kitten is bigger. Those days are lived beside the cat Tux lay against. After the first dusk they are lived without the old cat.
 
 ## Numbers
 
 | Name | Value | Unit | What to watch in playtests |
 |---|---|---|---|
-| Nights in a run | 2 | | |
-| Places to sleep | 3, and 4 with the calico | | Are the nights worth about the same? |
-| Kitten's heart | 1 a night | hearts | |
-| Tag bonus after a night beside Grey | starts at 3 | hit | |
+| Dusks in a month | 3 | | |
+| Sleeping places | 3 | | Is each way home a different kind of play? |
+| The dusk frame | 5 | seconds | |
+| Days running past | 5 | seconds | |
+| The tomcat's gift | a fourth heart | | |
 
 ## Edge cases
 
-- The player presses sleep away from any place: nothing happens, and a hint shows the nearest place.
-- Grey lost his last heart today: he is still on his ledge at dusk.
-- The player quits at dusk: the run resumes at dusk.
+- Tux lies down at the grey cat's perch on a day she was scared off by the pack: she is not there, and the night counts for nobody.
+- Tux reaches a sleeping place without the fish: he cannot lie down. The fish is the meal that is shared.
+- The big tomcat was lent today and Tux carries the fish to the kitten's hole: the tomcat walks home by himself. He is too big for the hole.
+- The grey cat has had one night and Tux sleeps elsewhere on the third dusk: she leaves, and the frame shows her on the road.
+- The player wants to undo a dusk: it cannot be done. A return is only possible before lying down.
 
 ## Open questions
 
-- [ASSUMPTION] A second night in the same place adds a second, different thing.
-- Should the player see what a place gives before sleeping there, or find out in the morning?
-- Does dusk need something to do besides walking to a place?
+- [ASSUMPTION] The fish is carried to the sleeping place, so the choice of a cat is also the choice of a way home. In the original design the leader stood in front of the place Tux chose.
+- Does the grey cat need a gift of her own at two nights, as the tomcat has the fourth heart?
+- Should the player see what a night gives before lying down, or find out in the morning?
 
 ## History
 
-- 2026-12-30: designed from the grey-box street. New: a night alone also shows the leader's weak point, and a second night beside Grey makes him take a bite for Tux.
+- 2026-12-30: designed, from the original design's nights.

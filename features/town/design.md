@@ -42,10 +42,20 @@ The maps, the routes, every thing in them and the checks that prove them are in 
 | Wet or broken | wet tin, cracked tiles, rotten planks | slides or gives way |
 | Opening | cat flaps, gaps in fences, drains | lets a cat through and stops a dog |
 
+### Places the story needs
+
+These come from the original design. Where each one stands is in [docs/levels](../../docs/levels/README.md).
+
+15. **Home** is the laundromat: its roof, the fish tin, and the worn hollow where the old cat lies.
+16. **Three sleeping places**, each out of the dogs' reach and each reached by a different layer: the big tomcat's wall behind the fish shop, along the ground; the grey cat's high perch by the water, over the roofs; and the kitten's hole in a wall, through an opening (see [dusk and bonds](../dusk-and-bonds/design.md)).
+17. **Three ways out** at the edge of town, seen faded from the first morning: the road, the sea wall above the last awning, and the shutter of the fish shop (see [the end](../the-end/design.md)).
+18. **The old cat's round** has three stops in the lower town: the gates, a low wall over the square, and the wet sand by the quay (see [the day](../the-day/design.md)).
+19. Every gate, door and shutter wears its weight. Gates that weigh 4 to 6 close short cuts that Tux can take only with the big tomcat beside him or with Push from finds (see [the build](../build/design.md)).
+
 ### What is proposed and not yet approved
 
-15. [ASSUMPTION] The town climbs a hill in terraces above the harbour, and the roofs of each row are level with the lane behind it, so a cat steps from a lane onto a roof.
-16. [ASSUMPTION] Home is near the middle, and the leader stands at a different end each day, so every day goes somewhere else.
+20. [ASSUMPTION] The town climbs a hill in terraces above the harbour, and the roofs of each row are level with the lane behind it, so a cat steps from a lane onto a roof.
+21. [ASSUMPTION] Home is near the middle, and the leader stands at a different end each day, so every day goes somewhere else.
 
 ## Numbers
 
@@ -60,7 +70,7 @@ The maps, the routes, every thing in them and the checks that prove them are in 
 
 ## Open questions
 
-- The owner has not yet ruled on the terraced hill (rule 15).
+- The owner has not yet ruled on the terraced hill (rule 20).
 - How many separate places does the town have, and does the player ever leave one screen for another, or is it one continuous map?
 - What a first grey-box of the hill town taught: it was too small, it was still three straight streets joined by steps, steps and lanes looked alike, and the open sea along the whole front drowned careless cats. The maps in docs/levels answer each of these.
 

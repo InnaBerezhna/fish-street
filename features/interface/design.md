@@ -11,31 +11,35 @@ Nothing here has been played. The fight chips were built once as a first sketch.
 ### In the town
 
 1. Dogs wear their numbers over their heads. Everything a dog knows or intends is on the ground: yellow for what it sees, coral for what it will do.
-2. The always-on display is small: Tux's hearts, the small fish carried, the day and the morning, and one line saying where the leader stands today.
+2. The always-on display is small: Tux's hearts, the three steps of light, the three find slots with the scar beside them, the small fish carried, and how many days are left.
 3. A hint is one short line near the bottom, shown when the player first meets a thing, and never again once they have done it. A whole run uses about 150 words of hints. [ASSUMPTION]
 4. Button names in hints follow the device that was last used.
 5. A round shadow under the cat and a ring on the dog it will land on are always shown (see [movement](../movement/design.md)).
+6. The day's leader and the three ways out are seen from the first morning, faded, each wearing its number (see [the end](../the-end/design.md)).
+7. The strip of receipts runs along one edge of the screen: one short line for each return, and a blank one is grey (see [regression and the seed](../regression-and-seed/design.md)).
+8. After the old cat's night, the tap shows what a thing is: a dog's four marks, a leader's trait, a gate's weight, what a find is worth this month.
 
 ### In a fight
 
-6. Four chips sit in the shape of the pad's face buttons, near the active cat: Pounce, Claw, Bat, Yowl. Each shows the button, the move and the live result. A chip that cannot be used is dim and says why when pressed.
-7. Two more prompts appear only when they apply: Tag, and the pile-on.
-8. The ring under the active cat shows its range and turns coral where ending the turn would cost a heart.
-9. Each dog shows its number, its four marks and one word for its next move.
-10. A slanted banner names how the fight started, and a short card closes it.
+9. Four chips sit in the shape of the pad's face buttons, near the active cat: Pounce, Claw, Bat, Yowl. Each shows the button, the move and the live result. A chip that cannot be used is dim and says why when pressed.
+10. Two more prompts appear only when they apply: Tag, and the pile-on.
+11. The ring under the active cat shows its range and turns coral where ending the turn would cost a heart.
+12. Each dog shows its number, its four marks and one word for its next move.
+13. A slanted banner names how the fight started, and a short card closes it.
 
 ### Screens
 
-11. The flow is: title, the town, pause, the morning-again card, the dusk, the end card, and back to the title. Screens are a stack: the top one takes the input, and the one below gets its focus back.
-12. Every screen can be used with a controller alone: one control has the focus when a screen opens, and the focus cannot leave a screen that is on top.
-13. The morning-again card shows what was learned, the chance of getting the fish home today, and "again". On the last day it also shows "stay", which has to be held.
-14. The pause screen holds the three feel switches, the volume and the controls.
+14. The flow is: title, the opening last day, the town, pause, the morning-again card, the dusk frame, the last frame, the end card, and back to the title. Screens are a stack: the top one takes the input, and the one below gets its focus back.
+15. Every screen can be used with a controller alone: one control has the focus when a screen opens, and the focus cannot leave a screen that is on top.
+16. The morning-again card shows the new receipt, the chance reading and "again". On the last day it also shows "stay", which has to be held.
+17. The dusk frame and the last frame take no input and show no panel.
+18. The pause screen holds the three feel switches, the volume and the controls.
 
 ### Layout
 
-15. One scaling rule for everything: a 1920 by 1080 design that scales to fit, with the corners of the display anchored outward on wider screens.
-16. Text that carries play is at least 26 pixels at 1080p and has a contrast of at least 4.5 to 1. Colour is never the only signal: danger is coral and also has a shape.
-17. The display listens to events (hearts changed, fish changed, turn changed) and sets itself once when it connects. It never reads the game every frame.
+19. One scaling rule for everything: a 1920 by 1080 design that scales to fit, with the corners of the display anchored outward on wider screens.
+20. Text that carries play is at least 26 pixels at 1080p and has a contrast of at least 4.5 to 1. Colour is never the only signal: danger is coral and also has a shape.
+21. The display listens to events (hearts changed, fish changed, turn changed, a step spent, a find taken) and sets itself once when it connects. It never reads the game every frame.
 
 ### Controls
 
@@ -48,10 +52,11 @@ Nothing here has been played. The fight chips were built once as a first sketch.
 | Yowl | B | L |
 | Sneak | a light push of the stick, or LB | Shift |
 | Tag (in a fight) | LB | Q |
-| End the turn, sleep at dusk | RB | E |
+| End the turn, lie down at a sleeping place | RB | E |
 | Pile-on (when offered) | LB and RB together | Enter |
 | Drop a small fish as bait | RT | F |
 | Look ahead | right stick | |
+| The tap (after the old cat's night) | click the right stick | T |
 | Pause | Start | Esc |
 | Morning again (hold) | Back | R |
 
@@ -71,10 +76,11 @@ Nothing here has been played. The fight chips were built once as a first sketch.
 
 ## Open questions
 
+- [ASSUMPTION] The tap is a click of the right stick. In the story Tux taps a thing twice with his paw.
 - [ASSUMPTION] No map screen. Lookouts show the rounds on the town itself.
 - [ASSUMPTION] Button names are Xbox names. PlayStation and Switch glyphs can follow the same code.
 - Does the game need words at all beyond hints and the cards?
 
 ## History
 
-- 2026-12-30: designed.
+- 2026-12-30: designed. Added for the original design: the steps of light, the find slots, the strip of receipts, the tap, the dusk frame.

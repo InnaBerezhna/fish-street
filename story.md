@@ -1,116 +1,110 @@
 # The story
 
-One run of the game, told plainly from start to finish, and then a second run that goes differently. Whatever "you" do here is one player's choice, and another player would choose otherwise.
-
-The numbers follow the rules in [the design](design.md) as they stood on 30 December 2026. Not every line here has been played, and where play changes a number, the story changes with it. The telling uses a few place names (a laundromat, a market, a harbour square) that the maps may move.
+One month of the game, told plainly from start to finish, and then a second month that goes differently. Whatever "you" do here is one player's choice, and another player would choose otherwise. The rules behind each moment are in the feature notes that [the design](design.md) lists.
 
 ## In short
 
-You are a young cat in a sunny seaside town that the people have left. The food they left is running out, and the dogs they left are hungry. In the yard where you sleep there is a kitten, and it eats what you bring. On the last day the dogs kill you. You wake up a month earlier and live the month again.
+You are a young cat in a sunny seaside town that the people have left. The food they left behind is running out, and the dogs they left behind are hungry. On the last day the dogs kill you. You wake up a month earlier with the scar of that death on you, and you live the month again.
 
-It goes round like this:
+The game is that month, and it goes round like this:
 
-1. On each played day you cross the town, take the big fish from the leader of the dog pack, and carry it home to the kitten.
-2. The game plays three days of the month: thirty days before the end, fifteen days before, and the last day. The pack is hungrier each time, so its leader is stronger.
-3. If the dogs kill you, you wake on the morning of that same day, and the town shows what you learned. Then you play the day differently.
-4. After each day you sleep in one place: beside the grey cat, beside the kitten, or out in the street alone. Each night gives you one thing for the next day, and you cannot have them all.
-5. On the last day you find out whether it was enough.
+1. You have one month to get yourself and a kitten out of town.
+2. The game plays four days of it: three days that are ten days apart, and then the last day again. Each of the three days ends at dusk, when you carry the day's big fish to one cat's sleeping place and lie down there. That cat is who you spend the next ten days with, and you cannot have everyone.
+3. Every day the leader of the dog pack holds the big fish. If the dogs kill you, you wake up on the morning of that same day, and the game writes down what the death taught you. Then you play the day differently.
+4. On the last day you find out whether the cats you kept, the things you found and the things you learned are enough.
 
 ## The last day
 
-It is morning in a yard behind a laundromat, and the sea is at the bottom of the town. A kitten sits in a cardboard box on a stack of crates. It is thin.
+It is noon on the roof of a laundromat, with the sea at your back. You run and jump along the roofs, and a kitten follows you, landing wherever you land. Next to the washing machines there is a hollow worn into the floor where a cat used to lie. Nobody lies there now.
 
-A terrier trots into the yard. Every dog has a number over its head, and the number is how hard a hit it takes to flatten that dog. The terrier is a 4. Your hit is how high you are when you drop. You climb a box that is 2 high, jump, which adds 3, and come down on the terrier. Five beats four, and it goes flat. That is how you fight in this game: you fall on things.
+You knock an empty fish tin off the ledge. It rings in the lane, and a thin terrier with a collar comes to the noise. Every dog has a number over it, and the number is how hard a hit it takes to flatten that dog. The terrier is a 4. The kitten wants the dog to play, and hops sideways at it to ask. The terrier jumps at you, misses and lands on its back. You drop on it from a ledge two tiles up. A hit is the height you fell from, a dog on its back takes double, and the terrier goes flat. That is how you fight in this game: you fall on things.
 
-On the harbour square the leader of the pack stands with a big fish in its mouth, the last one in town. The leader is an 18, and the highest roof is 6. You go anyway. You jump from the roof and land on it for 9. Nine is half of eighteen, so it rolls onto its back with 9 left, and the street freezes. You and the dogs take turns now. You get another go for putting it on its back, and a dog on its back takes double, but from the ground your jump is worth 3. The leader gets up. More dogs come to the noise than you can get away from, and you have three hearts. The last thing on the screen is the kitten in its box, looking down the street for you.
+Then the noise brings the pack, and you can see three ways out of town. The road goes through the leader, which is a 20, and nothing stands above it to drop from. The sea wall stands 9 tiles above the last awning, and the awning throws you four and a half. The shutter of the fish shop weighs 7, and you can push a 2. You choose one and you die. The last thing on the screen is the kitten at the corner, alone, waiting for you to go first.
 
 ## A month back
 
-The screen does not cut away. The town runs backwards. Shadows sweep the wrong way across the walls, the dogs walk backwards out of the streets and get fatter, and the kitten gets smaller. It stops in the same yard on a morning thirty days earlier, and you wake up.
+The screen does not cut away. The town runs backwards. Shadows sweep the wrong way across the walls, the tin fills up with fish, the dogs walk backwards out of the lanes and get fatter, and the kitten shrinks. It stops on the same roof on a morning one month earlier, and you wake up.
 
-Your ear is torn where the dog had you. The kitten sniffs it, backs off and sniffs it again, because yesterday the ear was whole. That is how the game tells you that the month ahead has already happened once.
+The game shows you that the month ahead has already happened once. Your ear is torn where the dog had you. The kitten sniffs it, backs off and sniffs it again, because yesterday the ear was whole. The torn ear is also your first gain: you died fighting, so every pounce and claw of yours counts 1 more. An old cat is lying in the worn hollow, alive, and you walk all the way round him, smelling him. You will not walk through the lane where you died. You go round by the gutter, and the kitten stands in the empty lane, looking up at you. "Which way?" it asks.
 
-Only this first death takes you back a month. After it, a death takes you back to the morning of the day you died on.
+At the edge of town stand three faded numbers: 20, 9 and 7. They are the leader, the wall and the shutter of the last day. You have a month to become a cat who can get past one of them.
 
-## Thirty days left
+Only this first death takes you back a whole month. From now on, a death takes you back to the morning of the day you died on.
 
-The leader is a 12 today, and still no roof is that high. So the day is a search for what adds up to 12.
+## Thirty days left: the old cat
 
-At the laundromat a hound sits at the door. It is an 8. Over its head are four small marks, one for each thing a cat can do, and all four show a question mark. On a ledge above the door there is a flowerpot. You bat it off. It falls four tiles onto the hound, and the hound rolls onto its back: one of the question marks turns into a star. Things falling on its head are a hound's weak point, and now you know it for good. You get another go. You jump from the awning, and a dog on its back takes double. The hound is flat.
+Most of what you do in a day is free: running, climbing, looking around, dropping on dogs, quick fights. Four kinds of thing are not free, and each one moves the sun: taking a find that makes you stronger, doing something for another cat so that it comes with you, walking a stop of the old cat's round, and a fight that drags on and gets loud. After the third, the light turns to dusk.
 
-On a ledge by the laundromat a grey cat has been watching you. You walk up to him, and he gets up and comes along. He keeps to the high places.
+On this first day the old cat does his round of the town, one stop for each step of the light. He goes slowly along the ground, straight through the dogs, and they leave him alone because he does not run. "Keep up," he says. "I'll show you once." He taps a gate twice with his white front paw, the same white paw that you and the kitten have, and the gate's weight appears on it. At noon he climbs a low wall and looks down at the dogs until you look too, and every dog below shows its round and its weak point. A terrier goes for him. He cuffs it onto its back, then sits down next to it and washes, looking the other way. He has left it lying there on purpose. You wait, as he does, and the kitten wiggles for far too long, pounces and finishes the dog by itself. That is how the kitten learns. It can only finish what a grown cat leaves for it, and a kind of dog it has finished once is a kind it can get past without you later.
 
-In the market a terrier catches you on the ground. It costs you a heart and the street freezes. You yowl. The terrier flinches onto its back, because a terrier's weak point is noise, and you get another go. This time you hand it to the grey cat. He drops from his ledge, heavier than you, and the terrier is flat. He has the same four moves as you, and each one is his own: when he claws a dog it slides three tiles, and where you bat pots, he shoulders crates.
+In the afternoon he walks to the wet sand by the quay and stands beside something there. He is waiting to show you the month's one secret: which of the three ways out will be harder than its number says. But a hound has seen you in the square, and in this month you take the fight. It drags into a third round and gets loud, and the sun moves. He waits a little and goes on.
 
-The leader stands on the square by the sea. On a roof above it there is a crate, too heavy for you. The grey cat pushes it off. It falls six tiles, the 12 becomes a 6, and the leader is on its back. He hands the go to you. You jump from the roof, and 9 doubled is far more than 6. The leader goes flat and the fish drops.
+The day's leader stands on the quay with the big fish in its mouth. It is a 12, and no roof in town is that high. You drop a small fish where it can see. It puts the big fish down to eat, and you take it. That brings the pack out. You walk home next to the old cat, at his pace, with the fish in your mouth, straight past them, because nothing chases a cat that does not run. You put the fish down in the hollow and lie down against him. The picture pulls back to show the whole town: the dogs hunting below, a big tomcat on a wall who is watching you instead of eating, a grey cat with a bell at the edge of the water. Only the cat you lie against purrs. The kitten climbs onto the old cat's belly. In the morning he pushed it off. Now he lets it stay.
 
-You take the fish, and three more dogs come out of the alleys behind you. The fish is heavy. You are slower than a hound, you have no moves, and the roofs are too high now. But every dog you flattened on the way in is still flat, and that is the road you take. You go home along the low awnings and lie still above the dogs until they have walked past. In the yard you climb onto the crates, and the kitten eats.
+Then ten days run past in a few seconds. On the first morning the old cat's place is empty. He goes on the first night, in every month, whatever you do, and you and the kitten spend those ten days without him. Every morning the kitten walks his round, calling for him, and by the tenth morning it has stopped calling. The tin goes down. More dogs come, and they are thinner.
 
-## The first dusk
+Your night beside him leaves you his trick: from now on you can tap a thing twice and see what it is without dying to learn it.
 
-The light turns orange and the dogs are gone from the yard. The grey cat is on his ledge. The kitten is in its box. The street is open and dark. Nobody asks you anything. You sleep where you walk to, and only there.
+## Twenty days left: the kitten and the big tomcat
 
-You walk to the kitten. In the morning you have four hearts.
+You spend this day where the kitten can go, under fences and through yards. Up on the roofs the grey cat jumps a gap and sits with her back to you and one ear turned your way, to see whether you will come up. You stay down with the kitten, and the ear turns away.
 
-Then fifteen days run past in a few seconds. The kitten is bigger. There are more dogs, and they are thinner.
+Tonight you want to sleep in the kitten's hole in a wall. The day's leader is a 15, and it stands with the fish under the arcade of the fish market. You do what has always worked and drop on it from the lamp. But it stands under a roof, and your pounce lands on tiles. You slide off in front of it, and the pack bites you three times, which is all the hearts you have.
 
-## Fifteen days left
+The game writes down what that death bought: "This leader stays under cover." "The hound beside it reaches a cat on the lamp." Then the town runs back one day and it is this morning again, with the grey cat jumping the same gap. Everything from earlier days still stands. Only today is open, and now you know two things about it: dropping on that leader fails, and the lamp will not save you.
 
-The buildings are the same and the dogs are somewhere else. The leader is a 15.
+So you play the day differently. You flatten a terrier in a yard, and it drops a small fish. You carry the fish past the kitten and put it down in front of the big tomcat. Feeding him is one of your three steps, and for it he walks behind you until dusk. At the arcade he puts his shoulder into the leader. It slides out from under the roof, hits a wall and goes over on its back. You drop on it from the lamp and it is flat. The big fish lies on the stones.
 
-A small fish lies in the mouth of an alley, and you go for it. It was bait. A hound was waiting in the alley, and it catches you on the ground. You get up onto a low box and end your turn there, thinking you are out of reach. A hound can jump up at a cat on a low box. You lose your hearts one at a time.
+The pack comes out, and a hound stands in front of the kitten's hole. Next to the hole is a gate with a 6 on it. You can push a 2 and the tomcat a 6. You put a paw to the gate, he leans his weight on it next to you, and it swings open. The three of you go through, and it swings shut in the hound's face. The tomcat is too big for the kitten's hole, and he walks home by himself.
 
-The same morning starts again. The round of every dog you met is drawn on the ground in white dots, the alley is marked, and there is a red mark where you died. This time you cross the market by the awnings.
+Inside, the kitten keeps bottle caps, one for each day. It adds today's cap, touches your nose and purrs against you.
 
-On the square the grey cat sends the crate down on the leader again, and this time it hardly notices. A bar appears over its head: this leader shrugs off things that fall on it. The fight goes badly from there, and you die on the square.
+## Ten days left: the grey cat
 
-You wake on the same morning, and the bar is still there. So is one question mark fewer. This time you crouch on the roof edge above the leader and yowl. It rolls onto its back, and a star appears. You jump. The leader is flat, the fish drops, and you paid one death for that star.
+Ten more days run past, and ten more caps lie in the hole. The tin is nearly empty and the kitten is almost your size.
 
-Four dogs come out when you take the fish, and you get it home.
+At noon a whippet stands in your way. It is a 6. You drop on it from four tiles up, and with your torn ear that is a 5. It goes over on its back with 1 left, and you jump back up out of reach and end your turn. The kitten finishes it. A whippet is now a kind of dog the kitten knows.
 
-At dusk you sleep beside the kitten again, and you will wake with five hearts. The grey cat watches you walk past him. That was the last night, and he has had neither.
+You get the fish while the leader eats, as you did on the first day. Before you lie down, you see the grey cat look once at each place where a cat is lying, yours last, and set off along the road out of town. She leaves on the third dusk in every month, unless someone has given her a reason to stay. You can undo this day for her. You do not lie down. You walk back out to the dogs and sit still until they take you, and the day starts again. A death you choose teaches you nothing, so it costs you. The line the game writes is blank, and your cat wakes afraid, with one of its three hearts greyed out.
+
+This time you sit down near her with your back turned, asking for nothing, which is the only way she comes to anyone. She walks with you all day, and at dusk she takes you over a gap that the hounds cannot cross, so you reach the kitten's hole without a fight. But you can lie down in one place only. Her perch would keep her in town. The kitten's hole would give the kitten its second night, and a cat gives its best only after two: after tonight the kitten will go ahead of you and finish at once whatever you leave for it. You go into the hole, and the grey cat takes the road. Her bell gets quieter.
 
 ## The last day, again
 
-The leader is an 18, and a hound is asleep beside it. All four marks over the leader show question marks, because you never spent a night out in the street watching the pack.
+It is noon on the roof and the tin is empty, as it was the first time. This time your ear is torn, the kitten is grown, and you walk round the tin without touching it, because you know what the sound brings.
 
-You fetch the grey cat from his ledge first. From the roof you drop on the sleeping hound. It never saw you, so it is an ambush, and it goes flat. Landing on it throws you back up, you press jump as you land to go higher, and you come down on the leader. It rolls onto its back. You hand the go to the grey cat, and he comes down from the roof like a sack of coal. The leader goes flat.
+The terrier with the collar comes anyway, and the pack behind it. The leader is still a 20. Your month went to the old cat and the kitten, so no strong cat stands next to you, and you took no finds, so you are the cat you were on the first morning with a torn ear. You face the leader and die. You try the wall and die. You try the shutter and die. None of these deaths teaches you anything, so each line is blank. You could have known it since the first morning: the three numbers at the edge of town never changed, and yours hardly did. Each time, the kitten is waiting at the corner for you to go first, and it will not leave while you are there.
 
-You take the fish, and five dogs come out. You are slow, the town is long, and they catch you before the laundromat. The morning starts again. You get the fish again, and they catch you at the market. The third time they catch you in sight of the yard.
-
-After every death the game shows your chance of getting the fish home, and today it says "less than 5%". Under it are two words: "again" and "stay". "Again" is another morning. "Stay" means that your cat stops coming back. It cannot be undone, and it is the one thing left that you can do for the kitten. You hold down "stay".
+After every death the game shows your chance of getting out, and today it says "less than 1%". Under that are two words, "again" and "stay". "Again" is another try. "Stay" means that your cat stops coming back. It is the end of this month, it cannot be undone, and it is the one thing left that you can do for the kitten. You hold down "stay".
 
 ## The day without you
 
-The last day plays once more. You take the fish from the leader the same way. When the five dogs come out, you turn away from home and carry the fish out along the quay, and the whole pack follows the fish.
+The last day plays once more, and you are not in it. The dogs hunt grown cats and pay a kitten no attention unless it gets in their way. On its own, the kitten only has to get past the dogs it meets, and it can get past any kind it has finished once. It goes the way it saw you go most often, which in this month is along the ground, through the yards.
 
-Behind them the streets are empty. The kitten climbs down from its box and walks out along the low awnings, the way it has watched you go every morning. It gets out of town. The grey cat watches it go from his ledge and stays where he is, because you never slept beside him.
+At the corner it puts its cap down and taps the ledge twice with its white paw, as the old cat did. The terrier with the collar comes up. The first time you saw this day, the kitten hopped sideways at this dog. Now it wiggles exactly as long as you do, pounces, and the terrier goes flat. Further on a whippet lifts its head and lets the kitten by. The kitten looks back once at the lane. "This way," it says. Past the last wall it turns round to touch noses, and no one is there.
 
-In this run you died six times. The first death gave you the month. The second showed you where a hound was waiting. The third bought you a star over a leader's head. The last three taught you nothing new. The kitten got out because you fed it and because the pack follows the fish. It got out alone because of where you slept.
+In this month you died six times. The first death gave you the month. The second taught you two things about a leader. The other four taught you nothing. The kitten got out because of the terrier that the old cat left lying and the whippet that you did, and it got out alone because of who you did not keep.
 
-## The next run
+## The next month
 
-When you start again you get a new month, dealt differently: the dogs stand in other places, the leaders have other weak points, and the crate and the catnip have moved. It opens on the same last day, cut short, and you die there again.
+When you start the game again, you get a new month, dealt differently. Other dogs lead the pack, other finds lie in the town, and a different way out is the hard one. It opens on the same last day, one minute long, and how you choose to die there is your scar. This time you die at the wall, so you wake a month back with a limp, and every bounce throws you 1 tile higher.
 
-This time you sleep beside the grey cat on both nights. After the first, he starts each day at your side and hits harder when you hand him the go. After the second, once in every fight he takes a bite that was meant for you. You wake with three hearts every morning, so the way home with the fish is hard all month. Twice a pack you did not expect kills you, and its round is marked in red for the next try.
+This time you walk the old cat's whole round. At the sand there is a paw print, and one of the three faded numbers lights up: the shutter. In this month the shutter is the trap, so you build for the wall. Over the three days you take three finds that add to your leap. Each one is loud and brings the dogs to that spot, and each one costs a step that a cat could have had. Finds of the same mark are worth more together: one adds 1, two add 4, three add 7. Twice a leader kills you with a trick you did not know. Each time the game writes the trick down, and you get past that leader on the next try.
 
-On the last day the leader is an 18 again. You find its weak point on the second morning, and on the third you and the grey cat put it flat in one turn. On the way home he goes ahead of you along the roofs. When the pack catches you, you put the fish down, claw a dog under his ledge, and he drops on it. The fish gets home. In the morning three cats take the road out of town.
+Your second and third dusks go to the grey cat, so she stays in town. On the last day the wall is still a 9, and the awning now throws you twelve and a half. She crosses first, you and the kitten land after her, and she touches each of you with her nose. Across the water the big tomcat sits on the quay. He never goes where he cannot walk back down.
 
-Other runs end in other pictures. Sleep out in the street on both nights and you know every dog's round and every leader's weak point from the first morning, but you have three hearts and nobody at your side. Sleep once beside the kitten and once beside the grey cat, and you have a little of each. There are two nights and more places than that, so no run ends with everything.
+Other months end in other pictures. Give two dusks to the tomcat and build your push, and you lift the shutter with him and the kitten behind you, while the grey cat's bell stays outside: she never goes into a place with one door. Build your hit, keep both cats near, and flatten the leader on the open road, and the road stays open for everyone; that month asks for nearly everything to go right. Give one dusk to each cat, and nobody is close enough to follow you. There are three dusks and each goes to one cat only, so no month ends with everyone.
 
-## The cats
+## The five cats
 
-**Your cat.** Grown, but only just, and black and white, with a notch torn out of one ear. The game calls him Tux. He is light: he bounces off a dog he has put down and lands on the next.
+Each cat is built on a kind of person most families have. The game never says so. It only shows the habits.
 
-**The kitten.** It stays in the yard and eats what you bring, and it is why you cross the town every day. A night beside it gives you a heart. At the end it is the one who has to get out.
+**Your cat.** Grown, but only just. It is the only adult cat in town that still meows, because people fed it once. It starts weak at everything and gets stronger through the cats it keeps, the finds it takes and what its deaths teach it. These notes call it Tux.
 
-**The grey cat.** The game calls him Grey. He keeps to the high places and comes along if you walk up to him. He is heavy: one hit from him stays hit.
+**The kitten.** It wants to do everything by itself, and it cries if you get too far ahead. It follows you everywhere and the dogs ignore it. It learns only what you leave for it to finish, and what it has learned is what gets it out at the end.
 
-**The dogs.** They were pets too, and one of them still wears a collar. They are hungry, and that is all that is wrong with them.
+**The old cat.** The father who cannot say a kind sentence, so he shows you things once instead. A night beside him gives you his tap, and his round holds the month's one secret.
 
-## What is not settled
+**The big tomcat.** The uncle who will not let you leave until you have had thirds, and who cannot eat alone. Bring him a fish and he comes with you. He takes the first bite meant for any cat near him and pushes open what you cannot. He will not go anywhere he cannot walk back down from.
 
-- Whether there is a third cat who fights, and who it is.
-- Whether the cats ever speak. In this telling nobody does.
-- Whether the kitten ever leaves the yard before the end.
-- The final wording of everything. This is a plain telling for the people building the game.
+**The grey cat.** The aunt with a packed bag always in the hall, and the only one who phones every Sunday. She comes only if you sit near her with your back turned. She jumps further than anyone. She leaves on the third dusk unless she has had two of your dusks, or you lie at her place that night.

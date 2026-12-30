@@ -6,25 +6,27 @@ This repository is the starting point for the jam. It holds a Godot project with
 
 ## What the game is
 
-You are a young cat. Every day you cross the town over roofs, ledges and lanes, take a big fish from the leader of a hungry dog pack, and carry it home to a kitten. Your strength is how high you are standing when you drop on a dog. When one drop is not enough, the street freezes and cats and dogs take turns where they stand. You die often and always wake on the same morning, knowing more. The whole design is on one page in [design.md](design.md).
+You are a young cat. The dogs kill you on the last day, and you wake a month earlier with the scar. Every day you cross the town over roofs, ledges and lanes, take a big fish from the leader of a hungry dog pack, and carry it to the one cat you will sleep beside that night. Your strength is how high you are standing when you drop on a dog. When one drop is not enough, the street freezes and cats and dogs take turns where they stand. You die often and always wake on the same morning, knowing more. The whole design is on one page in [design.md](design.md).
 
 ## Read in this order
 
 1. [design.md](design.md): the game on one page, the pillars, the list of features, what is decided, and the blanks still to fill.
-2. [story.md](story.md): one run told from start to finish.
+2. [story.md](story.md): one month told from start to finish, and a second month that goes differently.
 3. The feature notes in [features/](features/), one folder each. Start with [movement](features/movement/design.md), [the fight](features/fight/design.md), [the cats](features/cats/design.md) and [the dogs](features/dogs/design.md).
 4. [docs/levels/](docs/levels/README.md): every map, route and thing in the town, with the checks that prove them. [docs/balance.md](docs/balance.md): the numbers and how they were tested.
 5. [docs/look-two/](docs/look-two/README.md): the pictures the look aims at. `look/README.md`: the code that draws it and how to call it.
 6. [docs/tech.md](docs/tech.md): which parts of Godot and which addons to use.
 7. [docs/quality-bar.md](docs/quality-bar.md): the questions the game is judged by.
 
-## Three things to hold on to
+## Four things to hold on to
+
+**The five foundations.** They are at the top of [design.md](design.md), in the owner's words. Every design choice, document and review is checked against them.
 
 **Gameplay goes first.** This is the owner's main rule for everything: any design, any place, any picture, any placement of a box. Before adding anything, say what the player does with it.
 
 **What is here is a prototype, and the job is a real game.** The look code, the target pictures, the maps and the numbers are a prepared start. None of it is finished and none of it is a limit. The aim is a polished game that stands beside Super Mario Bros. Wonder for its platforming, Persona 5 Royal for its fights and ambushes, and Mario + Rabbids and Super Mario RPG for how the two blend. Borrow how those games are built. Copy nothing from them.
 
-**Small on purpose.** One town, three days, a handful of rules, a new deal every run. When in doubt, cut.
+**Small on purpose.** One town, one month, five cats, a handful of rules, a new deal every run. When in doubt, cut.
 
 ## What is in the repository
 
@@ -73,7 +75,7 @@ The Godot AI MCP server is registered in `.mcp.json` and talks to the editor thr
 - The look is made in code. No picture files in the game. The pictures in `docs/look-two/targets/` were made with an AI image tool as targets and must never ship.
 - Do not recreate an existing game. No names, characters, art, levels or interface shapes from another game.
 - Every screen and every action works with a controller alone.
-- The same seed always gives the same run.
+- The same seed always gives the same month.
 
 ## Licences of what is included
 

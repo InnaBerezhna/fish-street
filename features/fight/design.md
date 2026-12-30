@@ -21,14 +21,14 @@ The owner asked for this direction on 30 December 2026: the fight "must be Perso
 
 ### A cat's turn
 
-4. The sides take turns: all the cats, then all the dogs. On the cats' side the player moves one cat at a time and can switch between cats that still have something left.
+4. The sides take turns: all the cats, then all the dogs. One cats' side and the dogs' side after it are a round. On the cats' side the player moves one cat at a time and can switch between cats that still have something left.
 5. On its turn a cat has three things, used in any order: its range (6 tiles from where it began the turn), one jump, and one paw move (Claw, Bat or Yowl). Movement is the same free running and jumping as in the street. Landing on a dog during the jump is a Pounce.
 6. The four moves. The numbers here are Tux's. Each cat has its own in [cats](../cats/design.md).
 
 | Move | Pad | Keys | What it does |
 |---|---|---|---|
-| Pounce | A to jump, then land on the dog | Space | The hit is the cat's number: whole tiles above the street at the top of the fall. |
-| Claw | X | J | Hits a dog within 1.2 tiles for 2 and pushes it 1.5 tiles. |
+| Pounce | A to jump, then land on the dog | Space | The hit is the cat's number: whole tiles above the street at the top of the fall. Tux adds his Hit (see [the build](../build/design.md)). |
+| Claw | X | J | Hits a dog within 1.2 tiles for 2, plus Tux's Hit, and pushes it 1.5 tiles. |
 | Bat | Y | K | Sends a loose thing within 1.2 tiles flying. Off a ledge it lands on the nearest dog within 2 tiles of where it comes down and hits for the height it fell, at least 2. Along the ground it slides up to 5 tiles and hits the first dog for 2. |
 | Yowl | B | L | Every dog within 4 tiles takes 1 and turns to face the cat. Every dog within 9 tiles hears it, and those not yet in the fight join on the dogs' next turn. |
 
@@ -58,7 +58,7 @@ The owner asked for this direction on 30 December 2026: the fight "must be Perso
 ### Things used in a fight
 
 20. **Bait.** Once on a cat's turn, RT (or F) drops a small fish the cat is carrying. The nearest standing dog that can see it walks to it on the dogs' side and eats, and that is its whole turn. A dog that is eating counts every hit as a hit on its weak point.
-21. **Catnip.** A cat that eats catnip adds 3 to its number for its next two turns.
+21. **Catnip.** A cat that eats catnip adds 3 to its number for its next two turns, and its grey hearts come back (see [regression and the seed](../regression-and-seed/design.md)).
 22. With the big fish in his mouth a cat has no moves. Y puts the fish down, which costs nothing.
 
 ### How a fight ends
@@ -66,6 +66,12 @@ The owner asked for this direction on 30 December 2026: the fight "must be Perso
 23. A fight ends when no dog is left in it, or when Tux has no hearts. Tux at no hearts starts the morning again (see [regression and the seed](../regression-and-seed/design.md)). Another cat at no hearts leaves the day and is back the next morning.
 24. Flattened dogs stay flat until the next morning. Each one drops a small fish.
 25. A short card shows the turns taken, the biggest hit, the longest chain and the hearts lost.
+
+### The kitten and the light
+
+26. **Left for the kitten.** A dog that is on its back with 2 or less left when the cats' side ends is the kitten's. The kitten wiggles, pounces and finishes it, and that kind of dog is written on the kitten for the month (see [the build](../build/design.md)). The pile-on would flatten such a dog, so teaching the kitten means not taking the pile-on.
+27. After the kitten's two nights it does not wait for the side to end. It finishes the dog the moment it is left (see [dusk and bonds](../dusk-and-bonds/design.md)).
+28. **Loud.** A fight that reaches its third round is loud. It spends a step of the day's light, and every dog within 9 tiles joins on the dogs' next side (see [the day](../the-day/design.md)). A loud fight at a sleeping place empties that place.
 
 ## Numbers
 
@@ -86,7 +92,9 @@ The owner asked for this direction on 30 December 2026: the fight "must be Perso
 | Timed press | 1, within 0.12 | hit, seconds | Can a new player hit the window half the time? |
 | Dodge | 3 | tiles | Does keeping the jump feel like a choice? |
 | Dogs give up after | 2 | dogs' sides | |
-| Hearts | Tux 3, others in [cats](../cats/design.md) | | How many fights can a day hold? |
+| Hearts | Tux 3, or 4 with the big tomcat's gift; others in [cats](../cats/design.md) | | How many fights can a day hold? |
+| Left for the kitten | on its back with 2 or less | | Can a strong cat still leave a dog? It should get harder as Tux gets stronger. |
+| A fight is loud | at its third round | | Do players plan fights to end in two rounds? |
 
 ## Feel and UI
 
@@ -118,4 +126,4 @@ The owner asked for this direction on 30 December 2026: the fight "must be Perso
 
 ## History
 
-- 2026-12-30: designed, replacing the one-action fight of the first grey-box street. That fight gave one cat one action and no pressure, and the owner called it very weak.
+- 2026-12-30: designed, replacing the one-action fight of the first grey-box street. That fight gave one cat one action and no pressure, and the owner called it very weak. Added from the original design: leaving a dog for the kitten, and the loud fight.

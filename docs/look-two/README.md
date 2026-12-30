@@ -11,7 +11,7 @@ The ten pictures in `targets/` were drawn on 29 December 2026 with an AI image t
 | File | What it shows |
 |---|---|
 | `targets/01-hill-town.png` | One screen of the town in this look. Follow this one for how plain the walls should be and how small the animals are. |
-| `targets/02-cats.png` | Tux turned five ways, ten action poses, Grey, the kitten, eight faces |
+| `targets/02-cats.png` | Tux turned five ways, ten action poses, the grey cat, the kitten, eight faces |
 | `targets/03-dogs-birds.png` | Terrier, hound and pack leader in their poses, pigeons, a crow |
 | `targets/04-fight-freeze.png` | The moment the street freezes into a fight. Its interface is from an older design: the fight now has four move chips (see [the interface](../../features/interface/design.md)). |
 | `targets/05-what-things-do.png` | The eight kinds of things, one small scene each |
@@ -26,7 +26,7 @@ Known faults in the targets:
 - The pigeons are drawn bigger than Tux. A pigeon should be about a third of his length.
 - `09` and `04` show the animals much bigger than they are in play. In play Tux is about one thirtieth of the screen's width, as in `01`.
 - `10` drew the stone with more lines than the flat look allows.
-- The whippet, the bulldog and the calico were designed after these pictures and are not on them.
+- The whippet, the bulldog, the old cat and the big tomcat were designed after these pictures and are not on them.
 - Tux's right ear is torn on every sheet. Keep it: the story needs it.
 
 ## What the targets measure
@@ -47,7 +47,7 @@ The colours the code uses are in [the look's feature note](../../features/look/d
 | Wood | `#f4b354` |
 | Leaf | `#73d554` |
 | Tux's coat | `#363b51` |
-| Grey | `#9a9aab` |
+| The grey cat | `#9a9aab` |
 | Kitten | `#faac4a` |
 | Terrier | `#f1b96d`, pale `#fde1ad` |
 | Hound | rust `#d3764b`, patches `#844a33` |
