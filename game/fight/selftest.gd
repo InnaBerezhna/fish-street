@@ -169,6 +169,18 @@ func _run() -> void:
 	tom.queue_free()
 	main.morning()
 
+	# day rule 8: a first-day Tux cannot fold the leader from the 2 he can stand on. Only its weak point puts it on its back
+	await _wait(0.3)
+	flow = main.flow
+	var boss := _dog("leader")
+	boss.frozen = true
+	cat.put(boss.position + Vector3(0, 2, 0))
+	await _wait(0.8)
+	var b: Dictionary = flow.facts[boss]
+	_ok(flow.fight != null and flow.fight.start == "faceoff" and b.state == "up" and b.n == 10, "an unseen drop of 2 on the leader is a face-off and leaves it standing with 10: %s %s %d" % [flow.fight.start if flow.fight != null else "no fight", b.state, b.n])
+	_ok(Rules.preview(b, b.weak, 2).result == "back", "and a hit of 2 with its weak point, %s, puts it on its back" % b.weak)
+	main.morning()
+
 	print("RESULT failed=%d" % failed)
 	main.free()
 	preload("res://look/fx/fx.gd").clear()

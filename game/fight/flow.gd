@@ -19,6 +19,7 @@ const NAMES := {"tux": "Tux", "tom": "The big tomcat"}
 const TIMED_PRESS := 0.12        # fight rule 12
 const BEAT := 0.12               # the pause after each dog's move on the dogs' side: 0.3 felt too slow in the first playtest
 const UP_AGAIN := 3.0            # a dog left on its back when a fight ends gets up after this long
+const LEADER_AMBUSH := false     # [ASSUMPTION] a leader is never ambushed: with it a 12 folds to a drop of 2 and an Again (fight note, history)
 const STARTS := {"ambush": "Ambush", "faceoff": "Face-off", "caught": "Caught"}
 
 signal opened                    # the street froze: the cats beside Tux are the fight's now
@@ -92,7 +93,7 @@ func know(dog: Node3D) -> Dictionary:
 	if not facts.has(dog):
 		var o := {"n": dog.n, "body": dog}
 		if dog.kind == "leader":
-			o.merge({"weak": game.stage.leader.get("weak", ""), "shrug": game.stage.leader.get("shrug", "")})
+			o.merge({"weak": game.stage.leader.get("weak", ""), "shrug": game.stage.leader.get("shrug", ""), "wary": not LEADER_AMBUSH})
 		facts[dog] = Rules.new_dog(dog.kind, o)
 		var tag := Ui.DogTag.new()
 		game.labels.add_child(tag)

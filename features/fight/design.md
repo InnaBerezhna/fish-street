@@ -145,6 +145,8 @@ Settle these by play at the fight gate, in the first hours of the jam. Each has 
 
 ### Found while building, in the jam
 
+- [ASSUMPTION] A leader is never ambushed: an unseen Pounce on it starts a face-off (`LEADER_AMBUSH` in `game/fight/flow.gd`). The reason is the day's rule 8 and the dogs' rule 16: with rule 3 as written, a 12 went on its back from the 2 tiles a cat can stand on beside it, took double and gave Again, and a model of 20 seeds found day 1 trivial on 70% of them. Now its dealt weak point, a small fish, or what a death wrote opens it. For the owner to keep or veto.
+
 - [ASSUMPTION] A dog that is still showing its "!" has not noticed the cat, so a Pounce that lands inside those 0.45 seconds is still an ambush. Without this a falling cat is smelled in the last tenth of a second of every fall, and no ambush can happen.
 - [ASSUMPTION] In a fight every landing on a dog is the Pounce and costs the jump, also a drop off a ledge with no jump pressed and the landing after a bounce. With no jump left, a landing does nothing.
 - [ASSUMPTION] The turn does not end by itself when the jump and the paw move are spent, because the range is still the cat's to use. The player ends it.
