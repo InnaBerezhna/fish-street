@@ -40,6 +40,7 @@ const STAYS := {       # the-end rule 16: one line for each cat who did not walk
 	"tom": "The big tomcat never goes where he cannot walk back down.",
 	"grey": "The grey cat never goes into a place with one door.",
 }
+const FIRST_STOP_FREE := true     # [ASSUMPTION] the doors show nothing until a gate wears its "?": that stop of the old cat costs no light
 const NOT_KEPT := "%s had fewer than two of your nights."     # [ASSUMPTION] the words. The end, rule 6: only the cat with two nights follows
 # [ASSUMPTION] every word of the goal's two lines. The owner asked for a screen that is not cluttered: the fewest words that say it
 const ASKS := "ROAD %d: HIT · SEA WALL %d: LEAP · SHUTTER %d: PUSH · THIS CAT: %s"
@@ -256,6 +257,8 @@ func day(stage_index: int) -> void:
 			Sound.play("bite", cat.position)
 			_hearts())
 	pack.watch(cat, func() -> bool: return cat.sneak or cat.velocity.length() < 0.2)
+	if "calm" in pack:                                 # the dogs' rule: nothing chases a cat that keeps beside the old cat
+		pack.calm = func() -> bool: return cats.beside_old()
 	flow = Flow.new()
 	flow.learned = learned
 	flow.game = self
@@ -276,8 +279,10 @@ func day(stage_index: int) -> void:
 			if at.distance_to(cats.tom.position) <= 2.5:
 				pack.eaten(at)
 		today.spend("act"))
-	cats.stop_walked.connect(func(_i: int) -> void: today.spend("stop"))
-	cats.stop_lost.connect(func(_i: int) -> void: today.spend("stop"))       # the-day rule 19: the step is spent all the same
+	cats.stop_walked.connect(_stop_walked)
+	cats.stop_lost.connect(func(i: int) -> void:
+		if i > 0 or not FIRST_STOP_FREE:
+			today.spend("stop"))                           # the-day rule 19: the step is spent all the same
 	cats.kitten_cries.connect(func() -> void: Sound.play("kitten_meow", cats.kitten.position))
 	today.light_changed.connect(_light)
 	today.dusk.connect(func() -> void: Look.set_grade("dusk", sun))
@@ -471,6 +476,24 @@ func _hunt() -> void:
 	goal.set_goal("THE PACK IS COMING")
 	Sound.play("dog_notices", cat.position)
 	Music.set_state("fight")
+
+
+## Tux kept up with the old cat to the end of a stop (the day, rule 18). At the second, the low wall, today's dogs and
+## their leader are drawn true: every round, where the pack will walk, and the leader's weak point and shrug, with no death.
+## A death that day takes none of it back.
+func _stop_walked(i: int) -> void:
+	if i > 0 or not FIRST_STOP_FREE:
+		today.spend("stop")
+	if i != 1:
+		return
+	_trick()
+	_trick()
+	for dog: Node3D in pack.dogs:
+		if not seen.has(dog.id):
+			seen.append(dog.id)
+	pack_seen = true
+	_write()
+	Sound.play("receipt")
 
 
 ## Story, "The next month": "a leader kills you with a trick you did not know. Each time the game writes the trick down,

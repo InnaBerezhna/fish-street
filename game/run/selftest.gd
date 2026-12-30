@@ -71,6 +71,35 @@ func _run() -> void:
 
 	leader = _dogs("leader")[0]                        # a morning makes new dogs
 
+	_part("the old cat's second stop")
+	if "calm" in main.pack:
+		cat.put(cats.old.position)
+		await _wait(0.2)
+		var with_him: bool = main.pack.calm.is_valid() and main.pack.calm.call()
+		cat.put(home)
+		await _wait(0.2)
+		_ok(with_him and not main.pack.calm.call(), "the dogs are told when Tux is beside the old cat, and when he is not")
+	else:
+		print("      the pack has no calm rule yet: not checked")
+	var boss: Dictionary = main.stage.leader
+	var shown := func() -> bool:
+		var knows: Dictionary = flow.learned.get("leader", {})
+		return knows.get(boss.weak, "") == "weak" and (String(boss.get("shrug", "")) == "" or knows.get(boss.shrug, "") == "shrug") \
+			and main.pack_seen and main.written.get_child_count() >= main.pack.dogs.size() + main.stage.pack.size()
+	_ok(not shown.call(), "before the old cat's wall nothing of the leader is known")
+	cats.stop_walked.emit(0)
+	_ok(today.light == 3 and not shown.call(), "the first stop costs no light and shows nothing")
+	cats.stop_walked.emit(1)
+	_ok(shown.call() and today.light == 2, "kept up to the low wall: the leader's weak point (%s) and shrug are known, every round and the pack's are drawn, and a step is spent" % boss.weak)
+	main._died("sea")
+	await _wait(0.3)
+	_ok(shown.call() and today.light == 3, "a death that day does not take it back")
+	main.memory.calm()                                 # the test's own reset, as above
+	main.again = 0
+	main.morning()
+	await _wait(0.3)
+	leader = _dogs("leader")[0]
+
 	_part("2 a small fish and the big tomcat")
 	var fish: Dictionary = _nearest("fish", cats.tom.position)
 	cat.put(fish.at)

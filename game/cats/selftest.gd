@@ -285,6 +285,29 @@ func old_cat() -> void:
 	await keep_up(func() -> bool: return cats._stop == 1)
 	ok(heard == ["walked 0"], "Tux joins him halfway and stays: the stop is walked: %s" % [heard])
 
+	await morning()                                            # no light spent: he gets up for a cat that stands beside him
+	await secs(2.0)
+	ok(not cats._walking and cats._stop == 0, "with no light spent he lies while Tux is far")
+	await beside()
+	await secs(1.2)
+	ok(cats._walking and cats._stop == 0 and cats.beside_old(), "he sets off after Tux has stood beside him for a second, and Tux is with him")
+	await keep_up(func() -> bool: return cats._stop == 1)
+	tux.put(spot("home"))
+	ok(heard == ["walked 0"], "and the stop is walked: %s" % [heard])
+	await secs(4.0)
+	ok(not cats._walking and cats._stop == 1 and not cats.beside_old(), "he does not start the next stop while Tux is away")
+	await beside()
+	await secs(1.2)
+	ok(cats._walking and cats._stop == 1, "and starts it when Tux stands beside him again")
+	for i in 120 * 120:                                        # carried along: the test's walker hops this leg's steps slower than he does
+		if cats._stop == 2:
+			break
+		if i % 30 == 0:
+			tux.put(cats.old.position)
+		await physics_frame
+	await secs(3.0)
+	ok(heard == ["walked 0", "walked 1"] and not cats._walking, "after the second he waits for the light, however long Tux stands there: %s" % [heard])
+
 
 func beside() -> void:
 	tux.put(cats.old.position)

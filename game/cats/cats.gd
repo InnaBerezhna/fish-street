@@ -22,6 +22,9 @@ const TOM_STOPS := 5.0
 const EATS := 3.0                 # rule 16: an act takes about three seconds
 const BESIDE := 3.0               # day note, rule 19
 const PACE_SLACK := 0.5           # [ASSUMPTION] tiles a second over a sneak that do not count as a run yet
+const ASK_T := 1.0                # [ASSUMPTION] seconds Tux stands beside the resting old cat before he gets up for his next stop
+const ASK_NEAR := 2.0             # [ASSUMPTION] and how near "beside" is then, in tiles
+const ASK_STOPS := 2              # [ASSUMPTION] he gets up for the doors and the pack; the print shows nothing yet, so only the light sends him there
 const RUN_T := 0.2                # [ASSUMPTION] seconds on his feet at more than that before it is a run: a hop up a step is not one
 const REPLAN := 0.3
 const AGES: Array[String] = ["kitten", "kitten_half", "kitten_grown"]     # one for each played day
@@ -87,6 +90,8 @@ var _round: Array = []            # for each stop, the points he walks through
 var _old_route: Array = []
 var _stop := 0                    # the stop he walks now, or next
 var _due := 0                     # how many stops the light has paid for
+var _asked := 0                   # how many stops Tux has asked for, by standing beside him
+var _by := 0.0                    # seconds Tux has stood beside him while he rests
 var _walking := false
 var _leg := PackedVector3Array()  # the grey cat's walk or jump to the next perch, one place for each tick
 var _leg_k := 0
@@ -165,6 +170,8 @@ func start(town: TownScript, stage: Dictionary, tux: CharacterBody3D, walking :=
 	_old_route = []
 	_stop = 0
 	_due = 0
+	_asked = 0
+	_by = 0.0
 	_walking = false
 	_with = false
 	_ran = 0.0
@@ -237,7 +244,13 @@ func _old_step(dt: float) -> void:
 	elif _tux.is_on_floor():
 		_ran += dt
 	if not _walking:
-		if _stop < mini(_due, _round.size()):
+		var asks: bool = _stop < ASK_STOPS and _tux.is_on_floor() and _tux.velocity.length() < 0.2 \
+			and _flat(old.position, _tux.position) <= ASK_NEAR and absf(old.position.y - _tux.position.y) <= 1.5
+		_by = _by + dt if asks else 0.0
+		if _by >= ASK_T:
+			_asked = _stop + 1                                 # he must wait for a cat that stands: a stop he walked off alone would cost its light
+		if _stop < mini(maxi(_due, _asked), _round.size()):
+			_by = 0.0
 			_old_route = []
 			var at := old.position
 			for p: Vector3 in _round[_stop]:
@@ -260,6 +273,11 @@ func _old_step(dt: float) -> void:
 		_stop += 1
 		if _with:
 			stop_walked.emit(_stop - 1)
+
+
+## Tux is with the old cat now: within 3 tiles of him and not running. For the dogs' calm: nothing chases a cat beside him.
+func beside_old() -> bool:
+	return is_instance_valid(old) and old.visible and is_instance_valid(_tux) and _beside()
 
 
 func _beside() -> bool:

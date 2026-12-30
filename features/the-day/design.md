@@ -104,6 +104,10 @@ The trip for the fish was played in a grey-box street. The three steps of light 
 
 ### Found while building, in the jam
 
+- Rule 18, the second stop, is built (`_stop_walked()` in `game/main.gd`): kept up with to the low wall, the old cat's look draws today's dogs true. The rounds of every dog of the day and of the pack stand on the town, and the leader's weak point and shrug are known without a death. A death that day takes none of it back. Not built: the terrier that goes for him, the leader's trait, and the first and third stops, which show nothing yet.
+- [ASSUMPTION] The old cat gets up for a cat that stands still within 2 tiles of him for a second, for his first two stops, with no light spent first (`ASK_T`, `ASK_NEAR`, `ASK_STOPS` in `game/cats/cats.gd`). Rule 18 has him walk only as the light is spent, so a player who went to him first found him asleep all day. The light still sends him, alone, as rule 18 says.
+- [ASSUMPTION] The first stop costs no light, walked or lost (`FIRST_STOP_FREE` in `game/main.gd`), because it shows nothing until a gate wears its "?". Rule 4 says a stop spends a step: for the owner to keep or veto.
+
 - [ASSUMPTION] The goal line (`game/main.gd`, `_goal()`): while light is left it says what light buys before the fish, "LIGHT: A FIND, A CAT, THE OLD CAT · THEN THE FISH" on the first day and "LIGHT: A FIND OR A CAT · THEN THE FISH" after it, headed by the morning ("A MONTH BACK", "20 DAYS LEFT", "THE SAME MORNING" after a death). At dusk it says "TAKE THE LEADER'S BIG FISH". With the big fish it says "TONIGHT: THE OLD CAT · STAND STILL THERE", naming the cat whose place is nearest, and every sleeping place that is open that day has a pointer, the nearest one large. Against the dusk note's "nothing is offered as a list": three pointers at once, for the owner to keep or veto. All words are the owner's to change.
 
 - Built in `game/day/day.gd` and joined in `game/main.gd`: rules 3 to 13 for day 1. Catnip is not built.
