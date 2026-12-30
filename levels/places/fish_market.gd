@@ -18,14 +18,13 @@ const DATA := {
 		["ground", 0, 4, 60, 12, 6],
 		["ground", 0, 16, 60, 12, 0],
 		["sea", 0, 28, 60, 6],
-		["cliff", 0, 0, 3, 4, 26], ["cliff", 0, 4, 3, 4, 12], ["cliff", 0, 8, 3, 8, 20], ["cliff", 0, 16, 3, 8, 14],
+		["cliff", 0, 0, 3, 4, 26], ["cliff", 0, 4, 3, 4, 12], ["cliff", 0, 8, 3, 8, 13], ["cliff", 0, 16, 3, 8, 14],
 		["cliff", 57, 0, 3, 4, 26], ["cliff", 57, 4, 3, 12, 20],
-		# the saddle over the rib to the laundry: a cat walks to the next valley at roof height while the ground door is watched
+		# a ledge in the rock over the rib to the Laundry: the wall behind it is solid
 		["yard", 0, 9, 3, 2, 12],
-		# the top lane runs on through the rib to the gate that wears a 4 (laundry side): a cat that has the Push gets the high short cut
+		# the top lane runs on through the rib to the top gate (its row is in the Laundry)
 		["ground", 0, 0, 3, 4, 12],
 		# a step one tile high across each way in: a cat hops it, a dog stops at it
-		["yard", 2, 0, 1, 4, 13],
 		["yard", 1, 9, 1, 2, 13],
 		["yard", 3, 24, 1, 4, 1],
 		["ground", 1, 23, 2, 1, 0],
@@ -40,9 +39,9 @@ const DATA := {
 		["ground", 3, 0, 13, 4, 12],
 		["ground", 12, 4, 10, 4, 12],
 		["yard", 12, 0, 1, 5, 13],
-		# the grille in the first spur wears a 6: the leader's terrace is seen through it, and a build with Push 6 walks straight in
+		# an iron fence in the first spur: the leader's terrace is seen through it. A dog stops at it, and a cat goes over it from the rail beside it
 		["ground", 22, 4, 2, 4, 12],
-		["gate", 22, 4, 1, 4, 6],
+		["block", 22, 4, 1, 4, 4, "railing"],
 		# the leader's terrace, in the middle yard: nothing over it is higher than its rail
 		["ground", 24, 4, 4, 4, 12],
 		["ground", 25, 0, 15, 4, 12],
@@ -65,10 +64,9 @@ const DATA := {
 		["block", 30, 24, 3, 4, 6, "hall"], ["block", 31, 24, 1, 4, 8, "chimney"],
 		["sea", 45, 24, 6, 4],
 		["sea", 54, 24, 6, 4],
-		# stairs from the quay to the middle lane. The second in the west yard is behind a gate that wears a 5: the short way to the big tomcat
+		# stairs from the quay to the middle lane. The second in the west yard is the short way to the big tomcat
 		["stairs", 3, 18, 3, 6, "n", 0],
 		["stairs", 15, 18, 3, 6, "n", 0],
-		["gate", 15, 23, 3, 1, 5],
 		["stairs", 24, 18, 3, 6, "n", 0],
 		["stairs", 36, 18, 3, 6, "n", 0],
 		["stairs", 42, 18, 3, 6, "n", 0],
@@ -124,7 +122,7 @@ const DATA := {
 		# things on the roof edges to push onto a dog below
 		["loose", 30, 4, "a pot on the rail over the leader's terrace"], ["loose", 38, 4, "a pot on the rail by the step"],
 		["loose", 10, 15, "a tile on the edge over the big tomcat's lane"],
-		["loose", 14, 8, "a pot on the rail over the grille lane"], ["loose", 20, 8, "a pot on the rail before the grille"],
+		["loose", 14, 8, "a pot on the rail over the grille lane"], ["loose", 20, 8, "a pot on the rail before the fence"],
 		["loose", 44, 4, "a pot on the rail of the east terrace"], ["loose", 51, 4, "a pot at the far end of that rail"],
 		["loose", 53, 7, "a tile over the east stair"],
 		["loose", 56, 20, "a pot on the rail over the basin"],
@@ -136,7 +134,7 @@ const DATA := {
 		["loose", 11, 6, "a bucket at the top of the gutter"],
 		["loose", 50, 17, "a pot on the step across the lane"],
 		["loose", 47, 4, "a pot in the middle of that rail"],
-		["loose", 2, 3, "a pot on the step of the top lane"],
+		["loose", 2, 3, "a pot inside the top gate"],
 		["loose", 25, 8, "a pot on the rail over the middle yard"],
 		["loose", 19, 15, "a tile on the edge over the gate house"],
 		["loose", 4, 14, "a tile on the edge over the big tomcat's lane"],
@@ -153,8 +151,6 @@ const DATA := {
 		["sleep", 8, 16, "tomcat", "the big tomcat's wall behind the fish shop. The way to it is along the ground and through the pack."],
 		["cat", 9, 16, "tomcat", "the big tomcat, on his wall, watching instead of eating"],
 		["bowl", 9, 16], ["bowl", 10, 16], ["bowl", 11, 16], ["bowl", 12, 16], ["bowl", 13, 16],
-		# the old cat's round, first stop
-		["old", "stop-1", "walk", "", [[0, 26], [4, 25], [8, 25], [13, 24], [16, 24]], "the doors: he walks through the gap, up to the shutter that wears a 7 and the gate that wears a 5, and taps each twice. From now on every gate, shutter and gap wears its number."],
 		# dogs that may be dealt here
 		["dog", "fm-1", "round", "thw", [[25, 21], [25, 18], [28, 18]], "walks the head of the west flight and turns into the middle lane"],
 		["dog", "fm-2", "round", "th", [[10, 17], [10, 19], [14, 19]], "walks behind the fish shop, under the tomcat's wall: a cat on the crates goes over it"],
@@ -164,7 +160,9 @@ const DATA := {
 		["dog", "fm-6", "sleep", "hb", [[52, 25]], "asleep at the end of the quay"],
 		["dog", "fm-7", "round", "tw", [[44, 2], [53, 2], [55, 6]], "walks the top lane and turns down to the stairs"],
 		["dog", "fm-8", "round", "th", [[52, 20], [52, 17], [58, 17]], "walks the lane to the square"],
-		["dog", "fm-9", "guard", "tb", [[14, 5]], "sits at the turn of the top lane, before the grille"],
+		["dog", "fm-9", "guard", "twb", [[14, 5]], "sits at the turn of the top lane, before the grille"],
+		["dog", "fm-10", "guard", "th", [[4, 25]], "sits behind the step inside the quay gate: in the months when the low road is watched"],
+		["dog", "fm-11", "guard", "tb", [[6, 2]], "sits by the crate inside the top gate: in the months when the high road is watched"],
 		["pack", "fm-p1", "round", "thw", [[22, 26], [29, 26], [29, 24]], "comes out on the quay under the west arch"],
 		["pack", "fm-p2", "round", "thw", [[4, 1], [10, 1], [10, 3]], "comes out on the top lane"],
 		["pack", "fm-p3", "round", "thw", [[58, 19], [53, 19], [53, 17]], "comes in through the gap from the square"],
@@ -173,11 +171,16 @@ const DATA := {
 		["hide", 10, 24, 3, 1, "fish crates under the arcade"],
 		["hide", 6, 19, 2, 1, "weeds at the foot of the shop"],
 		["hide", 30, 19, 3, 1, "baskets on the middle lane"],
+		["hide", 23, 5, 1, 2, "weeds behind the fence: wait here until the leader looks away"],
+		["hide", 20, 6, 2, 1, "weeds before the fence: the dog of the bend walks past them"],
+		["loose", 5, 0, "a can on the crate by the top gate"],
 		["hide", 45, 17, 3, 1, "fish baskets on the east lane"],
 		["hide", 27, 27, 3, 1, "lobster pots on the quay edge"],
 		["hide", 38, 25, 2, 1, "nets under the east arch"],
 		["hide", 51, 26, 2, 1, "a net heap at the end of the quay"],
 		["hide", 8, 3, 2, 1, "weeds on the top lane"],
+		["hide", 0, 24, 2, 1, "weeds in the corner inside the quay gate"],
+		["loose", 2, 24, "a can inside the quay gate: bat it at the dog behind the step"],
 		["hide", 48, 3, 2, 1, "weeds on the top lane"],
 		["hide", 56, 19, 2, 1, "weeds on the lane to the square"],
 				["hide", 36, 16, 2, 1, "weeds under the sill at the end of the middle lane"],
@@ -209,11 +212,15 @@ const DATA := {
 		["fish", 44, 11, "in the garden under the top lane"],
 		["fish", 23, 30, "on the moored boat"],
 		["fish", 55, 12, "on the stairs"],
-		["fish", 1, 9, "on the saddle"],
+		["fish", 1, 10, "on the ledge in the rock"],
 		["fish", 20, 22, "on the gate house"],
 		["fish", 32, 26, "on the market hall"],
 		["milk", 37, 14, "on the roof by the spur"],
 		["catnip", 50, 22, "on the roof over the basin"],
+		# the ham that makes Tux a 3: one of these a month, each at the end of a climb
+		["ham", 1, 9, "1", "on the ledge in the rock, over the gate he came in by"],
+		["ham", 32, 24, "1", "on the market hall, over the pack's way along the quay"],
+		["ham", 35, 8, "1", "on the tall house under the terrace"],
 		# finds: each asks a different skill
 		["find", 12, 24, "sneak", "among the fish crates under the arcade, where the dogs stand"],
 		["find", 53, 27, "climb", "on top of the mast at the end of the quay: a jump of three tiles from the roofs, and up"],

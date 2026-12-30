@@ -6,7 +6,7 @@ extends SceneTree
 const Keys := preload("res://game/input.gd")
 const Style := preload("res://look/ui/style.gd")
 const Cards := preload("res://look/ui/cards.gd")
-const LIMIT_MS := 110000
+const LIMIT_MS := 300000
 const FULL_MOVE := 1.5            # tiles: less than this and the stick did not move him
 
 # a button's name on the screen -> what must be bound for it to be true

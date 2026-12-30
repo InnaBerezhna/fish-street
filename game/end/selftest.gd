@@ -26,7 +26,8 @@ func _run() -> void:
 	await create_timer(0.3).timeout
 	var cat: CharacterBody3D = main.cat
 	var town = main.town
-	var home := cat.position
+	var roof: Dictionary = town.things_of(["home"])[0]      # the first morning begins in the lane under it
+	var home := Vector3(roof.x + 0.5, roof.y, roof.z + 0.5)
 
 	# the three numbers
 	var ways: Node3D = load("res://game/end/ways.gd").new()

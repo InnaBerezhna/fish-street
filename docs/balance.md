@@ -29,7 +29,7 @@ Changes 2 (finds worth 1, 3, 5) and 4 (the road leader at 30 or 44) are not in t
 
 The whippet stays a 6 (`steady`), because the story's whippet on the third day is a 6. Leaders do not grow by it. `lab` stays flat: it had no ramp.
 
-The deal adds 2 more to a dog behind a shut gate (`gate_plus`, see [the deal's page](levels/deal.md)). **The model does not have this**: it has streets and no gates, so its dogs are lower than the town's wherever a gate is shut, and the town is harder than the model says.
+The model has streets and no gates. In the town a gate opens one part of the town a day, and a ham costs a step of light that the model does not spend.
 
 **What the ramp does in the model.** Under `story` a new player's day 2 mornings end in a death 69% of the time, against 65% before and a target of 65% at most. Day 3 goes from 36% to 39%. Skilled players barely notice: months with no death go from 68% to 66% and from 87% to 86%. Only the table under "Targets" was run again with the ramp. Every other figure on this page is from before it.
 

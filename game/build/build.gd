@@ -11,6 +11,8 @@ const TURNS := 2
 
 var finds: Array = []                          # at most three, in slot order, the oldest first
 
+var hams := 0                                  # [ASSUMPTION] the hams he has eaten this month: one more Push each, and no slot
+
 var _morning: Array = []                       # the finds he woke with
 var _seconds := 0.0
 var _turns := 0
@@ -28,7 +30,8 @@ func take(find: Dictionary, slot := 0) -> Dictionary:
 func number(mark: String, now := {}) -> int:
 	var count := finds.filter(func(f: Dictionary) -> bool: return f.mark == mark and counts(f, now)).size()
 	# [ASSUMPTION] "Tux's number" of rule 13 is the number of his hits, so catnip adds to Hit and to nothing else.
-	return WORTH[count] + (nip() if mark == "hit" else 0)
+	# [ASSUMPTION] By the last day the food is long gone and he is hungry again: a ham opens the gates of the month and no way out of it (rule 20).
+	return WORTH[count] + (nip() if mark == "hit" else 0) + (hams if mark == "push" and not now.get("last", false) else 0)
 
 
 ## Whether a find's condition holds now (rule 12).
@@ -69,6 +72,7 @@ func turn() -> void:
 
 
 ## The same morning again: what he took today lies in the town again, and what he dropped for it is back.
+## [ASSUMPTION] A ham stays eaten, like the scar (the owner's play: "why my 4 from previous round did not save?"): a death keeps what is in his body.
 func died() -> void:
 	finds = _morning.duplicate()
 	catnip(0)

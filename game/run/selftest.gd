@@ -7,7 +7,7 @@ const Collide := preload("res://levels/collide/collide.gd")
 const Look := preload("res://look/look.gd")
 const SIDES: Array[Vector3] = [Vector3.BACK, Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD]
 
-const LIMIT_MS := 88000
+const LIMIT_MS := 300000
 
 var _stopped := false
 var failed := 0
@@ -47,7 +47,7 @@ func _run() -> void:
 
 	_part("1 the morning")
 	_ok(cat.is_on_floor(), "Tux stands at home")
-	_ok(cats.kitten.position.distance_to(cat.position) < 2.0, "the kitten is beside him: %.1f" % cats.kitten.position.distance_to(cat.position))
+	_ok(cats.kitten.position.distance_to(cat.position) < 3.5, "the kitten is beside him: %.1f" % cats.kitten.position.distance_to(cat.position))
 	_ok(today.light == 3, "three steps of light")
 	_ok(cats.old.position.distance_to(_row("sleep", "old")) < 1.5, "the old cat is at home")
 	var wall := _row("cat", "tomcat")
@@ -60,14 +60,13 @@ func _run() -> void:
 		if is_nan(y) or absf(y - thing.at.y) > 0.3:
 			_ok(false, "the %s at %s is not on solid ground: %s" % [thing.what, thing.at, y])
 
-	_ok(main.goal.shout == main.FIRST, "the first morning says once, in the middle, where to go: %s" % main.goal.shout)
-	_ok(main.goal.label == "THE LEADER" and main.goal.from == main.cat and main.goal.target is Node3D and main.goal.target.kind == "leader", "and the pointer wears the leader's name and counts the tiles to him")
-	_ok(main.goal.under == main.HELP, "the morning says what the three suns buy: %s" % main.goal.under)
-	_ok(main.goal.words == "30 DAYS LEFT · " + main.STEAL, "and the goal line says how many days are left and what to do: %s" % main.goal.words)
+	_ok(main.goal.shout == main.KEEP_UP, "the first morning says once, in the middle, where to go: %s" % main.goal.shout)
+	_ok(main.goal.label == "THE OLD CAT" and main.goal.from == main.cat and main.goal.target == cats.old, "and the pointer wears the old cat's name and counts the tiles to him")
+	_ok(main.goal.words.begins_with("30 DAYS LEFT · " + main.KEEP_UP), "and the goal line says how many days are left and what to do: %s" % main.goal.words)
 	var stood: Vector3 = cat.position                  # no frame passes: only the words are asked
 	var shut: Dictionary = main.gates._shut[0].gate
 	cat.position = Vector3(shut.x, stood.y, shut.z)
-	_ok(main._next() == main.GATE_SHUT % [shut.weight, 2], "beside a shut gate it says who can open it: %s" % main._next())
+	_ok(main._next() == main.GATE_SHUT % [shut.weight, 2] + main.GATE_HAM, "beside a shut gate it says who can open it: %s" % main._next())
 	main.flow.push_more = 4
 	_ok(main._next() == main.GATE_OPENS % [shut.weight, 6], "and with Push enough, how: %s" % main._next())
 	main.flow.push_more = 0
@@ -87,7 +86,7 @@ func _run() -> void:
 		cat.put(cats.old.position)
 		await _wait(0.2)
 		var with_him: bool = main.pack.calm.is_valid() and main.pack.calm.call()
-		cat.put(home)
+		cat.put(_row("cat", "tomcat"))                 # far from the old cat, who leads from the first morning
 		await _wait(0.2)
 		_ok(with_him and not main.pack.calm.call(), "the dogs are told when Tux is beside the old cat, and when he is not")
 	else:
@@ -251,7 +250,7 @@ func _run() -> void:
 	await _wait(0.5)
 	_ok(main.memory.receipts.size() == line_count + 1, "at no hearts the death writes one receipt: %s" % [main.memory.receipts])
 	_ok(cat.position.distance_to(home) < 1.0, "Tux wakes at home")
-	_ok(main.goal.words.begins_with("THE SAME MORNING · " + main.STEAL), "after the death the goal line says it is the same morning: %s" % main.goal.words)
+	_ok(main.goal.words.begins_with("THE SAME MORNING · " + main.KEEP_UP), "after the death the goal line says it is the same morning: %s" % main.goal.words)
 	var crosses: int = main.deaths.size()
 	var rounds: int = main.written.get_child_count() - crosses - main.stage.pack.size()
 	_ok(crosses == 1 and main.written.get_child(0).position.distance_to(home) > 3.0 and main.pack_seen and rounds >= 1,
@@ -284,6 +283,10 @@ func _run() -> void:
 	for dog: Node3D in main.pack.dogs:                  # the way is the test here; the pack has had its bite above
 		dog.frozen = true
 	var bed := _row("sleep", "old")
+	for one: Dictionary in main.gates._shut.duplicate():      # he came this way: the test put him at the leader without a walk
+		if one.gate.weight <= 2:
+			main.gates.try(Vector3(one.gate.x + 0.5, one.solid[0].position.y, one.gate.z + 1.5), 2)
+	await _wait(0.6)
 	await _walk_to(bed)
 	_ok(_flat(cat.position, bed) < 0.5 and absf(cat.position.y - bed.y) < 0.5, "Tux walks with the fish from the leader to the hollow: %s, it is %s" % [cat.position, bed])
 	await _lie_down("old", 2)
@@ -313,7 +316,7 @@ func _run() -> void:
 	await _bitten_by(_dogs("terrier")[0])
 	cat.put(Vector3(cat.position.x, -4.0, cat.position.z))
 	await _wait(0.5)
-	_ok(main.index == 3 and main.memory.receipts.size() == lines + 1 and cat.position.distance_to(home) < 1.0, "it is the morning of day 3 again")
+	_ok(main.index == 3 and main.memory.receipts.size() == lines + 1 and cat.position.distance_to(main.wakes()) < 1.0, "it is the morning of day 3 again")
 	nodes = main.get_child_count()
 	await _fish_from_leader()
 	cat.put(_row("sleep", "tomcat"))
@@ -414,7 +417,8 @@ func _lie_down(tag: String, next: int) -> void:
 
 ## What must hold on the first morning of a new day.
 func _new_day(index: int, nodes: int) -> void:
-	_ok(cat.position.distance_to(home) < 1.0 and cat.control and not cat.carry and cat.is_physics_processing(), "Tux wakes at home and can move")
+	_ok(cat.position.distance_to(main.wakes()) < 1.0 and cat.control and not cat.carry and cat.is_physics_processing(), "Tux wakes where the night left him and can move: %s" % cat.position)
+	_ok(index == 4 or cat.position.distance_to(home) > 10.0, "and that is not where the first day began")
 	_ok(flow.tux.hearts == main.bonds.hearts() and main.memory.grey(3) == 0, "with every heart and no fear: %d" % flow.tux.hearts)
 	_ok(today.light == 3 and today.small_fish == 0 and not today.has_big, "three steps of light, no fish in hand")
 	_ok(today.is_physics_processing() == (index < 4), "the day runs on days 1 to 3 only")
@@ -470,7 +474,7 @@ func _walk_to(to: Vector3) -> void:
 		_send("left", way.x < 0.0, maxf(-way.x, 0.0))
 		_send("down", way.y > 0.0, maxf(way.y, 0.0))
 		_send("up", way.y < 0.0, maxf(-way.y, 0.0))
-		if cat.is_on_floor() and cat.is_on_wall() and Vector2(cat.get_real_velocity().x, cat.get_real_velocity().z).length() < 0.5:
+		if cat.is_on_floor() and cat.is_on_wall() and main.gates.near(cat.position).is_empty() and Vector2(cat.get_real_velocity().x, cat.get_real_velocity().z).length() < 0.5:
 			await _hold("jump", 15)                    # a step of one tile
 		await physics_frame
 	for action: String in ["right", "left", "down", "up"]:

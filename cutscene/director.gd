@@ -43,6 +43,7 @@ const TOUR_REST := 1.0     # a tour rests this long on each of its stops
 const COUNT_SIZE := 56
 const CAPTION_SIZE := 60
 const TITLE_SIZE := 130
+const OVER_HEAD := 0.8                  # metres between a head and the middle of its number's foot: the owner saw a 12 on the dog's face
 
 var max_rank := 3                        # beats above this rank are left out (3 plays everything)
 var narrator_on := false                 # the narrator's lines are shown and spoken
@@ -467,7 +468,7 @@ func _play_beat(b: Dictionary, local: float, dt: float) -> void:
 		var where = _now(on)
 		if where != null:
 			if _actors.has(on):
-				where += Vector3(0, (_actors[on] as Node).call("tall"), 0)
+				where += Vector3(0, (_actors[on] as Node).call("tall") + OVER_HEAD, 0)
 			var now := _beat_start + local
 			world.number(on, where, n["value"], _ease((now - float(n["pale_from"])) / 1.2, "in_out"), _ease((now - float(n["from"])) / 0.9, "out"))
 	_last = local
@@ -932,6 +933,7 @@ func _paint() -> void:
 	var rise := (1.0 - smoothstep(0.0, 0.35, local)) * 14.0
 	var text: Dictionary = b.get("text", {})
 	var said := fade * (1.0 - smoothstep(float(text.get("until", 0.0)) - 0.4, float(text.get("until", 0.0)), local)) if text.has("until") else fade
+	said *= smoothstep(0.0, 0.35, local - float(text.get("say_from", 0.0)))
 	_line.visible = _line.text != "" and said > 0.01
 	if _line.visible:
 		_line.modulate.a = said
@@ -960,12 +962,12 @@ func _paint() -> void:
 	if _title.visible:
 		_title.modulate.a = told
 		_title.reset_size()
-		_title.position = Vector2((view.x - _title.size.x) * 0.5, view.y * 0.42 - _title.size.y)
+		_title.position = Vector2((view.x - _title.size.x) * 0.5, bar + 12.0)      # under the bar, where the caption stands in every other beat: the cats are in the middle
 	_caption.visible = _caption.text != "" and told > 0.01
 	if _caption.visible:
 		_caption.modulate.a = told
 		_caption.reset_size()
-		_caption.position = Vector2((view.x - _caption.size.x) * 0.5, view.y * 0.45 if _title.text != "" else bar + 28.0)
+		_caption.position = Vector2((view.x - _caption.size.x) * 0.5, _title.position.y + _title.size.y - 8.0 if _title.text != "" else bar + 28.0)
 	_narrator.visible = _narrator.text != "" and fade > 0.01
 	if _narrator.visible:
 		_narrator.modulate.a = fade

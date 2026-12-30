@@ -88,6 +88,7 @@ const THINGS := {
 	"cat": ["bond", "where a cat is by day: do its act here and it walks with Tux until dusk"],
 	"old": ["bond", "a stop of the old cat's round on the first day: walk it beside him, at his pace"],
 	"find": ["build", "where a find can lie: taking it costs a step of light and is loud"],
+	"ham": ["build", "where the ham of a section can hang (tag: which one). Eaten, it makes Tux strong enough for the next gate"],
 	"way_out": ["goal", "a way out of town on the last day, wearing its number from the first morning"],
 	"last": ["dog", "where a dog stands on a way out on the last day"],
 	"corner": ["bond", "the corner where the kitten waits on the last day"],
@@ -111,6 +112,7 @@ var btype: PackedInt32Array        # for a block: index into bnames
 var bnames: PackedStringArray
 var place_of: PackedInt32Array     # which place the tile belongs to, -1 for none
 var stair_dir: PackedByteArray     # for stairs: 1 n, 2 s, 3 e, 4 w (the way it climbs)
+var arch := {}                     # tile of a gate that stands in an arch -> how high the stone over it goes, in tiles above its ground
 var thin := {}                     # tile index -> Array of {y, type, id}
 var things: Array = []             # every thing: {type, kind, place, x, z, w, d, y, note, ...} in town tiles
 var places: Array = []             # {id, name, idea, ox, oz, w, d, open, data}
@@ -192,6 +194,8 @@ func _paint(data: Dictionary, ox: int, oz: int) -> void:
 							errors.append("%s: gate %s must stand on a lane or on stairs at %d,%d" % [data.id, str(row), x, z])
 						cell[i] = GATE
 						btype[i] = int(row[5])
+						if row.size() > 6:                     # ["gate", x, z, w, d, weight, high]: the stone starts over the leaf, so nobody goes over it
+							arch[i] = int(row[6])
 					"sea":
 						cell[i] = SEA
 						ground[i] = -1

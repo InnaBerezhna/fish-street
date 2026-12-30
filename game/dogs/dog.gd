@@ -15,9 +15,10 @@ const FOLLOW := 1.0         # [ASSUMPTION] and runs on this many seconds the way
 const HEAR_LIGHT := 12.0    # dogs note, the leader's traits: a light sleeper turns to a noise this near
 const LOOK_T := M.GIVE_UP_T # [ASSUMPTION] no note says how long it looks where a noise was: as long as for a lost cat
 const HUNT_RUN := 9.0       # [ASSUMPTION] the opening's pack outruns a cat, who runs 7.5: no note gives a hunting pace
-const RING := 0.95          # [ASSUMPTION] a hunting dog stops at this share of its bite's reach from the cat (about one tile), at its own angle, and bites from there: the third playtest saw dogs stand inside Tux
-const FLY_LONGEST := 2.0    # [ASSUMPTION] a spring from far is in the air this long at most, so it is seen coming and does not land as if from nowhere
-const SPRING := 6.0         # [ASSUMPTION] and springs at a cat above its bite from this near, or from where its way ends
+const RING := 0.8           # [ASSUMPTION] a hunting dog stops at this share of its bite's reach from the cat (about one tile), at its own angle, and bites from there: the third playtest saw dogs stand inside Tux
+const HUNT_CROUCH := 0.12   # [ASSUMPTION] the hunting pack's bite comes this soon: at the usual 0.35 no cat that turned was ever caught. Its spring keeps the whole crouch
+const SPRING := 6.0         # [ASSUMPTION] it springs up to the cat's roof when that is this near and no further: the pack comes down the streets and never flies over a house
+const SPRING_UP := 6.5      # [ASSUMPTION] and this high at most, one house over its lane
 const FISH_FAR := 14.0      # [ASSUMPTION] the pack smells the big fish on a cat that runs from this far, at any height
 const CALM: Array[String] = ["round", "sleep", "sit", "noise", "return", "follow"]
 
@@ -27,7 +28,7 @@ var id := -1
 var home_y := 0.0           # the ground it stands on now
 var mind := "round"         # round, sleep, sit, alert, chase, crouch, eat, noise, return, spring
 var follows := false        # a dog of the pack that came out for the big fish: it follows the fish
-var hunt := false           # the opening's pack: it knows where the cat is, outruns him, and springs to where no lane goes
+var hunt := false           # the opening's pack: it knows where the cat is, outruns him down the streets, and springs up at him from right below
 var has_noticed := false
 var frozen := false:        # the fight has it
 	set(v):
@@ -55,6 +56,7 @@ var _t := 0.0               # seconds in this mind, or since it got where it was
 var _lost := 0.0
 var _plan := 0.0
 var _from := Vector3.ZERO   # where a spring left the ground
+var _to := Vector3.ZERO     # and where it comes down: fixed when it leaves
 var _air := 0.0             # and how long it flies
 
 
@@ -141,7 +143,7 @@ func go_home() -> void:
 
 
 func _process(_dt: float) -> void:
-	fan.visible = not frozen and down == "" and not mind in ["sleep", "eat"]     # it is there when the dog can see
+	fan.visible = not frozen and down == "" and not hunt and not mind in ["sleep", "eat"]     # it is there when the dog can see; the opening's pack knows where he is
 	fan.rotation.y = look.feel.heading
 
 
@@ -223,20 +225,22 @@ func _physics_process(dt: float) -> void:
 			if _lost >= M.GIVE_UP_T or _calm():
 				get_node("/root/Sound").play("dog_gives_up", global_position)
 				go_home()
-			elif (not hunt and _can_bite()) or (hunt and _t > 0.4 and (_route.is_empty() or _above())):     # a hunting dog goes to its own place first
+			elif (not hunt and _can_bite()) or (hunt and _t > 0.4 and (((_route.is_empty() or _went.length() > 1.0) and _can_bite()) or _spot() != Vector3.INF)):     # a hunting dog goes to its own place first, but not beside a cat that runs
 				_set_mind("crouch", "chase")
 				look.crouch(M.CROUCH_T)
 				_face(_pack.cat.global_position)
 			elif _plan <= 0.0:
 				_plan = REPLAN
-				_route = _pack.ground.way(global_position, _ring() if hunt else _seen + _went * (FOLLOW if _lost > 0.0 else minf(_flat(_seen).length() / pace, LEAD)))
+				_route = _way_to(_under() if hunt else _seen + _went * (FOLLOW if _lost > 0.0 else minf(_flat(_seen).length() / pace, LEAD)))
 		"crouch":
-			if _t >= M.CROUCH_T:
+			if _t >= (HUNT_CROUCH if hunt and absf(_pack.cat.global_position.y - home_y) <= _num.bite_up else M.CROUCH_T):
 				var hit := _can_bite()                 # the cat may have jumped away in time
-				if hunt and not hit:                   # the opening: no roof and no gate keeps the pack off
+				var spot := _spot() if hunt and not hit else Vector3.INF
+				if spot != Vector3.INF:
 					_set_mind("spring", "chase")
 					_from = global_position
-					_air = clampf(_from.distance_to(_pack.cat.global_position) / 14.0, 0.3, FLY_LONGEST)
+					_to = spot
+					_air = clampf(_from.distance_to(_to) / 12.0, 0.3, 0.7)
 					return
 				look.feel.act("bite")
 				_set_mind("chase", "chase")
@@ -245,35 +249,36 @@ func _physics_process(dt: float) -> void:
 					frozen = true
 					_pack.bit.emit(self)
 					return
-			elif not hunt and _notices() and _flat(_seen).length() > _num.bite * 0.7:      # [ASSUMPTION] it closes in while it crouches: from a stand, no cat that runs was ever bitten
-				pace = _num.speed
+			elif _notices() and absf(_seen.y - home_y) <= _num.bite_up and _flat(_seen).length() > _num.bite * 0.7:      # [ASSUMPTION] it closes in while it crouches: from a stand, no cat that runs was ever bitten
+				pace = maxf(_num.speed, HUNT_RUN) if hunt else _num.speed
 				_plan -= dt
 				if _plan <= 0.0:
 					_plan = REPLAN
-					_route = _pack.ground.way(global_position, _seen)
+					_route = _way_to(_seen)
 			else:
 				_route = PackedVector3Array()
 	_walk(pace, dt)
 
 
-## The spring of a hunting dog: it comes down beside the cat wherever he is by then, and bites.
+## The spring of a hunting dog, up to the cat's own roof. It bites him if he is within reach where it lands, or runs him down from there.
 func _fly() -> void:
 	var k := minf(_t / _air, 1.0)
-	var at: Vector3 = _ring() if is_instance_valid(_pack.cat) else _from
-	global_position = _from.lerp(at, k) + Vector3.UP * sin(k * PI) * maxf(1.5, _air * 3.0)
-	_face(_pack.cat.global_position if is_instance_valid(_pack.cat) else at)
+	global_position = _from.lerp(_to, k) + Vector3.UP * sin(k * PI) * 1.2
+	_face(_to)
 	if k >= 1.0:
-		home_y = at.y
+		home_y = _to.y
 		velocity = Vector3.ZERO
 		look.feel.act("bite")
 		_set_mind("chase", "chase")
 		_plan = 0.0
-		frozen = true
-		_pack.bit.emit(self)
+		if _can_bite():
+			frozen = true
+			_pack.bit.emit(self)
 
 
 ## Its own place by a hunted cat: RING from him, every hunting dog at its own angle, so none stands on him or in another.
 ## shortcut: where its angle hangs over an edge it takes the next eighth, which another dog may hold; give places out together if that shows.
+## With no floor round him, in a jump or on a pole, there is no place: INF.
 func _ring() -> Vector3:
 	var cat: Vector3 = _pack.cat.global_position
 	var all: Array = _pack.dogs.filter(func(d: Node3D) -> bool: return is_instance_valid(d) and d.hunt)
@@ -281,14 +286,45 @@ func _ring() -> Vector3:
 	for turn in 8:
 		var a := TAU * (float(all.find(self)) / maxi(all.size(), 1) + turn / 8.0)
 		var at: Vector3 = cat + Vector3(cos(a), 0.0, sin(a)) * RING * float(_num.bite)
-		if turn == 7 or not space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.5, at + Vector3.DOWN * 0.6, 1)).is_empty():
+		if not space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.5, at + Vector3.DOWN * 0.6, 1)).is_empty():
 			return at
-	return cat
+	return Vector3.INF
 
 
-## The cat is over its bite and near enough to spring at.
-func _above() -> bool:
-	return _seen.y - home_y > _num.bite_up and _flat(_seen).length() <= SPRING
+## Where a hunting dog can spring to: the floor the cat is on, over its bite, as near to him as it can reach. INF when there is
+## none, or when another dog is in the air: they come one at a time.
+func _spot() -> Vector3:
+	if not hunt or not is_instance_valid(_pack.cat) or _pack.dogs.any(func(d: Node3D) -> bool: return d.mind == "spring"):
+		return Vector3.INF
+	var at: Vector3 = _pack.cat.global_position
+	if at.y - home_y <= _num.bite_up or at.y - home_y > SPRING_UP + 2.0:      # 2: he may be in a jump
+		return Vector3.INF
+	var to := _flat(at)
+	if to.length() > SPRING * 1.5:                 # he is not on the roof over it but on another one, streets away
+		return Vector3.INF
+	var space := get_world_3d().direct_space_state
+	for k in range(int(minf(to.length() - RING * _num.bite, SPRING) * 2.0), 0, -1):
+		var p := global_position + to.normalized() * k * 0.5
+		p.y = at.y
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.5, p + Vector3.DOWN * 2.5, 1))
+		if not hit.is_empty() and hit.position.y - home_y > _num.bite_up and hit.position.y - home_y <= SPRING_UP:
+			return hit.position
+	return Vector3.INF
+
+
+## The way a chase takes: by the lanes, or straight at him for a hunting dog that sprang up to the cat's own roof.
+func _way_to(at: Vector3) -> PackedVector3Array:
+	if hunt and absf(at.y - home_y) <= _num.bite_up and _pack.ground._dog_node(floori(global_position.x), floori(global_position.z)) < 0:
+		return PackedVector3Array([at])
+	return _pack.ground.way(global_position, at)
+
+
+## Where a hunting dog runs to: its place by the cat, or the street under him when he is up where no lane goes.
+func _under() -> Vector3:
+	var at := _ring()
+	if at == Vector3.INF:
+		at = _pack.cat.global_position
+	return at if at.y - home_y <= _num.bite_up else Vector3(at.x, home_y, at.z)
 
 
 func _walk(pace: float, dt: float) -> void:

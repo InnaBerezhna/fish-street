@@ -46,6 +46,14 @@ The scar, the finds, their marks and the mark of the month come from the origina
 15. Teaching has a price that grows with the build: a stronger cat has to hold back more to leave a dog alive, and gives up the pile-on to do it.
 16. What the kitten has learned decides what happens if Tux stays (see [the end](../the-end/design.md)).
 
+### The ham
+
+- [ASSUMPTION] The owner asked for "a power up of some sorts to make him stronger and raise the gate". It is a ham, and there are two in a month: one in the lower town for the gates that wear a 3, and one at the kitten's end for the gates that wear a 4. The seed deals each to one of three spots, at the end of a climb.
+- [ASSUMPTION] A ham adds 1 to Push, for good, and it takes no slot. It costs a step of the day's light and is as loud as a find, so it is eaten in place of a find, a cat's act or a stop of the old cat's round. A Push find or the big tomcat opens the same gate and leaves the ham for another day, or for never.
+- [ASSUMPTION] A ham goes with the finds at dusk, and hangs there again the next morning. One stays at dusk and then costs nothing: the ham without which today's leader cannot be reached.
+- [ASSUMPTION] An eaten ham stays eaten through a death. The owner lost a 4 that way and asked why it did not save. A find is still lost with the death that follows it.
+- [ASSUMPTION] On the last day a ham counts for nothing: the food is long gone and he is hungry again. So the table in rule 20 stays as it is, and no way out gets easier.
+
 ### The mark of the month
 
 17. The end stands still. The three ways out wear their numbers from the first morning: the leader on the road 20, the sea wall 9, the shutter 7. Every find is a plain gain against a wall the player can see.
@@ -103,6 +111,7 @@ The twelve finds, with their marks and conditions, are listed in [the balance](.
 - Built in `game/build/build.gd` and joined in `game/main.gd`: the three numbers, the scar, three finds worth 1, 4 and 7, their conditions, the noise and the step a find costs, and the slots on screen. The mark of the month shows nowhere in play.
 - Mismatch with rules 18 and 20: a marked way never gets higher. `build.marked` is not called, so the road wears 20, the wall 9 and the shutter 7 in every month.
 - Mismatch with rule 11: with three finds kept the oldest goes, and the player is not asked. [ASSUMPTION] It is the oldest.
+- Built: the ham (`game/day/day.gd`, `game/build/build.gd`), and rule 2's other way to push a gate: walking into it for half a second, also with the big fish.
 - Catnip's sums are written and no catnip is in the town. Bat at the shutter tries it with Push 2 plus finds and scar; the shutter does not move.
 - [ASSUMPTION] "Tux's number" for catnip is Hit only. Turns of catnip left over end with the fight. A find he holds counts for the mark whether or not its condition holds.
 
@@ -111,3 +120,4 @@ The twelve finds, with their marks and conditions, are listed in [the balance](.
 - 2026-12-30: designed, from the original design's build. The three numbers were fitted onto the current movement and fight.
 - 2026-12-30: after a cold read. Leap counts on cloth only, so that a row of Leap finds cannot open the road as well as the wall. A lesson is kept once its day reaches dusk. A death away from the three ways takes the nearest one for its scar.
 - 2026-12-30: found while building: the finds and the scar joined.
+- 2026-12-30: the ham added, after the owner found that nothing made Tux strong enough for a gate.

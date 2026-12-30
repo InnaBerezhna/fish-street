@@ -7,6 +7,7 @@ const Animal := preload("res://look/animals/animal.gd")
 const Pickup := preload("res://look/town/props_pickup.gd")
 const Fx := preload("res://look/fx/fx.gd")
 const Collide := preload("res://levels/collide/collide.gd")
+const Deal := preload("res://levels/deal.gd")
 
 const STEPS := 3
 const STAND := 1.0          # [ASSUMPTION] seconds of standing still that take a find or lie down; no note names a button
@@ -21,6 +22,7 @@ signal light_changed(left: int)
 signal dusk
 signal fish_changed(small: int, big: bool)
 signal find_taken(find: Dictionary, where: Vector3)
+signal ham_eaten(ham: Dictionary, where: Vector3)
 signal milk_drunk
 signal big_fish_taken
 signal won(place: Dictionary)
@@ -43,12 +45,13 @@ var _big_off := false       # Tux has stood somewhere else since it was laid dow
 var _taken := false         # it has been picked up once
 var _won := false
 var _hurt := false
+var _wall := 0              # the heaviest gate between home and today's leader
 var _still := 0.0           # seconds Tux has stood still
 
 
 ## A new morning, or the same one again. Call it after pack.start(), which makes new dogs.
 ## `_dressed` is not needed: the dresser draws no fish, milk or finds, so they are drawn here.
-func start(town, stage: Dictionary, cat: CharacterBody3D, pack: Node3D, _dressed: Dictionary = {}) -> void:
+func start(town, stage: Dictionary, cat: CharacterBody3D, pack: Node3D, _dressed: Dictionary = {}, eaten := 0) -> void:
 	for thing: Dictionary in _things:
 		thing.node.queue_free()
 	_things = []
@@ -72,6 +75,13 @@ func start(town, stage: Dictionary, cat: CharacterBody3D, pack: Node3D, _dressed
 			_lay(what, _middle(row))
 	for row: Dictionary in stage.finds:
 		_lay("find", _middle(row), row)
+	for gate: Dictionary in stage.gates:              # [ASSUMPTION] what the big tomcat's 6 is for: the kitten's milk, at the back of its porch
+		if gate.hole:
+			_lay("milk", Vector3(gate.x + 1.5, town.top[gate.tiles[0]], gate.z + 0.45))
+	_wall = Deal.needs(stage.gates, town.things_of(["home"])[0].x, stage.leader.x)
+	for row: Dictionary in stage.hams:                # `eaten`: how many of them are gone, and he eats them in order
+		if int(row.which) > eaten:
+			_lay("ham", _middle(row), row)
 	# dusk note, rule 2: the old cat's hollow on the first day, the kitten's hole after that
 	_beds = town.things_of(["sleep"]).filter(func(bed: Dictionary) -> bool: return bed.tag != ("kitten" if stage.day == 0 else "old"))
 	_leader = null
@@ -216,6 +226,9 @@ func _take(thing: Dictionary) -> bool:
 		"find":
 			if _still < STAND or light == 0:
 				return false
+		"ham":
+			if _still < STAND:
+				return false
 	_things.erase(thing)
 	thing.node.queue_free()
 	Fx.pick(self, thing.at)
@@ -233,7 +246,19 @@ func _take(thing: Dictionary) -> bool:
 			Sound.play("find_taken", thing.at)
 			spend("find")
 			find_taken.emit(thing.find, thing.at)
+		"ham":
+			Sound.play("find_taken", thing.at)
+			spend("ham")                     # story: "taking a find that makes you stronger" moves the sun
+			ham_eaten.emit(thing.find, thing.at)
 	return true
+
+
+## Where the next ham hangs, or null.
+func ham() -> Variant:
+	for thing: Dictionary in _things:         # they were laid in order
+		if thing.what == "ham":
+			return thing.at
+	return null
 
 
 func _set_light(left: int) -> void:
@@ -241,7 +266,8 @@ func _set_light(left: int) -> void:
 	Sound.play("light_spent")
 	light_changed.emit(light)
 	if light == 0:
-		for thing: Dictionary in _things.filter(func(t: Dictionary) -> bool: return t.what == "find"):
+		# [ASSUMPTION] a ham goes with the finds, but for one that opens the way to today's leader: without it the day could not be won
+		for thing: Dictionary in _things.filter(func(t: Dictionary) -> bool: return t.what == "find" or (t.what == "ham" and int(t.find.which) + Deal.STRENGTH[0] > _wall)):
 			thing.node.queue_free()
 			_things.erase(thing)
 		dusk.emit()
@@ -281,6 +307,14 @@ func _lay(what: String, at: Vector3, find := {}) -> Dictionary:
 				"hit": Look.ball(body, Vector3(0.42, 0.42, 0.42), Vector3.ZERO, Look.PAPER)
 				"leap": Look.cone(body, Vector3(0.42, 0.5, 0.42), Vector3.ZERO, Look.PAPER)
 				"push": Look.box(body, Vector3(0.4, 0.4, 0.4), Vector3.ZERO, Look.PAPER)
+		"ham":                                  # on the bone, with a cream rind and a string round it
+			body = Node3D.new()
+			var tilt := {"rot": Vector3(0, 0, 0.5)}
+			Look.ball(body, Vector3(0.72, 0.52, 0.5), Vector3(0, 0.1, 0), Look.BRICK, tilt)
+			Look.ball(body, Vector3(0.4, 0.42, 0.52), Vector3(-0.2, 0.0, 0.0), Look.PAPER, tilt)
+			Look.bar(body, Vector3(0.26, 0.24, 0), Vector3(0.52, 0.38, 0), 0.1, Look.PAPER)
+			Look.ball(body, Vector3(0.15, 0.15, 0.15), Vector3(0.52, 0.44, 0), Look.PAPER)
+			Look.ball(body, Vector3(0.15, 0.15, 0.15), Vector3(0.58, 0.34, 0), Look.PAPER)
 	var thing := {"what": what, "at": at, "node": _sign(body, 0.7), "find": find, "bait": false, "off": true}
 	thing.node.position = at
 	_things.append(thing)

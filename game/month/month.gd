@@ -8,6 +8,7 @@ const TownScript := preload("res://levels/town.gd")
 const Months := preload("res://cutscene/months.gd")
 const Director := preload("res://cutscene/director.gd")
 const Link := preload("res://sound/cutscene_link.gd")
+const Collide := preload("res://levels/collide/collide.gd")
 const FilmTown := preload("res://game/month/film_town.gd")
 
 const LAST_DAY := 4
@@ -206,7 +207,7 @@ func play(scene_name: String, world: Dictionary) -> void:
 	var live := FilmTown.Live.new()
 	live.stage = stage
 	var home: Dictionary = world.town.things_of(["home"])[0]
-	live.day_target = Vector3(home.x + 0.5, home.y, home.z + 0.5)
+	live.day_target = world.get("wakes", Vector3(home.x + 0.5, home.y, home.z + 0.5))
 	_deal_into(scene, world, live)
 	Director.set_stage(scene, live)
 	Engine.time_scale = 1.0
@@ -232,6 +233,33 @@ func play(scene_name: String, world: Dictionary) -> void:
 	Engine.time_scale = 1.0
 
 
+## The places of "A month back" in this month's town, for world.story.marks: where he died, the three ways out, and today's
+## leader at its post. `at`: where he died, `kitten`: where it waits, `ways`: game/end/ways.gd, `today`: day 1 from the deal.
+static func places(town: Object, at: Vector3, kitten: Vector3, ways: Node, today: Dictionary) -> Dictionary:
+	var on := func(p: Vector3) -> Vector3:         # the floor under a point, not the roof over it
+		var y: float = Collide.height_at(town, p.x, p.z, p.y + 0.6)
+		return p if is_nan(y) else Vector3(p.x, y, p.z)
+	var side := Vector3.LEFT * 0.5                # the side he steps back to: level floor for three tiles, and not where the kitten is
+	for d: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
+		if side.length() < 1.0 and (at + d * 2.0).distance_to(kitten) > 1.5 and range(1, 7).all(func(k: int) -> bool: return absf(on.call(at + d * k * 0.5).y - at.y) < 0.1):
+			side = d
+	if kitten.distance_to(at) > 5.0:              # it had not caught up: one picture has to hold both
+		var near: Vector3 = on.call(at - side.normalized() * 1.6)
+		kitten = near if absf(near.y - at.y) < 0.6 else at + Vector3(0, 0, 0.8)
+	var road: Vector3 = ways.where.road
+	var wall: Vector3 = ways.get_node("wall").position
+	var door: Vector3 = ways.where.shutter
+	var leader: Dictionary = today.leader
+	var post: Vector2i = leader.cover if leader.trait == "under cover" and leader.has("cover") else Vector2i(leader.x, leader.z)
+	var stands := Vector3(post.x + 0.5, town.ground[town.idx(post.x, post.y)], post.y + 0.5)
+	var cloth: Dictionary = ways._awning
+	return {"fall": at, "fall_face": at + Vector3(1, 0, 0), "kitten_corner": kitten, "trot_from": kitten,      # shortcut: the film's dogs stay at its own corner, move them when their floor is known
+		"mouth": at + side * 1.8, "gutter_up": at + side * 2.2, "gutter_on": at + side * 3.0,
+		"under_20": road, "num_20": road + Vector3.UP * 2.9, "by_20": on.call(road + Vector3(2.4, 0, 0.6)),
+		"num_9": wall, "by_9": Vector3(cloth.x + cloth.w * 0.5, cloth.y, cloth.z + cloth.d * 0.5), "num_7": door + Vector3.UP * 2.0, "by_7": on.call(door + Vector3(-2.2, 0, 1.4)),
+		"leader": stands, "slip": stands, "slip_look": stands + Vector3(-6, 0, 1)}
+
+
 # What the script cannot know: where Tux lay down, tomorrow's leader and the numbers of the three ways.
 func _deal_into(scene: Dictionary, world: Dictionary, live: FilmTown.Live) -> void:
 	var alone: Array = ALONE.get(world.get("place", {}).get("tag", ""), [])
@@ -239,7 +267,9 @@ func _deal_into(scene: Dictionary, world: Dictionary, live: FilmTown.Live) -> vo
 		scene.marks[["alone_tux", "alone_bare", "alone_kitten"][i]] = Director.mark_of(scene, live, alone[i])
 	var next: Dictionary = world.get("next", {})
 	for beat: Dictionary in scene.beats:
-		if beat.id == "tomorrows-leader" and not next.is_empty():
+		if beat.id == "todays-leader" and world.has("today"):
+			beat.numbers[0].value = world.today.leader.n
+		elif beat.id == "tomorrows-leader" and not next.is_empty():
 			var post := _floor(world.town, next.leader.x, next.leader.z)
 			beat.numbers[0].value = next.leader.n
 			scene.marks.next_leader = post

@@ -7,14 +7,14 @@ One continuous town on a hill by the sea, written as data. Nothing in `levels/` 
 - 240 tiles wide and 36 deep. One tile is one metre. `x` runs east along the shore, `z` runs south toward the sea and the camera, `y` is up. Tile (x, z) covers x to x+1 and z to z+1.
 - Four places side by side, each 60 wide, plus the strip of hill wall behind them. From west to east: Road End, Laundry (home), Fish Market, Harbour Square.
 - Three terraces: the quay at 0, the middle lanes at 6, the top at 12. On each terrace there are three layers of play: the ground, the ledges (2 to 5 above it) and the roofs (6 and more).
-- Walls of rock stand between the places, and rock spurs stand inside them. The plain way on the ground goes down to the quay, up a stair street, over the top and down again. Most crossings also have a way that never touches dog ground, and a short one that is shut by a number or runs over the boats (see "The crossings in the west").
+- Walls of rock stand between the places, and rock spurs stand inside them. Three of the walls are shut from the hill to the sea and have two gates each, one at the top and one on the quay (see "The walls and their gates"). Inside a part of the town the plain way on the ground goes down to the quay, up a stair street, over the top and down again.
 - A height above the ground is a number: a cat that drops from a 4 hits as a 4.
 - What the player learns stays true. The buildings are the same in every life, and the seed only changes who is in them (`deal.md`).
 
 | Place | What it holds | How it is crossed |
 |---|---|---|
-| Road End | the kitten's hole, the road out, the leader's post `slip` at the end of the stone mole | the hill spur is passed on the quay, the sea spur at the top |
-| Laundry | home, the old cat's hollow | the west rock at the quay, the east rock at the quay; the doors to both neighbours are at the top, and the quay door east wears a 4 |
+| Road End | the kitten's hole, the road out, the leader's posts `hill` by the top gate and `slip` at the end of the stone mole | the hill spur is passed on the quay, the sea spur is a wall with two gates that wear a 4 |
+| Laundry | home, the old cat's hollow | the west rock at the quay, the east rock at the quay; the wall to the Fish Market has two gates that wear a 2, the wall to Road End two that wear a 3 |
 | Fish Market | the fish shop, the big tomcat's wall, the leader's post `arcade` | two spurs cut it into three yards |
 | Harbour Square | the grey cat's perch, the sea wall, the leader's post `quay` | a raised stage in the middle, and a road of boats in front |
 
@@ -83,7 +83,7 @@ After any edit: 0 data errors, `reach` and `trap` pass, and nothing that passed 
 | leaders | each day has posts where one jump does not already win the fight |
 | round | the old cat can walk his round on the first day |
 | finds | enough find spots, asking different skills |
-| gates | what each gate shuts, and the way round |
+| gates | nobody gets past a wall with a Push one short of its gates, each gate lets a strong enough cat through, and each ham can be reached before the gate it is for |
 | leap | a cat with a high Leap breaks nothing |
 | arenas | each dog's post has a perch, a hiding place and a loose thing near |
 | marks | the named spots of the cut-scenes are there |
@@ -99,7 +99,7 @@ After any edit: 0 data errors, `reach` and `trap` pass, and nothing that passed 
 | `["yard", x, z, w, d, height]` | ground only a cat reaches | rests, or hops it as a step where a dog must stop |
 | `["jetty", x, z, w, d, height]` | boards over the water, cats only | runs out over the sea |
 | `["opening", x, z, w, d, height]` | a hole a cat fits through | leaves a chasing dog behind |
-| `["gate", x, z, w, d, weight]` | a door on a lane that wears a weight, 4 high | passes with enough Push, or finds the way round |
+| `["gate", x, z, w, d, weight, high]` | a gate on a lane, 4 high; with `high`, solid stone stands over it up to that height, and its number hangs there | raises Push, or brings the big tomcat |
 | `["block", x, z, w, d, h, type]` | something solid, `h` above the ground under it | see the next table |
 | `["cliff", x, z, w, d, height]` | sheer rock, nobody stands on it | goes round, on another layer |
 | `["sea", x, z, w, d]` | water | falls in when a jump is missed |
@@ -204,19 +204,26 @@ Each is an assumption until the owner says otherwise.
 7. [ASSUMPTION] The way with the big fish from a leader's post to a sleeping place is made long by winding the ways or moving the post, never by moving a cat's place.
 8. [ASSUMPTION] The camera sees through a railing. A lamp post is treated the same way.
 9. [ASSUMPTION] With the fish, a way from a leader's post to a sleeping place passes if it takes 12 seconds or more, or crosses two different troubles: a dog's line of sight, a jump the fish makes harder, a gate that wears a number. A post is legal if at most one open sleeping place fails; that one is the day's near cat. From every legal post there must also be a way home out of every dog's sight, and it must cost at least a third more time than the quick way. The best place for a fight is never given up to meet a number.
-10. [ASSUMPTION] The quay door between the Laundry and the Fish Market stands open on day 1 and is shut, with its 4, from day 2. On day 1 the player follows the old cat through it; the next day the same way asks for a number.
-11. [ASSUMPTION] Every crossing has three ways that are not equal: a plain one on the ground that a dog holds, a hard one over the roofs or ledges, and a short one shut by a number or a hidden one that costs more.
+10. [ASSUMPTION] Each played day opens one more part of the town: a 2 on the first day, a 3 on the second, a 4 on the third. The owner ruled that a gate is the only way through and that the first one opens to Tux as he is.
+11. [ASSUMPTION] A wall has two ways through, the low gate and the high gate, and no third. A spur inside a part of the town has three ways that are not equal: a plain one on the ground that a dog holds, a hard one over the roofs or ledges, and a hidden or a wet one that costs more.
+
+## The walls and their gates
+
+| Wall | Its two gates | What a strong enough cat finds behind it | The ham on this side |
+|---|---|---|---|
+| Between the Laundry and the Fish Market | 2, at the top and on the quay | the lower town: the old cat's round, the posts `arcade` and `quay`, the big tomcat, the grey cat | none is needed |
+| Between the Laundry and Road End | 3, at the top and on the quay | the kitten's hole, the post `hill` | on the ledge over the quay gate, on the market hall, or on the tall house under the terrace |
+| The sea spur, Road End | 4, at the top and on the quay | the mole, the post `slip`, the road out | on the ledge by the wall, on the roof by the sea spur, or on the boat in the bay |
+
+A wall is `cliff` rows with no gap, 20 above the quay beside a yard and 16 beside a roof, so that no jump, bounce or claw catch clears it. The check `gates` proves it on the graph with a Leap of 8. The gate beside the kitten's hole wears a 6 and stands in no wall: it shuts a porch in the front of the house, under stone, with houses on its three other sides. [ASSUMPTION] The kitten's milk lies at the back of it. Until 30 December 2026 it was an alley open to the roofs and the top lane, and the owner walked round the gate.
 
 ## The crossings in the west
 
 | Crossing | On the ground | Off dog ground | The third way |
 |---|---|---|---|
-| Sea spur, Road End | up the corner stairs and over the pass at the top, past `re-2`, `re-9` and `re-3` | crate, raised step, crate over the pass, through the pigeons | the quay door at its foot, which wears a 5 |
 | Hill spur, Road End | the quay, past the sleeper `re-5` | crate, raised step, crate, through the gulls | three boats, out over the sea |
-| Rib between Road End and the Laundry | the top door, past `re-7` and `yard-5` | the saddle, through the pigeons | the quay door, which wears a 6 |
 | West rock, Laundry | the quay, past `yard-6` and `yard-3` | crate, step, awning, through the gulls | two boats |
 | East rock, Laundry | the quay, past the sleeper `yard-2` | the cracked strip and a long jump to the step | the jetty and two boats, through the pigeons |
-| Rib between the Laundry and the Fish Market | the top door, past `yard-8` | the saddle, under the crow | the quay door, which wears a 4 and stands open on day 1 |
 
 At three crossings the ways take about the same time, one to three seconds, and differ by the trouble they carry:
 

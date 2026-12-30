@@ -102,6 +102,14 @@ static func boxes(town: TownScript) -> Array:
 				leaf.x0 = (float(b.x0) + float(b.x1)) / 2.0 - 0.1
 				leaf.x1 = float(leaf.x0) + 0.2
 			out.append(leaf)
+			var high := int(town.arch.get(town.idx(int(b.x0), int(b.z0)), 0))
+			if high > 0:                               # and an arch has solid stone from the top of its leaf up
+				var stone: Dictionary = b.duplicate()
+				stone.what = "arch"
+				stone.weight = leaf.weight
+				stone.y0 = float(b.y1) + 4.0
+				stone.y1 = float(b.y1) + high
+				out.append(stone)
 	for i in n:                                        # stairs: three steps to a tile
 		if town.cell[i] != TownScript.STAIRS:
 			continue
@@ -160,7 +168,7 @@ static func _key(town: TownScript, i: int, pass_n: int) -> String:
 static func color_of(b: Dictionary) -> Color:
 	match b.what:
 		"sea": return C_SEA
-		"cliff": return C_CLIFF
+		"cliff", "arch": return C_CLIFF
 		"lane", "gate": return C_LANE
 		"leaf": return C_GATE
 		"stairs": return C_STEP
@@ -224,7 +232,7 @@ static func build(town: TownScript, opts := {}) -> Node3D:
 			cs.shape = shape
 			cs.position = pos
 			body.add_child(cs)
-		if labels == "all" and not (b.what in ["sea", "cliff", "under", "lane", "stairs", "gate", "leaf"]) and size.x * size.z >= 2.0:
+		if labels == "all" and not (b.what in ["sea", "cliff", "under", "lane", "stairs", "gate", "leaf", "arch"]) and size.x * size.z >= 2.0:
 			var num := int(round(size.y)) if not b.thin and b.what != "yard" and b.what != "opening" else -1
 			_label(root, (str(num) if num >= 0 else "") , Vector3(pos.x, float(b.y1) + 0.3, pos.z), Color(0.1, 0.1, 0.2), 40)
 	if labels != "none":

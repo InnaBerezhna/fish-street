@@ -20,7 +20,7 @@ const TownScript := preload("res://levels/town.gd")
 const Loader := preload("res://levels/loader.gd")
 
 const HOUSES := ["house", "tall", "shop", "laundry", "shed", "tower"]
-const GROUNDS := ["sea", "cliff", "lane", "yard", "gate", "opening", "under", "leaf", "stairs"]
+const GROUNDS := ["sea", "cliff", "lane", "yard", "gate", "opening", "under", "leaf", "stairs", "arch"]
 
 # the ground
 const SQUARE := Color("f5e7c6")
@@ -613,6 +613,14 @@ static func _things(root: Node3D, town: TownScript, s: Structure, styles: Dictio
 
 static func _gates(root: Node3D, boxes: Array, out: Dictionary) -> void:
 	for b: Dictionary in boxes:
+		if b["what"] == "arch":
+			var over := 0.0
+			for c: Dictionary in boxes:                # the rock on its sea side
+				if c["what"] == "cliff" and float(c["x0"]) <= float(b["x0"]) and float(c["x1"]) > float(b["x0"]) and float(c["z0"]) <= float(b["z1"]) and float(c["z1"]) > float(b["z1"]):
+					over = maxf(over, float(c["y1"]) - float(b["y0"]))
+			var stone := Kit.arch(float(b["x1"]) - float(b["x0"]), float(b["z1"]) - float(b["z0"]), float(b["y1"]) - float(b["y0"]), int(b["weight"]), ROCK, ROCK_TOP, over)
+			stone.position = Vector3(float(b["x0"]), float(b["y0"]), float(b["z0"]))
+			root.add_child(stone)
 		if b["what"] != "leaf":
 			continue
 		var along_x: bool = float(b["x1"]) - float(b["x0"]) >= float(b["z1"]) - float(b["z0"])

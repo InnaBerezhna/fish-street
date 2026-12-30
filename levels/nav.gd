@@ -133,6 +133,8 @@ func _ceiling(a: int) -> int:                         # the lowest thin top over
 
 func _wall(i: int, y: int) -> bool:                   # is this tile solid above height y?
 	var c := town.cell[i]
+	if town.arch.has(i) and y >= town.ground[i] + 4:
+		return true                                   # the stone over a gate, shut or open
 	if c == TownScript.GATE and town.btype[i] > push:
 		return y < town.ground[i] + 4                 # a shut gate is a grille 4 tiles high
 	return c == TownScript.CLIFF or (c != TownScript.SEA and c != TownScript.VOID and town.top[i] > y)

@@ -46,13 +46,31 @@ func way(from: Vector3, to: Vector3) -> PackedVector3Array:
 	return PackedVector3Array([to]) if _open(from, to) else way_tiles(from, to)
 
 
-func way_tiles(from: Vector3, to: Vector3) -> PackedVector3Array:
+## The tile a dog at this place walks from, or -1.
+func _start(from: Vector3) -> int:
 	var start := -1
 	for dz in range(-2, 3):
 		for dx in range(-2, 3):
 			var b := _dog_node(floori(from.x) + dx, floori(from.z) + dz)
 			if b >= 0 and (start < 0 or point(b).distance_squared_to(from) < point(start).distance_squared_to(from)):
 				start = b
+	return start
+
+
+## How many tiles of road lie between one place, or the lane nearest to it, and each of these. INF where no road joins them.
+func gaps(to: Vector3, places: Array) -> Array:
+	var goal := -1
+	for a in n:
+		if n_class[a] == 0 and (goal < 0 or point(a).distance_squared_to(to) < point(goal).distance_squared_to(to)):
+			goal = a
+	var dist: PackedInt32Array = search([goal]).dist
+	return places.map(func(p: Vector3) -> float:
+		var a := _start(p)
+		return dist[a] / 1000.0 if a >= 0 and dist[a] >= 0 else INF)
+
+
+func way_tiles(from: Vector3, to: Vector3) -> PackedVector3Array:
+	var start := _start(from)
 	if start < 0:
 		return PackedVector3Array()
 	var s := search([start])

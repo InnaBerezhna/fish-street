@@ -43,7 +43,7 @@ static func build(town: TownScript, parent: Node3D) -> Dictionary:
 				a.y = -3.0                     # deep, so a fast fall cannot skip it
 				_box(sea, a, z)
 				continue
-			"cliff":
+			"cliff", "arch":
 				_box(cliff, a, z)
 				continue
 			"gate":

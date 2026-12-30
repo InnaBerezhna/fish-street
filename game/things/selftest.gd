@@ -168,7 +168,8 @@ func ground() -> void:
 	ok(things.preview(t, W, [dog(from + E * 1.0)]).dog == null, "a dog behind is not hit")
 	ok(things.preview(t, W, [dog(from + W * 2.0 + Vector3.UP * 4.0)]).dog == null, "a dog on a ledge over the line is not hit")
 	t = fresh("a can by the top door")
-	ok(things.preview(t, E, [dog(t.position + E * 2.0)]).dog == null, "a wall stops it before the dog behind")
+	t.position += E * 1.0                                         # to the gate: shut on this day
+	ok(things.preview(t, E, [dog(t.position + E * 2.0)]).dog == null, "a shut gate stops it before the dog behind")
 	t = fresh("a float at the head of the alley stairs")
 	r = things.preview(t, S, [])
 	ok(not r.fell and r.lands.y < t.position.y - 3.0, "it rolls down stairs")

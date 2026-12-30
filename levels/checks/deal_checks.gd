@@ -10,7 +10,7 @@ const TownScript := preload("res://levels/town.gd")
 const NavScript := preload("res://levels/nav.gd")
 const M := preload("res://levels/metrics.gd")
 const Deal := preload("res://levels/deal.gd")
-const CHECKS := ["same", "differ", "places", "numbers", "gated", "stays", "clear", "posts", "ways", "fish", "watch", "ramp", "quickest", "roofs"]
+const CHECKS := ["same", "differ", "places", "numbers", "gated", "stays", "posts", "ways", "fish", "watch", "ramp", "quickest", "roofs"]
 
 # --- the measure, all [ASSUMPTION] ---
 const WAIT := {"terrier": 2.0, "hound": 4.0, "whippet": 3.0, "bulldog": 5.0, "leader": 0.0}   # seconds a cat waits or goes round to pass one
@@ -97,7 +97,7 @@ func check_places() -> Dictionary:
 	for m: Dictionary in months:
 		for s: Dictionary in m.stages:
 			var seen := {}
-			for list: String in ["dogs", "pack", "last", "troubles", "finds", "fish", "milk", "catnip", "loose"]:
+			for list: String in ["dogs", "pack", "last", "troubles", "finds", "hams", "fish", "milk", "catnip", "loose"]:
 				for e: Dictionary in s[list]:
 					dealt += 1
 					var th: Dictionary = rows.get(e.row, {})
@@ -113,7 +113,7 @@ func check_places() -> Dictionary:
 						for p: Vector2i in e.round:
 							if not town.is_dog_ground(town.idx(p.x, p.y)):
 								notes["%s walks where no dog can stand, at %d,%d" % [th.name, p.x, p.y]] = true
-			for want: Array in [["finds", 3 if s.day < 3 else 0], ["pack", Deal.RULES.pack[s.day] if s.day < 3 else 0], ["fish", Deal.RULES.fish[s.day]], ["milk", 2], ["catnip", 1]]:
+			for want: Array in [["finds", 3 if s.day < 3 else 0], ["pack", Deal.RULES.pack[s.day] if s.day < 3 else 0], ["hams", 2 if s.day < 3 else 0], ["fish", Deal.RULES.fish[s.day]], ["milk", 2], ["catnip", 1]]:
 				if (s[want[0]] as Array).size() != int(want[1]):
 					notes["%s has %d %s and wants %d, on some seed (first seen: %d)" % [s.name, s[want[0]].size(), want[0], want[1], m.seed] if not notes.has(str(s.name) + want[0]) else ""] = true
 					notes[str(s.name) + want[0]] = true
@@ -162,42 +162,37 @@ func check_numbers() -> Dictionary:
 	return {"ok": not notes.any(func(n: String) -> bool: return n.begins_with("FAULT") or " in metrics.gd" in n), "notes": notes, "text": "compared with the balance model" + text}
 
 
-## A dog behind a shut gate is gate_plus higher than its kind is on that day, and no other dog is. Which rows are behind
-## is measured here on the cat's graph (walking only, with this stage's doors against every gate open) and not by the deal's own walk.
+## Nothing a day asks for lies behind a gate its cat cannot open: the leader, the finds, the food, the cats and the places to sleep.
+## Measured on the cat's graph of that day, not by the deal's own sum. A ham lies one section before the gate it is for.
 func check_gated() -> Dictionary:
 	_build_maps()
-	var all := NavScript.new()
-	all.build(town, {"push": Deal.RULES.shutter - 1})
-	var h: Dictionary = town.things_of(["home"])[0]
-	var lane := -1                                  # the lane nearest home
-	for a in all.n:
-		if all.n_class[a] == 0 and (lane < 0 or _off(all.n_cell[a], h) < _off(all.n_cell[lane], h)):
-			lane = a
-	var from := all.n_cell[lane]
-	var free: PackedInt32Array = all.search([lane], {"forbid": NavScript.JUMP, "allow": NavScript.STEP}).dist
-	var far := {}                                   # open doors -> the rows behind the shut ones
+	var reach := {}
 	for key: String in maps:
-		var nv: NavScript = maps[key].nav
-		var now: PackedInt32Array = nv.search([nv.base[from]], {"forbid": NavScript.JUMP, "allow": NavScript.STEP}).dist
-		far[key] = {}
-		for row: Dictionary in town.things_of(["dog", "pack", "last"]):
-			var i := town.idx(row.x, row.z)
-			if now[nv.base[i]] != free[all.base[i]]:
-				far[key][row.id] = true
+		reach[key] = maps[key].nav.search([maps[key].home]).dist
 	var notes := {}
-	var count := [0, 0]
+	var asked := 0
 	for m: Dictionary in months:
 		for i in range(1, 5):
 			var s: Dictionary = m.stages[i]
-			for g: Dictionary in s.dogs + s.pack + s.last:
-				var kind_n: int = Deal.RULES.dog_n[g.kind]
-				if g.name != Deal.COLLAR and not g.kind in Deal.RULES.steady:
-					kind_n = int(round(kind_n * float(Deal.RULES.day_scale[i - 1])))
-				var back: bool = far[Deal.doors(s)].has(g.row)
-				count[int(back)] += 1
-				if g.n != kind_n + (2 if back else 0):
-					notes["%s, %s %s is a %d and should be a %d%s" % [s.name, g.kind, g.name, g.n, kind_n + (2 if back else 0), ", behind a shut gate" if back else ""]] = true
-	return {"ok": notes.is_empty() and count[1] > 0, "notes": notes.keys(), "text": "dogs behind a shut gate=%d others=%d with a wrong number=%d" % [count[1], count[0], notes.size()]}
+			var mp := map_for(s)
+			var all: Array = [["the leader at the %s" % s.leader.post, s.leader]]
+			for list: String in ["finds", "fish", "milk", "catnip"]:
+				all.append_array(s[list].map(func(e: Dictionary) -> Array: return [e.type, e]))
+			if s.day < 3:
+				all.append(["the grey cat", s.grey_seat])
+				all.append_array(s.hams.filter(func(e: Dictionary) -> bool: return int(e.which) <= s.day + 1).map(func(e: Dictionary) -> Array: return ["ham " + e.which, e]))
+				all.append_array(town.things_of(["sleep"]).filter(func(e: Dictionary) -> bool: return e.tag != ("kitten" if s.day == 0 else "old")).map(func(e: Dictionary) -> Array: return ["the bed of " + e.tag, e]))
+			var ahead: Array = s.finds.filter(func(f: Dictionary) -> bool: return f.early)      # behind the gate that today's ham opens: tomorrow's town reaches it
+			if ahead.size() != (1 if s.day < 2 else 0):
+				notes["%s has %d finds behind its next gate" % [s.name, ahead.size()]] = true
+			for one: Array in all:
+				asked += 1
+				if one[1] in ahead:
+					if reach[Deal.doors(m.stages[i + 1])][map_for(m.stages[i + 1]).nav.node_at(one[1].x, one[1].z)] < 0:
+						notes["%s: the find behind the next gate, at %d,%d, cannot be reached" % [s.name, one[1].x, one[1].z]] = true
+				elif reach[Deal.doors(s)][mp.nav.node_at(one[1].x, one[1].z)] < 0:
+					notes["%s: %s at %d,%d cannot be reached with a Push of %d" % [s.name, one[0], one[1].x, one[1].z, Deal.STRENGTH[s.day]]] = true
+	return {"ok": notes.is_empty(), "notes": notes.keys(), "text": "things asked for=%d out of reach=%d" % [asked, notes.size()]}
 
 
 func _off(i: int, h: Dictionary) -> float:
@@ -217,7 +212,7 @@ func check_stays() -> Dictionary:
 			for t: Dictionary in a.troubles:
 				bad += 0 if t in b.troubles else 1
 			for k in a.gates.size():
-				bad += 1 if b.gates[k].open and not a.gates[k].open else 0
+				bad += 1 if (a.gates[k].open and not b.gates[k].open) or a.gates[k].weight != b.gates[k].weight else 0
 			bad += 1 if i < 4 and range(1, i).any(func(j: int) -> bool: return m.stages[j].leader.post == b.leader.post) else 0
 		for i in range(2, 4):                       # the day's new kind is in every valley
 			for p in town.places.size():
@@ -246,7 +241,7 @@ func _build_maps() -> void:
 			Deal.apply(t, s)
 			t.things = town.things          # only the gates matter to the graph
 			var nv := NavScript.new()
-			nv.build(t)
+			nv.build(t, {"push": Deal.STRENGTH[s.day]})
 			var h: Dictionary = town.things_of(["home"])[0]
 			maps[g] = {"town": t, "nav": nv, "home": nv.node_at(h.x, h.z), "layers": [], "paths": {}}
 			for layer in 3:                 # a second of walking off this layer counts for much more than one on it
@@ -316,8 +311,9 @@ func flat(nv: NavScript, path: PackedInt32Array) -> Array:
 	return out
 
 
-## Ruling 9: with the fish, at most one open sleeping place is nearer than 12 seconds, another is far, and the
-## near cat is another one on each played day. The way counts on time alone here, not on two troubles.
+## Ruling 9: with the fish, at most one open sleeping place is nearer than 12 seconds, another is far, and the near cat of the
+## first day is not the near one again. The two later days may both end near the kitten: its end of town is the last to open.
+## The way counts on time alone here, not on two troubles.
 func check_posts() -> Dictionary:
 	_build_maps()
 	var notes := {}
@@ -344,9 +340,9 @@ func check_posts() -> Dictionary:
 				used[key] = secs.find_key(by[0])
 				notes["%s: %s%s" % [key, str(secs), "" if ok else " <- two cats nearer than 12 seconds"]] = true
 				gap = minf(gap, by[2] - by[0])
-			nearest[used[key]] = true
-		months_bad += 0 if nearest.size() == 3 else 1
-	return {"ok": bad == 0 and months_bad == 0, "notes": notes.keys(), "text": "days and posts tried=%d wrong=%d, months where one cat is the near one twice=%d, the far cat is at least %.0f s further than the near one" % [used.size(), bad, months_bad, gap]}
+			nearest[i] = used[key]
+		months_bad += 1 if nearest[1] in [nearest[2], nearest[3]] else 0
+	return {"ok": bad == 0 and months_bad == 0, "notes": notes.keys(), "text": "days and posts tried=%d wrong=%d, months where the first day's near cat is the near one again=%d, the far cat is at least %.0f s further than the near one" % [used.size(), bad, months_bad, gap]}
 
 
 ## With watch_home, one of the day's own dogs looks across the quick way home on the second and third day.
@@ -392,61 +388,14 @@ func watchers(mp: Dictionary, s: Dictionary) -> Array:
 	return out
 
 
-## Ruling 11: at every gate the way that is clear this month is clear: an open door, no dog, or no roof trouble.
-func check_clear() -> Dictionary:
-	var bad := 0
-	var count := {}
-	for m: Dictionary in months:
-		for i in range(1, 5):
-			var s: Dictionary = m.stages[i]
-			for g: Dictionary in s.gates:
-				if i == 1 and g.clear != "":
-					count[g.clear] = int(count.get(g.clear, 0)) + 1
-				bad += 1 if g.clear == "door" and not g.open else 0
-				bad += 1 if g.clear != m.stages[1].gates[s.gates.find(g)].clear else 0
-				if g.clear == "ground":
-					bad += s.dogs.filter(func(e: Dictionary) -> bool: return Deal.near_gate(e, g) and not Deal.GENTLE.has(e.name) and e.name != Deal.STOP_TWO).size()
-				if g.clear == "roofs":              # nothing but the gate's toll, or another gate's
-					bad += s.troubles.filter(func(e: Dictionary) -> bool: return Deal.near_gate(e, g) and not s.gates.any(func(o: Dictionary) -> bool: return o.toll == e.row)).size()
-				bad += 1 if g.weight == Deal.OLD_DOOR and g.open != (i == 1) else 0
-	return {"ok": bad == 0, "text": "clear ways that are held, or doors that are wrong=%d | clear over the seeds: %s" % [bad, str(count)]}
-
-
-var _shut_nav: NavScript          # the graph with every gate shut
-
-
-## The roof troubles on the ways over the tops from one side of a gate to the other, every gate shut: the way that keeps to the
-## roofs, and the quickest.
-func past(g: Dictionary) -> Array:
-	if _shut_nav == null:
-		_shut_nav = NavScript.new()
-		_shut_nav.build(town)
-	var nv := _shut_nav
-	var side: int = town.w if g.tiles.has(int(g.tiles[0]) + 1) else 1
-	var cost := PackedInt32Array()
-	cost.resize(nv.n)
-	for a in nv.n:
-		cost[a] = 0 if nv.layer(a) == 2 else 1500
-	var met := {}
-	for opts: Dictionary in [{"cost": cost}, {}]:
-		var r: Dictionary = nv.search([nv.base[int(g.tiles[0]) - side]], opts)
-		for th: Dictionary in Deal.met_up(town.things_of(Deal.TROUBLES), flat(nv, nv.path(r.prev, nv.base[int(g.tiles[0]) + side]))):
-			met[th.id] = th
-	return met.values()
-
-
 ## The owner's playtest: "the platforming is almost free". On day 1 a crow, a cracked strip and the live wire or wet tin lie within
-## 30 tiles of home, the quickest roof way costs something on every day, and so does the way over the tops past every shut gate.
+## 30 tiles of home, and the quickest roof way costs something on every day.
 func check_roofs() -> Dictionary:
 	_build_maps()
 	var home: Dictionary = town.things_of(["home"])[0]
 	var near := func(e: Dictionary) -> bool: return Deal._box_gap(e, home.x, home.z) <= 30.0
 	var tin := range(town.w * town.d).any(func(i: int) -> bool: return town.block_name(i) == "tin" and _off(i, home) <= 30.0)
-	var tolls := {}
-	for g: Dictionary in months[0].stages[1].gates:
-		if not Deal._gates(1, town).any(func(e: Dictionary) -> bool: return e.hole and e.x == g.x and e.z == g.z):
-			tolls["%d,%d" % [g.x, g.z]] = past(g).map(func(th: Dictionary) -> int: return th.id)
-	var bad := {"home": 0, "gate": 0, "way": 0}
+	var bad := {"home": 0, "way": 0}
 	var count := [0, 0, 0, 0]
 	var most := 0
 	var best := 0
@@ -462,12 +411,8 @@ func check_roofs() -> Dictionary:
 			var s: Dictionary = m.stages[i]
 			count[i - 1] += s.troubles.size()
 			bad.way += 1 if trouble_of(m, i).roofs <= 0.0 else 0
-			for g: Dictionary in s.gates:
-				var on: Array = tolls.get("%d,%d" % [g.x, g.z], [])
-				if not g.open and tolls.has("%d,%d" % [g.x, g.z]) and not s.troubles.any(func(e: Dictionary) -> bool: return e.row in on):
-					bad.gate += 1
-	return {"ok": bad.values().max() == 0, "text": "first days without a crow, a strip and a live wire or wet tin near home=%d | shut gates with a free roof way=%d | days with a free roof way to the leader=%d | troubles in the town: %s | most near home on day 1=%d, seed %d" % [
-		bad.home, bad.gate, bad.way, str(count.map(func(n: int) -> String: return "%.1f" % (float(n) / seeds))), most, best]}
+	return {"ok": bad.values().max() == 0, "text": "first days without a crow, a strip and a live wire or wet tin near home=%d | days with a free roof way to the leader=%d | troubles in the town: %s | most near home on day 1=%d, seed %d" % [
+		bad.home, bad.way, str(count.map(func(n: int) -> String: return "%.1f" % (float(n) / seeds))), most, best]}
 
 
 func _each_stage(f: Callable) -> Array:           # runs f(month, stage index) for every played stage on all cores

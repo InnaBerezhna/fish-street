@@ -47,17 +47,36 @@ const NOT_KEPT := "%s had fewer than two of your nights."     # [ASSUMPTION] the
 # [ASSUMPTION] every word of the goal's two lines: what to do now, and under it the next useful step. The owner read the old ones and saw no goal
 const STEAL := "TAKE THE LEADER DOG'S BIG FISH · FOLLOW THE ARROW"
 const PICK_UP := "THE BIG FISH IS ON THE GROUND · WALK ONTO IT"
-const HELP := "EACH SUN BUYS ONE HELP: A WHITE BOX, BALL OR CONE, OR A FED TOMCAT"
+const HELP := "EACH SUN BUYS ONE HELP: FOLLOW THE SMALL ARROW TO A POWER, OR FEED THE BIG TOMCAT"
 const FINDS := "STAND STILL ON A WHITE BOX: PUSH GROWS · BALL: HIT · CONE: LEAP"
+const EAT := "EAT THE HAM: THE GATE ON THE WAY NEEDS A PUSH OF %d · FOLLOW THE ARROW"
+const HAM := "STAND STILL ON THE HAM: PUSH GROWS BY 1, FOR ONE SUN"
 const DROP_IT := "LAND ON THE LEADER, OR LAY A SMALL FISH NEAR IT: IT DROPS THE BIG ONE"
-const GATE_SHUT := "GATE NEEDS %d, YOU PUSH %d · GIVE THE BIG TOMCAT A SMALL FISH: HE HAS 6"
-const GATE_OPENS := "THIS GATE NEEDS %d AND YOU HAVE %d · PUSH IT WITH THE PAW: Y OR K"
+const GATE_SHUT := "GATE NEEDS %d, YOU PUSH %d · "         # and one of the next three
+const GATE_HAM := "EAT THE HAM, OR FEED THE BIG TOMCAT: HE HAS 6"
+const GATE_NOT_NOW := "NOT TODAY: THE HAM FOR IT HANGS FROM NOON TO DUSK"
+const GATE_HOLE := "ONLY THE BIG TOMCAT CAN PUSH IT: THE KITTEN'S MILK IS BEHIND IT"
+# [ASSUMPTION] near a way out before the last day: what it is, and which of his three numbers opens it. The owner: "this 20 is nothing?"
+const LATER := {"road": "A WAY OUT OF TOWN: ON THE LAST DAY A LEADER OF %d STANDS HERE. GROW YOUR HIT",
+	"wall": "A WAY OUT OF TOWN: ON THE LAST DAY BOUNCE %d UP FROM THE AWNING. GROW YOUR LEAP",
+	"shutter": "A WAY OUT OF TOWN: ON THE LAST DAY IT NEEDS A PUSH OF %d. GROW YOUR PUSH"}
+const GROWS := {"hit": "HIT %d: YOUR LANDINGS AND CLAWS HIT HARDER", "leap": "LEAP %d: AWNINGS THROW YOU HIGHER", "push": "PUSH %d: YOU OPEN HEAVIER GATES"}
+const WHILE := {"alone": "IT COUNTS WHILE NO CAT WALKS WITH YOU", "pack": "IT COUNTS WHILE A CAT WALKS WITH YOU", "wet": "IT COUNTS ON A WET DAY", "dry": "IT COUNTS ON A DRY DAY"}
+const GATE_OPENS := "THIS GATE NEEDS %d AND YOU HAVE %d · WALK INTO IT, OR PAW IT: Y OR K"
 const GET_HOME := "STAND STILL ON THE BED TO WIN THE DAY · THE PACK IS AFTER THE FISH"
 const WAY_OUT := {"road": "ROAD: FLATTEN THE LAST LEADER, ITS NUMBER IS %d", "wall": "SEA WALL: BOUNCE UP FROM ITS AWNING, %d TILES HIGH", "shutter": "SHUTTER: IT NEEDS A PUSH OF %d, YOU HAVE %d"}
-const FIRST := "FIND THE LEADER: FOLLOW THE ARROW"      # the first morning says it once, in the middle of the screen
+const FILM: Dictionary = preload("res://cutscene/demo/stage.gd").MARKS
+const AT_GATE := "WALK INTO THE GATE BESIDE THE OLD CAT · FOLLOW THE ARROW"      # [ASSUMPTION] the words, and the next two
+const SHOWS := "BESIDE THE OLD CAT TO HIS NEXT STOP: HE SHOWS YOU THE PACK, FOR ONE SUN"
+const SHOWS_GATE := "THE BIG NUMBER IS WHAT THE GATE NEEDS. PUSH IS WHAT YOU HAVE"
+const NEAR_CAT := 7.0             # [ASSUMPTION] this near a cat, the second line says what it wants
+const GREY_WAY := "THE GREY CAT: STAND BY HER, TURN YOUR BACK AND PRESS NOTHING. SHE COMES, FOR ONE SUN"      # [ASSUMPTION] the words. The owner: "grey cat does nothing?"
+const TOM_WAY := "THE BIG TOMCAT: LAY A SMALL FISH BEFORE HIM. HE COMES, FOR ONE SUN"
+const KEEP_UP := "KEEP UP WITH THE OLD CAT"
 const POINTS := ["THE LEADER", "HOME", "WAY OUT"]       # the word on the pointer, with its distance in tiles
 const TONIGHT := "TAKE THE BIG FISH TO %s'S BED · FOLLOW THE ARROW"
 const BEDS := {"old": "THE OLD CAT", "tomcat": "THE BIG TOMCAT", "grey": "THE GREY CAT", "kitten": "THE KITTEN"}
+const LEAN := 0.5                 # build rule 2: walking into a gate for this long pushes it, also with the big fish in his mouth
 const LEAD := 0.25                # the camera looks this many seconds ahead of the cat
 const PACK_COMES := 15.0          # [ASSUMPTION] the noise brings the pack after this long, and the pack ends the opening. It was 40: the owner walked about, saw no dog and fell into the sea
 const OPENING_WIDE := 1.5         # [ASSUMPTION] the opening is seen from this much further off, so the dogs in the streets round home are on screen from its first second
@@ -74,6 +93,7 @@ var opening := false              # the last day, played once before the month: 
 var clock := 0.0                  # seconds of the opening
 var hunted := false               # the opening's pack is out for him
 var _bit_at := -INF
+var _leaned := 0.0                # seconds he has walked into a shut gate
 var watch: Node3D                 # the camera looks at this and not at Tux: the kitten, when the opening is over
 var ways: Node3D                  # the three ways out and their numbers
 var films := false                # a test that wants the night films without the title sets this
@@ -120,6 +140,8 @@ var street: Control               # the street display
 var labels: CanvasLayer           # numbers over dogs, and the fight display
 var eye := Vector3.ZERO           # where the camera looks, trailing the cat
 var lead := Vector3.ZERO          # how far ahead of him it looks now
+var slept := {}                   # the row of the place where he lay down last night
+var _abed := false                # he has not left the place he woke at
 var zoom := 1.0
 
 
@@ -225,6 +247,10 @@ func day(stage_index: int) -> void:
 	solid_gates = Collide.build(town, self).gates
 	gates = Gates.new()
 	add_child(gates)
+	gates.opened.connect(func(_gate: Dictionary) -> void:
+		cats.gates_moved()
+		pack.ground.build(town, {"push": 0})           # [ASSUMPTION] a gate Tux opened is open to the dogs too, or the way home would end at it
+		_goal())
 	sun = Look.light(self, "noon").sun
 	Look.set_grade("noon", sun)
 	cam = Look.camera(self, Vector3.ZERO)
@@ -275,7 +301,7 @@ func day(stage_index: int) -> void:
 	pack.watch(cat, func() -> bool: return cat.sneak or cat.velocity.length() < 0.2)
 	walk_home = "calm" in pack
 	if walk_home:                                      # the dogs' rule: nothing chases a cat that keeps beside the old cat
-		pack.calm = func() -> bool: return cats.beside_old()
+		pack.calm = func() -> bool: return cats.calms() or _abed
 	flow = Flow.new()
 	flow.learned = learned
 	flow.game = self
@@ -296,8 +322,13 @@ func day(stage_index: int) -> void:
 			if at.distance_to(cats.tom.position) <= 2.5:
 				pack.eaten(at)
 		today.spend("act"))
+	cats.act_done.connect(func(_who: String) -> void: _goal())
+	cats.sets_off.connect(func(stop: int) -> void:
+		if stop > 0:                                   # [ASSUMPTION] the gate he tapped is still shut and he is off to the next stop: he shows how it is done
+			gates.try(cats.old.position, Deal.STRENGTH[0]))
 	cats.stop_walked.connect(_stop_walked)
 	cats.home_lost.connect(func() -> void: pack.noise(cat.position, PACK_HEARS))     # he ran or fell behind on the walk home: the pack comes
+	cats.taps.connect(func() -> void: Sound.play("dull_knock", cats.old.position))
 	cats.stop_lost.connect(func(i: int) -> void:
 		if i > 0 or not FIRST_STOP_FREE:
 			today.spend("stop"))                           # the-day rule 19: the step is spent all the same
@@ -305,6 +336,12 @@ func day(stage_index: int) -> void:
 	today.light_changed.connect(_light)
 	today.dusk.connect(func() -> void: Look.set_grade("dusk", sun))
 	today.find_taken.connect(_find)
+	today.ham_eaten.connect(func(_ham: Dictionary, where: Vector3) -> void:
+		pack.noise(where, M.HEAR_CRASH)                # as loud as a find (build rule 10)
+		build.hams += 1
+		_numbers()
+		goal.say(_grown("push"))
+		_goal())
 	today.milk_drunk.connect(func() -> void:
 		flow.tux.hearts += 1
 		_hearts())
@@ -365,10 +402,25 @@ func day(stage_index: int) -> void:
 	morning()
 
 
+## Where the morning of this day finds him: the first beside the old cat, where the film leaves them, the next two where he lay down
+## the night before (the owner's word: the days all began on one spot, "like nothing has happened"), the last at home on the roof.
+func wakes(day_of := -1) -> Vector3:
+	day_of = index if day_of < 0 else day_of
+	var row: Dictionary = town.things_of(["home"])[0]
+	var home := Vector3(row.x + 0.5, row.y, row.z + 0.5)
+	if day_of == 1:
+		return FILM.start_tux
+	if not day_of in [2, 3] or slept.is_empty():
+		return home
+	var at := Vector3(slept.x + 0.5, slept.y, slept.z + 0.5)
+	# never shut in: from his bed he can open every gate on the way home, and the deal has everything within reach of home
+	return at if Deal.needs(month.stages[day_of].gates, floori(at.x), row.x) <= 2 + build.number("push") else home
+
+
 ## The morning again: Tux at home with every heart. The town stays as the day was dealt.
 func morning() -> void:
-	var home: Dictionary = town.things_of(["home"])[0]
-	cat.put(Vector3(home.x + 0.5, home.y, home.z + 0.5))
+	cat.put(wakes())
+	_abed = not opening
 	eye = cat.position
 	zoom = OPENING_WIDE if opening else 1.0            # a morning after a wide fight does not start pulled back
 	feel.calm()
@@ -382,8 +434,10 @@ func morning() -> void:
 	today.set_physics_process(true)                # a death in the middle of a fight left it off
 	street.light.visible = true
 	street.light.modulate.a = 1.0
-	today.start(town, stage, cat, pack, dressed)
+	today.start(town, stage, cat, pack, dressed, build.hams)
 	cats.start(town, stage, cat, [] if opening else bonds.walks(index))
+	if index == 1 and not opening:
+		cats.lead_on(FILM.start_kitten)
 	lessons.start(cats.kitten, cat)
 	beside = cats.with_tux.duplicate()             # a cat that had a night walks beside Tux from the morning
 	ways.start(town, cat, pack)
@@ -415,8 +469,8 @@ func morning() -> void:
 	street.days.set_days(days_left)
 	_goal()
 	hints.start(self)                              # it says the first-time lines below itself, and marks them as said
-	if index == 1 and again == 0:
-		goal.say(FIRST)
+	if index == 1:
+		goal.say(KEEP_UP)
 	if index == 1 and not opening:                 # the first playtest of the day: the goal was never said
 		street.set_hint("pounce", "Drop on a dog from above. Take the leader's big fish to a cat before dusk")
 
@@ -433,7 +487,7 @@ func _light(left: int) -> void:
 	if left < 3:
 		Music.light_spent(3 - left)
 		Sound.play("light_spent")
-		cats.light_spent(3 - left)                     # the old cat sets off to his next stop
+		cats.light_spent(3 - left, int(FIRST_STOP_FREE))                     # the old cat sets off to his next stop
 
 
 ## A find is taken: it is loud, and one find adds 1 to the number of its mark (build rule 9).
@@ -442,6 +496,7 @@ func _find(find: Dictionary, where: Vector3) -> void:
 	pack.noise(where, M.HEAR_CRASH)
 	build.take(find)                                   # shortcut: with three kept the oldest goes, the player is not asked which
 	_numbers()
+	goal.say(_grown(find.mark) if build.counts(find, _now()) else WHILE[find.cond])
 
 
 ## What the day asks for now, and where it is: the leader, then the nearest sleeping place; on the last day the nearest way out.
@@ -455,12 +510,19 @@ func _goal() -> void:
 		var beds: Array = today._beds.duplicate()      # the places open today: a pointer to each, and the line names the cat he is nearest to
 		beds.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return where.call(a).distance_to(cat.position) < where.call(b).distance_to(cat.position))
 		goal.set_goal(WALK_HOME if waits and beds[0].tag == "old" else TONIGHT % BEDS.get(beds[0].tag, "A CAT"), beds.map(where), POINTS[1])
+	elif index == 1 and cats.leads():                  # story, the first day: "Keep up. I'll show you once." He walks to the first gate
+		goal.set_goal(_when() + KEEP_UP + " · FOLLOW THE ARROW", cats.old, "THE OLD CAT")
+	elif index == 1 and cats.at_gate():
+		goal.set_goal(_when() + AT_GATE, cats.old, "THE GATE")
 	elif today._taken and today._holder == today.GROUND:      # he put it down: the leader never takes it up again
 		goal.set_goal(PICK_UP, today._big.position, "THE FISH")
+	elif _wall() > _push() and today.ham() != null:
+		goal.set_goal(_when() + EAT % _wall(), today.ham(), "THE HAM")
 	else:
 		var leaders: Array = pack.dogs.filter(func(d: Node3D) -> bool: return d.kind == "leader")
 		goal.set_goal(_when() + STEAL, leaders[0] if not leaders.is_empty() else null, POINTS[0])
 	goal.under = _next()
+	goal.also = _power()
 
 
 ## The second line: the one thing in his way here, or the next useful step.
@@ -473,14 +535,46 @@ func _next() -> String:
 		return WAY_OUT[way] % ([ways.needs[way], push] if way == "shutter" else [ways.needs[way]])
 	if today.has_big:
 		return GET_HOME
-	if cats.tom in beside:                             # build rule 4: the highest Push among Tux and the cats beside him
-		push = maxi(push, 6)
+	push = _push()
 	for one: Dictionary in gates._shut:                # only the gates no paw has opened yet
 		if Vector2(one.gate.x - cat.position.x, one.gate.z - cat.position.z).length() < 5.0:
-			return (GATE_OPENS if push >= int(one.gate.weight) else GATE_SHUT) % [one.gate.weight, push]
+			return GATE_OPENS % [one.gate.weight, push] if push >= int(one.gate.weight) else GATE_SHUT % [one.gate.weight, push] + (GATE_HOLE if one.gate.hole else GATE_HAM if today.ham() != null else GATE_NOT_NOW)
+	var out: String = ways.nearest(cat.position, 10.0)
+	if out != "":
+		return LATER[out] % ways.needs[out]
 	if today._taken:
 		return ""
+	if index in [1, 2, 3] and not cats.grey in beside and cats.grey.visible and cats.grey.position.distance_to(cat.position) < NEAR_CAT:
+		return GREY_WAY
+	if index in [1, 2, 3] and not cats.tom in beside and cats.tom.visible and cats.tom.position.distance_to(cat.position) < NEAR_CAT:
+		return TOM_WAY
+	if index == 1 and cats.leads():
+		return "HE SHOWS YOU THE WAY OUT OF THE HOME STREETS"
+	if index == 1 and cats.at_gate():
+		return SHOWS_GATE
+	if index == 1 and cats.shows_pack() and cats.beside_old():
+		return SHOWS
+	if _wall() > push and today.ham() != null:
+		return HAM
 	return DROP_IT if today.light == 0 else HELP if today.light == 3 else FINDS
+
+
+## Build rule 4: a gate feels the highest Push among Tux and the cats beside him.
+func _push() -> int:
+	return beside.reduce(func(most: int, body: Node3D) -> int: return maxi(most, {"tom": 6, "grey": 1}.get(body.kind, 0)), 2 + flow.push_more)
+
+
+## The heaviest shut gate between Tux and today's leader. The walls run from the hill to the sea, so this is a sum of columns.
+func _wall() -> int:
+	return Deal.needs(gates._shut.map(func(one: Dictionary) -> Dictionary: return one.gate), floori(cat.position.x), stage.leader.x)
+
+
+## A paw on the gate beside him, or his whole weight.
+func _push_gate() -> void:
+	var tried: Dictionary = gates.try(cat.position, _push())
+	if not tried.get("opened", true):
+		hinted.erase("bat")                            # it shows once by itself, and again on every refusal
+		street.set_hint("bat", "This gate needs a Push of %d, and yours is %d" % [tried.needed, _push()])
 
 
 ## Which morning this is, at the head of the goal line. The second playthrough: "nothing on screen said which day it was",
@@ -493,9 +587,31 @@ func _when() -> String:
 	return ["", "30 DAYS LEFT · ", "20 DAYS LEFT · ", "10 DAYS LEFT · ", "THE LAST DAY · "][index]
 
 
+func _now() -> Dictionary:
+	return {"beside": not beside.is_empty(), "wet": bool(stage.get("wet", false)), "last": last()}
+
+
+func _grown(mark: String) -> String:
+	return GROWS[mark] % {"hit": flow.tux.hit, "leap": int(cat.leap), "push": 2 + flow.push_more}[mark]
+
+
+## The nearest thing that makes him stronger, on this side of every gate he cannot open: a second, small arrow (the owner: "how to get
+## jump powerups too?"). None while the old cat leads, with the big fish, or where the large arrow is on the ham already.
+func _power() -> Dictionary:
+	if last() or today.has_big or (index == 1 and (cats.leads() or cats.at_gate())):
+		return {}
+	var shut: Array = gates._shut.map(func(one: Dictionary) -> Dictionary: return one.gate)
+	var near: Array = today._things.filter(func(t: Dictionary) -> bool:
+		return (t.what == "find" or (t.what == "ham" and _wall() <= _push())) and Deal.needs(shut, floori(cat.position.x), floori(t.at.x)) <= _push())
+	if near.is_empty():
+		return {}
+	near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.at.distance_squared_to(cat.position) < b.at.distance_squared_to(cat.position))
+	return {"at": near[0].at, "word": ("PUSH" if near[0].what == "ham" else String(near[0].find.mark).to_upper()) + " POWER"}
+
+
 ## Tux's three numbers: what his finds add now, and the scar's 1 (build rules 5 and 9).
 func _numbers() -> void:
-	var now := {"beside": not beside.is_empty(), "wet": bool(stage.get("wet", false))}
+	var now := _now()
 	flow.tux.hit = build.number("hit", now) + int(memory.scar == "ear")
 	cat.leap = build.number("leap", now) + int(memory.scar == "limp")
 	flow.push_more = build.number("push", now) + int(memory.scar == "claw")
@@ -506,6 +622,9 @@ func _numbers() -> void:
 ## The noise brings the pack (story, "The last day"). It waits for no turn, and each bite takes a heart in the street.
 func _hunt() -> void:
 	hunted = true
+	pack.mustered.connect(func() -> void:
+		if opening:                                # an arrow to each: they are seen coming
+			goal.set_goal("THE PACK IS COMING", pack.dogs.filter(func(d: Node3D) -> bool: return d.hunt)))
 	pack.hunt()
 	pack.bit.disconnect(flow.bitten)
 	pack.bit.connect(func(dog: Node3D) -> void:
@@ -518,7 +637,6 @@ func _hunt() -> void:
 		flow._hurt()
 		if flow.tux.hearts <= 0:
 			_died.call_deferred("dog"))
-	goal.set_goal("THE PACK IS COMING", pack.dogs.filter(func(d: Node3D) -> bool: return d.hunt))      # an arrow to each: they are seen coming
 	Sound.play("dog_notices", cat.position)
 	Music.set_state("fight")
 
@@ -585,23 +703,29 @@ func _month_back(by := "dog") -> void:
 	cats.kitten.look.feel.face_toward(cat.position - cats.kitten.position)
 	goal.set_goal("")
 	watch = cats.kitten
+	veil.also = [cats.kitten]                          # no rock and no house stands before it
 	await get_tree().create_timer(WAITS, false).timeout
 	var at := cat.position                             # the film opens where he died, with the kitten where it is
 	if by != "sea":                                    # a bite can throw him: he lies on what is under him, not in the air
 		var under := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.5, at + Vector3.DOWN * 40.0, 1))
 		if not under.is_empty():
 			at = under.position
-	var marks := {"fall": at, "fall_face": at + Vector3(1, 0, 0), "kitten_corner": cats.kitten.position}      # shortcut: the film's dogs stay at its own corner, move them when their floor is known
+	var today_is: Dictionary = month.stages[1]
 	await memory.play("a_month_back", {"town": town, "dressed": dressed, "cam": cam, "days_left": days_left, "caption": DIED_OF.get(by, ""),
-		"story": {"marks": marks},
+		"wakes": FILM.start_tux, "today": today_is, "story": {"marks": Month.places(town, at, cats.kitten.position, ways, today_is)},
 		"hide": [cat, pack, things, flow, labels, street, today, cats, ways, hazards, gates, written]})
 	flow.morning()                                     # a dog that bit in the wait before the film opened a fight: its grey and rings stayed on day 1 (owner's play)
 	day(1)
+	cats.lead_on(FILM.start_kitten, FILM.lane_east)    # play goes on from the film's last picture: the old cat is already on his way
 
 
 ## Tux lay down with the big fish at a sleeping place: the day is won. The dusk frame shows who got the fish.
 func _won(place: Dictionary) -> void:
 	var whose := String(place.get("tag", ""))
+	slept = place.duplicate()
+	if whose == "old":                                 # his place is empty in the morning, and "the kitten walks his round, calling for him": they wake at his first stop
+		var stop: Vector2i = town.things_of(["old"]).filter(func(th: Dictionary) -> bool: return th.name == "stop-1")[0].round[-1]
+		slept.merge({"x": stop.x - 3, "y": town.top[town.idx(stop.x - 3, stop.y)], "z": stop.y}, true)
 	memory.calm()
 	cat.control = false
 	cats.frozen = true
@@ -615,8 +739,10 @@ func _won(place: Dictionary) -> void:
 		feel.calm()
 		var story: Dictionary = bonds.story()
 		story.kitten_finished = track.kinds.duplicate()
+		var bed := wakes(index + 1)                    # the film's last picture is the frame play begins on
+		story.marks = {"tux_roof": bed, "tux_roof_face": bed + Vector3(0, 0, 4), "kitten_by": bed + Vector3(0.9, 0, 0.6), "kitten_edge": bed + Vector3(-1.6, 0, 0.6)}
 		await memory.play(["first_ten_days", "second_ten_days", "last_ten_days"][index - 1], {"town": town, "dressed": dressed, "cam": cam,
-			"days_left": days_left - 10, "story": story, "next": month.stages[index + 1], "place": place, "ways": ways.needs,
+			"days_left": days_left - 10, "story": story, "wakes": bed, "next": month.stages[index + 1], "place": place, "ways": ways.needs,
 			"hide": [cat, pack, things, flow, labels, street, today, cats, ways, hazards, gates, written]})
 	else:
 		await Dusk.frame(self, place, night.cat)       # a test has no time for a film
@@ -712,11 +838,19 @@ func _process(dt: float) -> void:
 	if not hinted.has("bat") and not last():           # the first playtest of the day: a gate's number explained nothing
 		for gate: Dictionary in stage.gates:
 			if not gate.open and Vector2(gate.x - cat.position.x, gate.z - cat.position.z).length() < 5.0:
-				street.set_hint("bat", "A shut gate wears its weight: %d, and Tux's Push is %d. The roofs go round" % [gate.weight, 2 + flow.push_more])
-	if (today.has_big and not last()) or index == 4:
+				street.set_hint("bat", "A shut gate wears its weight: %d, and Tux's Push is %d. Walk into it" % [gate.weight, 2 + flow.push_more])
+	if (today.has_big and not last()) or index == 4 or (index == 1 and cats.old.visible):
 		_goal()                                        # the cat, or the way out, he is nearest to changes as he goes
 	else:
 		goal.under = _next()                           # and so does the gate
+		goal.also = _power()
+	# is_on_wall() alone is true beside any house: he has to be on his feet at the gate, with the stick held into it
+	var into: bool = cat.control and flow.fight == null and cat.is_on_floor() and cat.is_on_wall() and not gates.near(cat.position).is_empty()
+	_leaned = _leaned + dt if into and cat.get_wall_normal().dot(cat.wish()) < -0.5 else 0.0
+	if _leaned >= LEAN and _leaned - dt < LEAN:        # once for each time he walks into it
+		_push_gate()
+	if _abed and cat.position.distance_to(wakes()) > 2.5:      # [ASSUMPTION] no dog goes for a cat that has not left his bed yet
+		_abed = false
 	if opening and not get_tree().paused:
 		clock += dt
 		if clock > PACK_COMES and not hunted:
@@ -759,13 +893,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		today.put_down()                               # the interface note's table: Bat also puts the fish down
 		return
 	if e.is_action_pressed("bat") and flow.fight == null and cat.control and not ways.at_shutter(cat.position):
-		var push: int = 2 + flow.push_more
-		for other: Node3D in beside:                   # build rule 4: the highest Push among Tux and the cats beside him
-			push = maxi(push, {"tom": 6, "grey": 1}.get(other.kind, 0))
-		var tried: Dictionary = gates.try(cat.position, push)
-		if not tried.get("opened", true):
-			hinted.erase("bat")                        # it shows once by itself, and again on every refusal
-			street.set_hint("bat", "This gate needs a Push of %d, and yours is %d. The roofs go round" % [tried.needed, push])
+		_push_gate()
 	if e.is_action_pressed("bat") and flow.fight == null and cat.control and ways.at_shutter(cat.position):
 		ways.try_shutter(2 + flow.push_more)           # build: Push is 2 plus the finds and the scar
 	if e.is_action_pressed("pause") and not screens.up():

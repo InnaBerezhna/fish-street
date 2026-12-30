@@ -7,9 +7,7 @@ const M := preload("res://levels/metrics.gd")
 
 const Deal := preload("res://levels/deal.gd")
 const GATE_ROCK := 3               # tiles of rock from a gate's end before the sea may begin [ASSUMPTION] (driven with the game's cat, a running jump goes round 1 and not round 2: one to spare)
-const GATE_HOP := 7.0              # a free prop 2 high stands at least this many tiles from a gate: driven with the game's cat, it clears the 4 high leaf from 6 and not from 7
-const GATE_HOP_HIGH := 8.0         # and a higher one this many: from a 4 it clears it on 67 of 240 tries from 7, on 2 from 8 and on none from 9
-const GATE_SIDE := 2               # and only from this far beside the gate's own rows: further off the rock beside the gate is in the way
+const MOST_LEAP := 8               # three Leap finds and the limp: the highest bounce a month can give
 const CHECKS := ["usable", "reach", "trap", "ways_up", "lanes", "straight", "density", "exits", "camera", "square",
 	"sleeps", "ways_out", "leaders", "round", "finds", "gates", "leap", "arenas", "marks"]
 
@@ -396,7 +394,7 @@ func check_camera() -> Dictionary:
 		var h := nav.hidden(a)
 		if h:
 			all_hidden += 1
-		if nav.n_class[a] == 0:
+		if nav.n_class[a] == 0 and not town.arch.has(nav.n_cell[a]):       # a gateway hides him for the one step he is in it
 			ground += 1
 			if h:
 				ground_hidden += 1
@@ -459,7 +457,6 @@ const FLOOR_MS := 12000            # was 15000, with no other way to pass
 const TROUBLES := 2                # of three: a dog's line of sight, a jump the fish makes harder, a gate that wears a number
 const NEAR_CATS := 1               # the day's near cat
 const QUIET_MORE := 4.0 / 3.0      # was QUIET_MS := 25000, a fixed time
-const QUAY_DOOR := 4               # rule 10 [ASSUMPTION]: the Laundry's quay door stands open on day 1, so that day is walked with this Push
 
 var _posts := {}
 
@@ -848,6 +845,8 @@ func _highest_near(x0: int, z0: int, r: int) -> int:   # the highest standable t
 ## Why this post may not hold this day's leader, or "" when it may.
 func legal_why(day: int, tag: String) -> String:
 	var row: Dictionary = post_table()[tag]
+	if Deal.needs(Deal._gates(town), tagged("home")[0].x, row.th.x) > Deal.STRENGTH[day]:
+		return "it stands behind a gate that Tux cannot open yet"
 	var half: float = M.LEADERS[day] / 2.0
 	if row.perch.h > M.PERCH_CAP[day]:
 		return "a top %d over it is in reach at %s (rule %d)" % [row.perch.h, where(row.perch.at), M.PERCH_CAP[day]]
@@ -885,9 +884,9 @@ func check_leaders() -> Dictionary:
 		var listed: Array = Deal.POSTS[day].duplicate()
 		listed.sort()
 		legal.sort()
-		if listed != legal:
+		if listed.size() < 2 or not listed.all(func(tag: String) -> bool: return tag in legal):
 			bad += 1
-			notes.append("the seed's list for day %d is %s, and the map says %s" % [day + 1, str(listed), str(legal)])
+			notes.append("the seed's list for day %d is %s, and the map allows %s" % [day + 1, str(listed), str(legal)])
 	if legal_why(0, "quay") != "" or legal_why(1, "arcade") != "":
 		bad += 1
 		notes.append("the story's first month (the quay, then the arcade) is not a deal the seed can make")
@@ -925,10 +924,10 @@ func _flight(ax: int, az: int, bx: int, bz: int, y: int) -> bool:   # nothing be
 	return true
 
 
-## The town of the first day: the quay door stands open (rule 10).
+## The town of the first day: Tux has eaten no ham, so only the gates that wear a 2 open to him.
 func first_day_nav() -> NavScript:
 	var out := NavScript.new()
-	out.build(town, {"push": QUAY_DOOR})
+	out.build(town, {"push": Deal.STRENGTH[0]})
 	return out
 
 
@@ -1023,87 +1022,74 @@ func _tom_walk(from: Vector2i, push: int, skip_gate := -1) -> PackedInt32Array: 
 	return dist
 
 
-## Gates wear weights, and each gate of 4 to 6 closes a short cut. The big tomcat walks everywhere dogs do.
+## A gate is the only way into the next section (the owner). With a Push one short of it no jump, bounce, claw catch or boat gets
+## past, whatever Leap he has built, and with the Push each gate of the wall lets him through. The ham that makes him strong enough
+## hangs on the near side, where a plain jump reaches it. The big tomcat walks everywhere dogs do.
 func check_gates() -> Dictionary:
 	var notes: Array = []
 	var bad := 0
-	var groups: Array = []                             # one list of tiles for each gate: touching tiles of one weight
-	var seen := {}
-	for i in town.w * town.d:
-		if town.gate_weight(i) == 0 or seen.has(i):
-			continue
-		var g: Array = [i]
-		seen[i] = true
-		var head := 0
-		while head < g.size():
-			for step: int in [1, -1, town.w, -town.w]:
-				var j: int = g[head] + step
-				if j >= 0 and j < town.w * town.d and town.gate_weight(j) == town.gate_weight(i) and not seen.has(j):
-					seen[j] = true
-					g.append(j)
-			head += 1
-		groups.append(g)
 	var text := ""
-	var weights: Array = groups.map(func(g: Array) -> int: return town.gate_weight(g[0]))
+	var gates: Array = Deal._gates(town)
+	var h: Dictionary = tagged("home")[0]
+	var walls := {}                                    # the number a wall wears -> its gates
+	for g: Dictionary in gates:
+		if not g.hole:
+			walls.get_or_add(g.weight, []).append(g)
+	if walls.keys().filter(func(w: int) -> bool: return w in Deal.STRENGTH).size() != 3 or walls.size() != 3:
+		bad += 1
+		notes.append("the walls wear %s, and the days reach %s" % [str(walls.keys()), str(Deal.STRENGTH)])
+	for w: int in walls:
+		var shut := nav_for(MOST_LEAP, w - 1)
+		var got: PackedInt32Array = shut.search([shut.node_at(h.x, h.z)]).dist
+		var over: Array = range(shut.n).filter(func(a: int) -> bool: return got[a] >= 0 and Deal.needs(gates, h.x, shut.n_cell[a] % town.w) >= w)
+		if not over.is_empty():
+			bad += 1
+			var i := shut.n_cell[over[0]]
+			notes.append("a cat that pushes %d gets past the wall that wears a %d, to %d tops, first at town %d,%d y%d" % [w - 1, w, over.size(), i % town.w, i / town.w, shut.n_y[over[0]]])
+		for g: Dictionary in walls[w]:
+			var side: int = town.w if g.tiles.has(int(g.tiles[0]) + 1) else 1
+			var through: Dictionary = nav.search([nav.base[int(g.tiles[1]) - side]], {"ok": _near_gate(g)})
+			if through.dist[nav.base[int(g.tiles[1]) + side]] < 0:
+				bad += 1
+				notes.append("nobody can walk through the %d at town %d,%d" % [w, g.x, g.z])
+			for i: int in g.tiles:
+				if not town.arch.has(i):
+					bad += 1
+					notes.append("the %d at town %d,%d has no stone over it" % [w, g.x, g.z])
+			# a cat steers round a short rock in one jump over the sea, and the graph's straight jumps do not show it
+			var line := 1 if side == town.w else town.w
+			for out: Vector2i in [Vector2i(g.tiles.min(), -line), Vector2i(g.tiles.max(), line)]:
+				if range(1, GATE_ROCK + 1).any(func(k: int) -> bool: return out.x + out.y * k >= 0 and town.cell[out.x + out.y * k] == TownScript.SEA):
+					bad += 1
+					notes.append("the %d at town %d,%d: a cat goes round its end over the sea" % [w, g.x, g.z])
+		text += " %d: %d gates, %d tops past it with a Push of %d |" % [w, walls[w].size(), over.size(), w - 1]
+	for k in [1, 2]:                                   # ham 1 makes him a 3 and ham 2 a 4
+		var before := nav_for(0, Deal.STRENGTH[k - 1])
+		var got: PackedInt32Array = before.search([before.node_at(h.x, h.z)], {"forbid": NavScript.CLAW | NavScript.BOUNCE}).dist
+		var spots: Array = tagged("ham", str(k))
+		if spots.size() < 2:
+			bad += 1
+			notes.append("ham %d has %d spots; the seed needs a choice" % [k, spots.size()])
+		for th: Dictionary in spots:
+			if got[before.node_at(th.x, th.z)] < 0:
+				bad += 1
+				notes.append("ham %d at %s cannot be reached with a Push of %d and a plain jump" % [k, where(nav.node_at(th.x, th.z)), Deal.STRENGTH[k - 1]])
+		text += " ham %d: %s |" % [k, ", ".join(spots.map(func(th: Dictionary) -> String: return secs(got[before.node_at(th.x, th.z)]) + " s"))]
 	var wall := tagged("sleep", "tomcat")
 	var tom := _tom_walk(Vector2i(wall[0].x, wall[0].z), 6)
-	for tiles: Array in groups:
-		var w := town.gate_weight(tiles[0])
-		if w >= 7:
-			text += " shutter=%d" % w
-			continue
-		# the walk between the two sides of the gate when it is shut
-		var i0: int = tiles[0]
-		var sides: Array = []
-		for dv: Vector2i in [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0)]:
-			var j: int = i0 + dv.y * town.w + dv.x
-			if town.is_ground(j) and town.gate_weight(j) == 0 and town.cell[j] != TownScript.OPENING:
-				sides.append(j)
-		var round_about := -1
-		if sides.size() >= 2:
-			var shut := _tom_walk(Vector2i(sides[0] % town.w, sides[0] / town.w), w - 1)
-			round_about = shut[sides[1]]
-		text += " gate %d at %s: the way round=%s" % [w, "town %d,%d" % [i0 % town.w, i0 / town.w], ("none" if round_about < 0 else "%d tiles" % round_about)]
-		if round_about >= 0 and round_about < 20:
+	for at: Array in gates.map(func(g: Dictionary) -> Array: return [int(g.tiles[0]), "the gate that wears a %d" % g.weight]) + (tagged("leader") + tagged("last", "road-leader")).map(func(th: Dictionary) -> Array: return [town.idx(th.x, th.z), "a leader's post"]):
+		if tom[at[0]] < 0:
 			bad += 1
-			notes.append("the gate that wears a %d saves only %d tiles" % [w, round_about])
-		if tom[i0] < 0:
-			bad += 1
-			notes.append("the big tomcat cannot walk to the gate that wears a %d" % w)
-		# no way round its ends: a cat steers round a short rock in one jump over the sea, and the graph's straight jumps do not show it
-		var line := 1 if tiles.has(i0 + 1) else town.w
-		for out: Vector2i in [Vector2i(tiles.min(), -line), Vector2i(tiles.max(), line)]:
-			if range(1, GATE_ROCK + 1).any(func(k: int) -> bool: return town.cell[out.x + out.y * k] == TownScript.SEA):
-				bad += 1
-				notes.append("the gate that wears a %d at town %d,%d: a cat goes round its end over the sea" % [w, i0 % town.w, i0 / town.w])
-		# no jump over it from a prop that stands free on its lane. The sills and sheds of the houses are the way by the roofs and do not count,
-		# nor do a gate on stairs or the kitten's, which its own hole passes
-		if town.stair_dir[i0] == 0 and sides.size() == 2 and not tiles.any(func(i: int) -> bool: return town.cell[i - line] == TownScript.OPENING or town.cell[i + line] == TownScript.OPENING):
-			for i in town.w * town.d:
-				var up: int = town.top[i] - town.ground[i0]
-				if not town.block_name(i) in FREE_STANDING or up < 2 or absi(town.ground[i] - town.ground[i0]) > 1:
-					continue
-				var off: float = tiles.map(func(j: int) -> float: return Vector2(i % town.w - j % town.w, i / town.w - j / town.w).length()).min()
-				var beside: int = tiles.map(func(j: int) -> int: return absi(i / town.w - j / town.w) if line == town.w else absi(i % town.w - j % town.w)).min()
-				if beside <= GATE_SIDE and off < (GATE_HOP if up == 2 else GATE_HOP_HIGH):
-					bad += 1
-					notes.append("the gate that wears a %d at town %d,%d: a cat jumps over it from the %s at %d,%d" % [w, i0 % town.w, i0 / town.w, town.block_name(i), i % town.w, i / town.w])
-	var missing := 0
-	for want: int in [4, 5, 6]:
-		if not weights.has(want):
-			missing += 1
-	var lanes := 0
-	var tom_lanes := 0
-	for i in town.w * town.d:
-		if town.is_dog_ground(i):
-			lanes += 1
-			if tom[i] >= 0:
-				tom_lanes += 1
-	for th: Dictionary in tagged("leader") + tagged("last", "road-leader"):
-		if tom[town.idx(th.x, th.z)] < 0:
-			bad += 1
-			notes.append("the big tomcat cannot walk to the leader's post %s" % th.get("tag", "on the road"))
-	return {"ok": bad == 0 and missing == 0, "notes": notes, "text": "gates:%s | the big tomcat walks %d of %d lane tiles" % [text, tom_lanes, lanes]}
+			notes.append("the big tomcat cannot walk to %s at town %d,%d" % [at[1], at[0] % town.w, at[0] / town.w])
+	return {"ok": bad == 0, "notes": notes, "text": "walls:" + text}
+
+
+func _near_gate(g: Dictionary) -> PackedByteArray:     # the nodes within 2 tiles of a gate: a walk through it, and not round it
+	var ok := PackedByteArray()
+	ok.resize(nav.n)
+	for a in nav.n:
+		ok[a] = int(g.tiles.any(func(i: int) -> bool: return maxi(absi(nav.n_cell[a] % town.w - i % town.w), absi(nav.n_cell[a] / town.w - i / town.w)) <= 2))
+	return ok
 
 
 ## What Leap 1, 4 and 7 open on the roofs, and that nothing breaks.

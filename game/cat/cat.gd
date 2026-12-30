@@ -97,6 +97,11 @@ func throw(height: float, by: Node3D = null) -> void:
 	top = position.y
 
 
+## The way the stick asks him to go, one tile long, or zero.
+func wish() -> Vector3:
+	return Vector3(_run.x, 0, _run.y).normalized()
+
+
 ## The dog a fall is going to, or null.
 func aim() -> Node3D:
 	return _aim
@@ -195,6 +200,7 @@ func _land_on_dog() -> bool:
 		var gap := Vector2(dog.position.x - position.x, dog.position.z - position.z).length()
 		if gap <= M.STOMP_MIN and position.y <= dog.position.y + BACK and position.y >= dog.position.y - 0.3:
 			_aim = null
+			_thrown_by = dog                           # one landing is one hit: he is not on it again until he has touched the ground
 			landed_on.emit(dog, top, _launch - dog.home_y < M.STOMP_MIN, _buffer > 0.0 and _air_presses == 1)
 			return true
 	return false

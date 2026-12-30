@@ -28,17 +28,19 @@ func _run() -> void:
 	main.add_child(gates)
 	var told: Array = []
 	gates.opened.connect(func(g: Dictionary) -> void: told.append(g))
+	main.set_process(false)                           # the game would push every gate he walks into
 	_start()
 	var shut: Array = main.stage.gates.filter(func(g: Dictionary) -> bool: return not g.open)
-	var open: Array = main.stage.gates.filter(func(g: Dictionary) -> bool: return g.open)
-	_ok(shut.size() > 0 and open.size() > 0, "day 1 has shut gates and open ones: %d and %d" % [shut.size(), open.size()])
-	for g: Dictionary in open:
-		var c := _centre(g)
-		_ok(gates.near(Vector3(c.x, main.town.ground[g.tiles[0]], c.y)).is_empty(), "the open gate at %d,%d is not offered" % [g.x, g.z])
+	var last: Array = main.month.stages[4].gates.filter(func(g: Dictionary) -> bool: return not g.open)
+	_ok(shut.size() == 7 and last.size() == 1 and last[0].hole, "day 1 has two shut gates in each wall and the kitten's, the last day only the kitten's: %d and %d" % [shut.size(), last.size()])
 	_ok(gates.near(main.cat.position).is_empty() and gates.try(main.cat.position, 9).is_empty(), "at home there is no gate to try")
 
 	for g: Dictionary in shut:
 		var name := "the %d at %d,%d" % [g.weight, g.x, g.z]
+		if g.hole:
+			await _porch(g, name)
+			told.clear()
+			continue
 		var sides := _sides(g)
 		_ok(sides.size() == 2, "%s has ground on both sides" % name)
 		if sides.size() < 2:
@@ -62,6 +64,17 @@ func _run() -> void:
 		_ok(not await _walks(sides[0], sides[1]), "and the cat does not walk through")
 		told.clear()
 
+	# build rule 2: walking into a gate for half a second pushes it, in the game itself
+	main.set_process(true)
+	main.morning()
+	for one: Dictionary in main.gates._shut.filter(func(o: Dictionary) -> bool: return not o.gate.hole):
+		var g: Dictionary = one.gate
+		main.cat.dogs = []
+		for dog: Node3D in main.pack.dogs:
+			dog.frozen = true
+		var sides := _sides(g)
+		_ok(await _walks(sides[0], sides[1]) == (g.weight <= 2), "walked into, the %d at %d,%d %s to a Push of 2" % [g.weight, g.x, g.z, "opens" if g.weight <= 2 else "stays shut"])
+
 	print("RESULT failed=%d" % failed)
 	main.free()
 	preload("res://look/fx/fx.gd").clear()
@@ -77,18 +90,25 @@ func _start() -> void:
 	gates.start(main.town, main.stage, main.dressed, solid)
 
 
-func _centre(g: Dictionary) -> Vector2:
-	var sum := Vector2.ZERO
-	for i: int in g.tiles:
-		sum += Vector2(i % main.town.w + 0.5, i / main.town.w + 0.5)
-	return sum / g.tiles.size()
-
-
 func _leaves(g: Dictionary) -> Array:
 	return gates._all.filter(func(one: Dictionary) -> bool: return is_same(one.gate, g))[0].leaves
 
 
 ## A place to stand 0.9 before the leaf and one 0.9 behind it.
+## The kitten's gate (the owner went round it): a porch under stone with houses on its three other sides. A 6 opens it and nothing else.
+func _porch(g: Dictionary, name: String) -> void:
+	var town: Object = main.town
+	var y: float = town.top[g.tiles[0]]
+	var front := Vector3(g.x + 1.5, y, g.z + 2.0)
+	var inside := Vector3(g.x + 1.5, y, g.z + 0.4)
+	_ok(gates.try(front, 5).get("opened") == false and not await _walks(front, inside), "%s refuses a push of 5" % name)
+	for at: Vector3 in [Vector3(1.5, 0, -0.5), Vector3(-0.5, 0, 0.5), Vector3(3.5, 0, 0.5)]:
+		_ok(Collide.height_at(town, g.x + at.x, g.z + at.z) >= y + 4.0, "and the house stands round the porch at %s" % at)
+	_ok(g.tiles.all(func(i: int) -> bool: return town.arch.has(i)), "with stone over it")
+	_ok(gates.try(front, 6).get("opened") == true and await _walks(front, inside), "it opens to the big tomcat's 6")
+	_start()
+
+
 func _sides(g: Dictionary) -> Array:
 	var body: Node3D = gates._all.filter(func(one: Dictionary) -> bool: return is_same(one.gate, g))[0].solid[0]
 	var size: Vector3 = body.get_child(0).shape.size

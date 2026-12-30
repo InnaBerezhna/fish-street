@@ -77,7 +77,10 @@ func load_stage(k: int) -> void:
 	pack = Pack.new()
 	world.add_child(pack)
 	pack.watch(cat, func() -> bool: return is_quiet)
-	pack.bit.connect(func(_dog: Node) -> void: bites += 1)
+	pack.bit.connect(func(dog: Node) -> void:
+		bites += 1
+		if pack._hunting:                              # as the game does in the opening
+			dog.frozen = false)
 	await fresh(k)
 
 
@@ -146,7 +149,7 @@ func rounds() -> void:
 			if not left[name].is_empty() and gap(dog(name).position, Vector3(left[name][0].x + 0.5, 0, left[name][0].y + 0.5)) < 0.3:
 				left[name].pop_front()
 		return left.values().all(func(a: Array) -> bool: return a.is_empty()), 30.0)
-	ok(left.size() >= 6 and left.values().all(func(a: Array) -> bool: return a.is_empty()), "%d walking dogs pass every corner and come back to the start %s" % [left.size(), left])
+	ok(left.size() >= 4 and left.values().all(func(a: Array) -> bool: return a.is_empty()), "%d walking dogs pass every corner and come back to the start %s" % [left.size(), left])
 
 
 func hunt() -> void:
@@ -190,19 +193,49 @@ func the_pack_hunts() -> void:
 		await fresh()
 		cat.position = where[0]
 		pack.hunt()
-		var t := await until(func() -> bool: return bites >= 3, 30.0)
+		ok(pack.dogs.filter(func(g: Node) -> bool: return g.hunt).size() == pack.HUNTERS, "%d dogs come and the rest walk their rounds" % pack.HUNTERS)
+		var air := {"most": 0, "far": 0.0, "high": 0.0}      # the owner's pictures: "like dogs fly in space, millions of them"
+		var t := await until(func() -> bool:
+			var up: Array = pack.dogs.filter(func(g: Node) -> bool: return g.mind == "spring")
+			air.most = maxi(air.most, up.size())
+			for g: Node3D in up:
+				air.far = maxf(air.far, Vector2(g._to.x - g._from.x, g._to.z - g._from.z).length())
+				air.high = maxf(air.high, g._to.y - g._from.y)
+			return bites >= 3, 30.0)
+		ok(air.most <= 1 and air.far <= 7.0 and air.high <= 6.5, "no dog flies: %d in the air at once, %.1f tiles far and %.1f up at most" % [air.most, air.far, air.high])
 		var leader: Node3D = pack.dogs.filter(func(g: Node) -> bool: return g.kind == "leader")[0]
 		ok(t >= 0.0 and leader.mind == "sit", "the hunting pack bites a cat %s three times in %.1f s, and the leader keeps its post" % [where[1], t])
-		await secs(1.5)                              # the third playtest: "dogs spawned on me", standing on or inside Tux
 		var flat := func(a: Vector3, b: Vector3) -> float: return Vector2(a.x - b.x, a.z - b.z).length()
+		var over := {}                               # the third playtest: "dogs spawned on me", standing on or inside Tux. One that comes down on him steps off at once
+		for k in 180:
+			await physics_frame
+			for g: Node3D in pack.dogs:
+				over[g] = over.get(g, 0) + 1 if g.hunt and g.mind != "spring" and g.position.distance_to(cat.position) < 3.0 and flat.call(g.position, cat.position) < 0.6 else 0
+				air.on = maxi(air.get("on", 0), over[g])
 		var round_him: Array = pack.dogs.filter(func(g: Node) -> bool: return g.hunt and g.mind != "spring" and g.position.distance_to(cat.position) < 3.0)
-		var on_him: Array = round_him.filter(func(g: Node) -> bool: return flat.call(g.position, cat.position) < 0.6)
 		var crowd: Array = round_him.filter(func(g: Node) -> bool: return round_him.any(func(o: Node) -> bool: return o != g and flat.call(o.position, g.position) < 0.4))
-		ok(not round_him.is_empty() and on_him.is_empty() and crowd.is_empty(), "%d dogs stand round him %s: %d on him, %d in another dog" % [round_him.size(), where[1], on_him.size(), crowd.size()])
+		ok(not round_him.is_empty() and air.on <= 30 and crowd.is_empty(), "%d dogs stand round him %s: the longest on him %d ticks, %d in another dog" % [round_him.size(), where[1], air.on, crowd.size()])
+	await fresh()                                        # the owner: "now I was able to run away from the pack"
+	cat.position = roof
+	pack.hunt()
+	var first: Array = pack.dogs.filter(func(g: Node) -> bool: return g.hunt)
+	var way := {"to": 1.0}
+	var caught := await until(func() -> bool:
+		cat.velocity = Vector3(M.RUN * way.to, 0, 0)
+		cat.position += cat.velocity * DT
+		if absf(cat.position.x - roof.x) > 2.5:
+			way.to = -signf(cat.position.x - roof.x)
+		return bites >= 3, 45.0)
+	cat.velocity = Vector3.ZERO
+	ok(caught >= 0.0, "a cat that runs to and fro on the roof is caught too, in %.1f s" % caught)
+	first[0].set_down("flat")
+	await secs(pack.MUSTER * 1.5)
+	var now: Array = pack.dogs.filter(func(g: Node) -> bool: return g.hunt and g.down == "")
+	ok(now.size() == mini(pack.HUNTERS, pack.dogs.size() - 2), "and when one is flat another takes its place: %d hunt" % now.size())
 	cat.position = FAR
 	pack.hunt(false)
 	await secs(0.2)
-	var still: Array = pack.dogs.filter(func(g: Node) -> bool: return g.hunt or g.frozen or not g.mind in ["return", "sit", "round", "sleep"])
+	var still: Array = pack.dogs.filter(func(g: Node) -> bool: return g.hunt or g.frozen or not g.mind in ["return", "sit", "round", "sleep"] and g.down == "")
 	ok(still.is_empty(), "called off, every dog goes back %s" % [still.map(func(g: Node) -> String: return "%s %s" % [g.name, g.mind])])
 
 
@@ -240,7 +273,8 @@ func heights() -> void:
 	cat.position = ahead(g, 3.0, 2.0)
 	ok(await until(func() -> bool: return g.has_noticed, 5.0) < 0.0, "a cat 2 up is not noticed in 5 seconds")
 	await fresh()
-	g = dog("fm-2")
+	var hound: Dictionary = month.stages[1].dogs.filter(func(d: Dictionary) -> bool: return d.kind == "hound" and d.how == "round")[0]
+	g = dog(hound.name)
 	cat.position = ahead(g, 1.0)
 	await until(func() -> bool: return g.mind == "chase", 2.0)
 	cat.position = g.position + Vector3(0.8, 2.0, 0)

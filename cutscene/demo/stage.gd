@@ -38,6 +38,8 @@ const MARKS := {
 	# "A month back": the kitten far back at the corner, the gutter above the lane, the three numbers past the town
 	"kitten_corner": Vector3(8.3, 6, 17.85), "where_20": Vector3(4.6, 7.35, 15.8), "kitten_gone": Vector3(0.6, 6, 18.2), "mouth": Vector3(9.0, 6, 15.45), "gutter_up": Vector3(8.9, 6.5, 14.6),
 	"gutter_on": Vector3(8.1, 6.5, 14.6), "trot_from": Vector3(8.6, 6, 17.8), "gutter_look": Vector3(10.2, 6.5, 14.8),
+	"start_tux": Vector3(89.2, 6, 18.5), "start_kitten": Vector3(91.2, 6, 18.9),      # where "a month back" ends and the first day begins
+	"by_20": Vector3(6.6, 6, 16.6), "by_9": Vector3(6.6, 6, 16.6), "by_7": Vector3(6.6, 6, 16.6),      # the game puts each at its own way out
 	"under_20": Vector3(3.6, 6, 18.2), "num_20": Vector3(4.2, 8.7, 18.2), "num_9": Vector3(4.2, 8.7, 16.4), "num_7": Vector3(4.2, 8.7, 14.7),
 	"old_from": Vector3(90.4, 6, 20.3), "kitten_edge": Vector3(87.1, 6, 20.4), "behind_hollow": Vector3(87.5, 9, 15.5),
 }

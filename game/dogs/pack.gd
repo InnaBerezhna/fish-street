@@ -6,10 +6,14 @@ const Ground := preload("res://game/dogs/ground.gd")
 const TownScript := preload("res://levels/town.gd")
 
 const BARK := 8.0          # [ASSUMPTION] a bark carries as far as a crash (dogs note, rule 6)
+const HUNTERS := 5         # the opening's pack: "last_pack" in levels/deal.gd, the number that stands on the road on the last day
+const MUSTER := 1.0        # [ASSUMPTION] seconds between two looks at which dogs are nearest to the hunted cat
+const KEEPS := 6.0         # [ASSUMPTION] a dog that hunts already counts as this many tiles nearer, so two do not swap places every second
 
 signal noticed(dog)
 signal bit(dog)             # the bite landed on the watched cat; the dog is frozen until the game lets it go
 signal bait_eaten(where)
+signal mustered            # the opening's hunters were picked again
 
 var dogs: Array = []
 var town: TownScript
@@ -22,6 +26,8 @@ var baits: Array = []       # where small fish lie
 var carried := false        # the watched cat has the big fish in his mouth: the game sets it
 
 var _beside: Node3D         # the hound that sleeps beside a leader that is never alone
+var _hunting := false
+var _next := 0.0            # seconds until the hunters are picked again
 var _to_come: Array = []    # the pack that comes out when the big fish is taken
 
 
@@ -32,6 +38,7 @@ func start(t: TownScript, stage: Dictionary) -> void:
 	dogs = []
 	baits = []
 	carried = false
+	_hunting = false
 	town = t
 	hides = {}
 	for th: Dictionary in town.things_of(["hide", "hull"]):      # a boat on trestles is one too: the cat on top of it is not low
@@ -72,14 +79,41 @@ func bark(from: Node3D) -> void:
 			dog.hear(from.global_position, BARK)
 
 
-## The end of the opening (story, "The last day": "the noise brings the pack"): every dog but the leader, which keeps
-## the road, comes for the cat wherever he is and does not give up. `false` calls them off.
+## The end of the opening (story, "The last day": "the noise brings the pack"): the HUNTERS standing dogs with the shortest
+## road to the cat come down the streets for him, and the rest walk their rounds. When one is down or left behind, the next
+## nearest takes its place, so nobody outruns the pack. The leader keeps the road. `false` calls them off.
 func hunt(on := true) -> void:
+	_hunting = on
+	if on:
+		_muster()
+		return
 	for dog: Dog in dogs:
-		dog.hunt = on and dog.kind != "leader"
-		if not on and dog.down == "":
+		dog.hunt = false
+		if dog.down == "":
 			dog.frozen = false
 			dog.go_home()
+
+
+func _physics_process(dt: float) -> void:
+	_next -= dt
+	if _hunting and _next <= 0.0:
+		_muster()
+
+
+func _muster() -> void:
+	_next = MUSTER
+	var up: Array = dogs.filter(func(d: Dog) -> bool: return d.kind != "leader" and d.down == "")
+	var gaps: Array = ground.gaps(cat.global_position, up.map(func(d: Dog) -> Vector3: return d.global_position))
+	var far := {}
+	for i in up.size():
+		far[up[i]] = 0.0 if up[i].mind == "spring" else gaps[i] - (KEEPS if up[i].hunt else 0.0)
+	up.sort_custom(func(a: Dog, b: Dog) -> bool: return far[a] < far[b])
+	for i in up.size():
+		var was: bool = up[i].hunt
+		up[i].hunt = i < HUNTERS
+		if was and not up[i].hunt:
+			up[i].go_home()
+	mustered.emit()
 
 
 ## The leader was hit: the hound that sleeps beside it wakes.

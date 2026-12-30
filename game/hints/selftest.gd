@@ -172,7 +172,7 @@ func _street() -> void:
 func _fights() -> void:
 	var flow: Node = main.flow
 	_only("again")
-	var hound := _dog("hound")
+	var hound: Node3D = main.pack.dogs.filter(func(d: Node3D) -> bool: return d.kind == "hound" and d.mind == "sleep")[0]      # one that lies still under the drop
 	cat.put(hound.position + Vector3(0, 2, 0))
 	await _until("again", 1.5)
 	_ok(hints.now == "again" and flow.fight != null, "again: the first time one is given: %s" % hints.now)
@@ -290,6 +290,8 @@ func _only(id: String, known := []) -> void:
 ## The hint is not there at home, comes when its moment is staged, and does not come twice.
 func _moment(id: String, stage: Callable, wait := 0.5) -> void:
 	main.morning()
+	var roof: Dictionary = main.town.things_of(["home"])[0]      # the first morning begins beside the old cat, among his dogs: nothing is near up here
+	main.cat.put(Vector3(roof.x + 0.5, roof.y, roof.z + 0.5))
 	_only(id)
 	await _wait(0.3)
 	_ok(hints.now == "", "%s: not before its moment" % id)

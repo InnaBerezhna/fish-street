@@ -10,22 +10,22 @@ Nobody has played any of this. "Harder" and "quickest" below are measured on the
 2. The new dog on the second day is a whippet, and on the third day a bulldog.
 3. Two roof troubles lie in each valley on the first day, and one more comes every day. The home valley has more. On the first day a crow, a cracked strip and the live wire (or wet tin, on a wet day) lie within 30 tiles of home.
 4. What was there yesterday is there today: the same dog on the same round, the same crow on the same roof.
-5. The leader stands at three different posts on the three played days, so a different cat is the near one each day.
+5. The leader stands at three different posts on the three played days: in the lower town on the first, there or by the kitten's end on the second, and behind the second or the third wall on the third.
 6. A find is always watched, by a dog within earshot or by a trouble on its roof.
 7. When the big fish is taken, one dog comes out on the way to each open sleeping place, and the rest come out by the leader.
-8. At every rock with a gate, one way is clear for the whole month: the door is open, or no dog holds the ground, or no trouble lies on the roofs. The roofs are the way round a shut gate, so every shut gate also has one trouble on its roof way, its toll: a clear roof has the toll and nothing else.
+8. Tux pushes a 2 on the first day, a 3 on the second and a 4 on the third (`STRENGTH`), and nothing a day asks for lies behind a heavier gate: not its leader, its food, its beds or two of its three finds. [ASSUMPTION] On the first two days the third find lies behind the next gate, so that a ham eaten early buys something the same day. The gates' numbers are the map's and the same in every month.
 9. There is less small fish every day, and one lies near the leader every day.
 10. The opening is the last day itself, dog for dog.
 11. From the second day, one of the day's own dogs looks across the quick way home from the leader's post.
-12. The dogs' numbers rise every day, and a dog behind a shut gate is 2 higher.
+12. The dogs' numbers rise every day.
+13. Two hams hang in the town all month, each on one of three spots: the first on the near side of the gates that wear a 3, the second on the near side of those that wear a 4.
 
-**Why rules 3 and 8 changed.** All of it is [ASSUMPTION], and the reason is the owner's playtest: "the platforming is almost free: where are all the traps?" Before, the roofs of the first day cost 0.2 seconds on average, and most shut gates had a free roof way.
+**Why rules 3 and 8 changed.** Rule 3 is [ASSUMPTION], and the reason is the owner's playtest: "the platforming is almost free: where are all the traps?" Before, the roofs of the first day cost 0.2 seconds on average. Rule 8 is the owner's ruling that a gate is the only way into the next part of the town. Before it, every gate could be walked round, one door in the town stood open all month and the numbers were dealt.
 
 - The first day's crow, strip and wire are picked by the seed among the rows within 30 tiles of home (`near_home`), and one on the day's own roof way comes first. Only one wire lies that near, so on a dry first day it is always the same one, on the roof 8 tiles from home.
-- A gate's toll is picked by the seed for the whole month from `Ways.PAST`, which `make_ways.gd` writes: the troubles on the two ways over the tops from one side of the gate to the other, one that keeps to the roofs and the quickest one. The gate on the Fish Market's stairs had none, so a flock now sits on the corner of the shop roof there. The toll of the old cat's door lies there from the second day, when the door shuts. The kitten's gate has no toll: its own hole is the way round.
-- A toll, a trouble near home or a find's watcher may bring a valley over its number.
+- A trouble near home or a find's watcher may bring a valley over its number.
 
-How rule 8 is dealt: one door in the town stands open all month, and each other rock gets a clear ground or a clear roof. "Clear" reaches 5 columns to each side of the gate [ASSUMPTION]. The other gates share out the same weights in a new order each month. Two gates are apart from this. The quay door between the Laundry and the Fish Market stands open on the first day, so that the old cat's round can be walked, and wears a 4 from the second day. The kitten's gate always stays shut, because the hole beside it has to stop a dog. The fixed dogs of the first day may stand on a clear ground, and so may a dog that comes out when the fish is taken.
+How rule 8 is dealt: `needs()` gives the heaviest gate in the walls between home and a column of the map, and a row counts for a day when that is no more than the day's strength. The check `gated` measures the same on the cat's graph. On the last day and in the opening every gate but the kitten's stands open.
 
 Rule 4 is what makes a death worth something. A dog's round that a death wrote on the town is true for the rest of the month. Rule 10 is the regression: the first thing the player sees is the end, and it is the end that comes.
 
@@ -69,7 +69,8 @@ The picture needs the look kit in the same project, and `rendering/limits/global
 | The live wire, one at most | `stage.troubles` | steps on as the sparks stop, or takes another way |
 | A wet day | `stage.wet` | stops early on tin roofs or avoids them; finds marked "wet" count, those marked "dry" do not |
 | The pack that comes out | `stage.pack` | chooses whose place to carry the fish to by which dog now stands before it |
-| Gates: weight, open or shut, and which way is clear | `stage.gates` (`weight, open, clear`) | finds the clear way at each rock and keeps it for the run home; opens a shut door with Push or the big tomcat |
+| Gates: weight, open or shut | `stage.gates` (`weight, open, hole`) | opens the next part of the town with Push or the big tomcat |
+| The hams | `stage.hams` (`which`) | spends a step of light and a loud noise on one, or brings the big tomcat and keeps the step |
 | Three finds a day | `stage.finds` | spends a step of light and a loud noise on one, knowing what watches it |
 | Small fish, milk, catnip | `stage.fish, milk, catnip` | carries a fish as bait, drinks when hurt, saves catnip for a wall |
 | Loose things | `stage.loose` | bats one onto a dog. Near the leader none is ever missing |
@@ -97,19 +98,17 @@ The dog numbers are a rule with exceptions, because a watched find brings its wa
 
 **What the count does not change.** The quickest ground way to the leader still meets about 3 dogs on the first day. Two of them are the gentle ones at home, the walking terrier and the sleeping hound, which lie on that way in every month. The hound sleeps, so a player who walks past it meets two. The home valley stays this way on purpose: the terrier, which walks beside ledges 2 and 4 high, teaches the drop, the hound teaches walking past a dog, and then a dog the player has not met stands before the leader. The terrier is the first dog on that way in all of 200 months. [ASSUMPTION] for the owner to approve or change. **The first playtests should count how many new players fight the hound.** With three dogs in each valley the first day gave the same figure.
 
-Dogs wear 4 (terrier), 6 (whippet), 8 (hound) and 10 (bulldog), as in the dogs note, times the day's scale, rounded, and 2 more behind a shut gate (rule 12). Both came out of the first playtest:
+Dogs wear 4 (terrier), 6 (whippet), 8 (hound) and 10 (bulldog), as in the dogs note, times the day's scale, rounded. It came out of the first playtest:
 
-| Kind | Day 1 | Day 2 | Day 3 | Opening and last day | Behind a shut gate |
-|---|---|---|---|---|---|
-| `day_scale` | 1.0 | 1.15 | 1.3 | 1.45 | `gate_plus` |
-| Terrier | 4 | 5 | 5 | 6 | 2 more |
-| Whippet | does not come | 6 | 6 | 6 | 2 more |
-| Hound | 8 | 9 | 10 | 12 | 2 more |
-| Bulldog | does not come | does not come | 13 | 15 | 2 more |
+| Kind | Day 1 | Day 2 | Day 3 | Opening and last day |
+|---|---|---|---|---|
+| `day_scale` | 1.0 | 1.15 | 1.3 | 1.45 |
+| Terrier | 4 | 5 | 5 | 6 |
+| Whippet | does not come | 6 | 6 | 6 |
+| Hound | 8 | 9 | 10 | 12 |
+| Bulldog | does not come | does not come | 13 | 15 |
 
-**What the story holds still.** Its terrier with the collar is a 4 in the opening, so `yard-1` is a 4 on every day. Its whippet on the third day is a 6, so whippets do not grow by the day (`steady`). [ASSUMPTION] A whippet behind a shut gate is an 8: the story's stands in the open. The leaders do not change: 12, 15, 18 and 20. Over 200 months no dog of a played day reaches its day's leader.
-
-**What "behind a shut gate" means.** [ASSUMPTION] The walk from the lane nearest home to the dog's row, with no jump, is longer than it would be with every gate open, or there is none left. The town has no closed rooms: nearly every row can still be walked to over the top lane, so a gate shuts the short way and not the place. On the first day this is all nine rows of Road End in 174 of 200 months, and three of them in the 26 months whose open door is the Laundry's west one. To the east it is at most one row, because the old cat's door is open. From the second day that door is shut, and 7 or 8 of the Fish Market's 9 rows and 8 of the Harbour Square's 10 count too. It never counts at home. It holds for the pack and for the dogs before the ways out as well. The two rows on the west quay of the square, `hs-7` and `hs-9`, cannot be walked to from home at all, gates open or not, so they never count.
+**What the story holds still.** Its terrier with the collar is a 4 in the opening, so `yard-1` is a 4 on every day. Its whippet on the third day is a 6, so whippets do not grow by the day (`steady`). The leaders do not change: 12, 15, 18 and 20. Over 200 months no dog of a played day reaches its day's leader.
 
 The deal still picks its dogs by the kinds' own numbers, so that a change of scale does not deal a seed another month. The new numbers must rise from day to day too, and for that, and for the props moved away from the quay doors, 13 of the first 200 seeds were dealt another month than before. The roof troubles of rule 3 then dealt most seeds another month again.
 
@@ -119,13 +118,15 @@ Others of this file's own, all [ASSUMPTION]: two thirds of the loose things lie 
 
 **The first day at home is the same in every month**: two terriers and the sleeping hound, and no roof trouble within 12 tiles of home but the crow, the strip and the wire of rule 3. The terrier of the old cat's second stop is also always there.
 
-**One seed, two models.** The trap, the finds, the weather, the leaders' weak points, shrugs and traits, the pack on the road and the kitten's dogs come out the same as in the balance model for the same seed. The check `numbers` compares them, and the dogs' scale with them. The model has no gates, so it does not have the 2.
+**One seed, two models.** The trap, the finds, the weather, the leaders' weak points, shrugs and traits, the pack on the road and the kitten's dogs come out the same as in the balance model for the same seed. The check `numbers` compares them, and the dogs' scale with them.
 
 ## The dog that watches the way home
 
 Rule 11 is behind the switch `watch_home` in `RULES`, and it is on. The quick way home is the quickest way with the big fish from the leader's post to the nearest open sleeping place. The dog must see a tile of it from its round, with its kind's own reach and cone and with walls in the way. The player reads its round on the way in, and on the way home waits for its back, draws it off or takes a longer way. [ASSUMPTION] for the owner to approve or change.
 
 It does not apply on the first day: from the quay only a whippet at one post can look across that way, and whippets come on the second day.
+
+Every figure from here to "The ramp" was measured before the walls were shut, and has not been measured again.
 
 500 seeds with the switch on:
 
@@ -179,22 +180,21 @@ On the last day the way ends at the corner before the road, and the pack on the 
 | differ | no two seeds give the same month |
 | places | every dealt thing lies on a row of its type, no row is used twice in a day, and every dog stands where a dog can |
 | numbers | the shared part of the month equals the balance model's, under its rule sets "notes", "story" and "tuned" |
-| roofs | on day 1 a crow, a cracked strip and the live wire or wet tin lie within 30 tiles of home; every shut gate but the kitten's has a trouble on its roof way, measured on the graph; and the quickest roof way to the leader costs something on every day |
-| gated | every dog has its kind's number for that day, and 2 more exactly when its row is behind a shut gate, measured on the graph and not by the deal's own walk |
+| roofs | on day 1 a crow, a cracked strip and the live wire or wet tin lie within 30 tiles of home; and the quickest roof way to the leader costs something on every day |
+| gated | on the first two days exactly one find lies behind the next gate, and it can be reached with the next day's Push; the leader, the other finds, the food, the grey cat, the beds and the next ham of every day can be reached with that day's Push, measured on the graph and not by the deal's own sum |
 | stays | rules 2, 4, 5 and 10 hold |
-| clear | rule 8 holds at every gate on every day |
-| posts | with the fish, at most one open sleeping place is nearer than 12 seconds, and the near cat is a different one on each played day |
+| posts | with the fish, at most one open sleeping place is nearer than 12 seconds, and the first day's near cat is not the near one again |
 | ways | from home to the leader at least two of ground, ledges and roofs are open, sitting and sleeping dogs counted as walls |
 | fish | with the pack out, the fish can be carried to at least two of the three open places |
 | watch | rule 11 holds on the second and third day of every month, measured on the graph and not from the deal's own table |
 | ramp | every stage is harder than the last, on the ground and on the roofs |
 | quickest | with every dog and trouble costing its wait, no one way is the quickest on more than half the seeds of a stage |
 
-All fourteen pass on 500 seeds, with no error in the log, and the map files did not change during the run. The measures are in the first table of "The dog that watches the way home". Eleven of the checks were also run on 24 months broken on purpose, and each failed as it should. `gated` was run with `gate_plus` at 0 and failed. `roofs` was run on 20 months of the deal before the owner's playtest and failed: 20 first days without the three, and 168 shut gates with a free roof way. `quickest` was not broken on purpose; it has failed on earlier maps.
+Before the walls were shut all fourteen of that time passed on 500 seeds, with no error in the log, and the map files did not change during the run. The measures are in the first table of "The dog that watches the way home". Eleven of the checks were also run on 24 months broken on purpose, and each failed as it should. `gated` was run with `gate_plus` at 0 and failed. `roofs` was run on 20 months of the deal before the owner's playtest and failed: 20 first days without the three, and 168 shut gates with a free roof way. `quickest` was not broken on purpose; it has failed on earlier maps.
 
 Not checked: whether every dealt day can be won, and how any of it feels. Nobody has played it. The waits in the measures are guesses.
 
-If a new gate is added to the map, give it a weight other than 4: the deal knows the old cat's quay door by its 4.
+If a new gate is added to the map, it needs a wall with no way round, and the check `gates` has to know its number from `STRENGTH`.
 
 ## What the deal does not do yet
 

@@ -654,6 +654,26 @@ static func gate(length: float, weight: int, shop := false) -> Node3D:
 	return p
 
 
+## The stone over a gate in a wall of rock: `w` by `d` and `h` high, from the top of the leaf up. The leaf stands edge-on to the
+## camera, so the number hangs here too, on a board that faces the sea. It is what a player reads from a street away.
+## `over`: how far up the rock in front of the arch hides it. The board hangs as low as it can be read.
+static func arch(w: float, d: float, h: float, weight: int, rock: Color, rock_top: Color, over := 0.0) -> Node3D:
+	var p := Piece.make("Arch")
+	Look.slab(p, 0, w, 0, h, 0, d, rock)
+	Look.slab(p, -0.12, w + 0.12, h - 0.3, h, -0.12, d + 0.12, rock_top)
+	for z: float in [0.0, d]:                          # a cut stone at each end of the way through
+		Look.slab(p, -0.14, w + 0.14, 0, 0.5, z - 0.3 if z > 0.0 else -0.04, z + 0.04 if z > 0.0 else 0.3, Look.STONE)
+	var board := Node3D.new()
+	board.position = Vector3(w * 0.5, minf(over + 0.15, h - 1.9), d)
+	p.add_child(board)
+	Look.slab(board, -0.95, 0.95, 0, 1.9, 0.06, 0.2, NAVY)
+	var n := number(weight, false, 1.5)
+	n.position = Vector3(0, 0.2, 0.21)
+	board.add_child(n)
+	Piece.solid(p, 0, w, 0, h, 0, d)
+	return p
+
+
 ## The fish shop's shutter: a teal roller shutter under its box, with a fish on the box.
 static func shutter(length: float, weight := 7) -> Node3D:
 	var p := Piece.make("Shutter")

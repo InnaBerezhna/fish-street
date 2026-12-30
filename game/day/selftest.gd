@@ -89,7 +89,7 @@ func _light() -> void:
 
 func _ground() -> void:
 	await _fresh()
-	_ok(_lying("fish") == stage.fish.size() and _lying("find") == 3 and _lying("milk") == stage.milk.size(), "all that was dealt lies in the town")
+	_ok(_lying("fish") == stage.fish.size() and _lying("find") == 3 and _lying("milk") == stage.milk.size() + 1, "all that was dealt lies in the town")
 	var bad: Array = []
 	for row: Dictionary in stage.fish + stage.finds + stage.milk:
 		var at: Vector3 = Day._middle(row)
@@ -111,10 +111,10 @@ func _small() -> void:
 	_ok(day.small_fish == 1 and _lying("fish") == stage.fish.size() - 1, "walking onto a small fish picks it up, once")
 	var milk: Vector3 = Day._middle(stage.milk[0])
 	await _put(milk, 1.5)
-	_ok(_count("milk") == 0 and _lying("milk") == stage.milk.size(), "milk waits at full hearts")
+	_ok(_count("milk") == 0 and _lying("milk") == stage.milk.size() + 1, "milk waits at full hearts")
 	day.offer_milk(true)
 	await _wait(0.3)
-	_ok(_count("milk") == 1 and _lying("milk") == stage.milk.size() - 1, "and is drunk once when Tux is hurt")
+	_ok(_count("milk") == 1 and _lying("milk") == stage.milk.size(), "and is drunk once when Tux is hurt")
 
 
 func _finds() -> void:
@@ -233,7 +233,7 @@ func _again() -> void:
 	await _take_the_fish()
 	await _fresh()
 	_ok(day.light == 3 and day.small_fish == 0 and not day.has_big and not cat.carry and day._big == null, "a new morning: the light, the fish and his mouth as they were")
-	_ok(_lying("fish") == stage.fish.size() and _lying("find") == 3 and _lying("milk") == stage.milk.size() and day.get_children().filter(func(n: Node) -> bool: return n is Pickup).size() == day._things.size(), "everything lies where it was dealt, and nothing else")
+	_ok(_lying("fish") == stage.fish.size() and _lying("find") == 3 and _lying("milk") == stage.milk.size() + 1 and day.get_children().filter(func(n: Node) -> bool: return n is Pickup).size() == day._things.size(), "everything lies where it was dealt, and nothing else")
 	_ok(_boss().look.feel.carry, "and the leader has the big fish")
 	await _take_the_fish()
 	_ok(_count("big") == 1 and _count("dusk") == 1, "taking it again ends this day's light")

@@ -26,16 +26,17 @@ const DATA := {
 		["block", 12, 16, 48, 8, 6, "house"],
 		# the rib to the next valley: a door at the top, a cat's saddle beside it, rock below
 		["cliff", 57, 11, 3, 5, 11], ["cliff", 57, 16, 3, 8, 8],
-		# the quay door through the rib wears a 6 (its row is in the Laundry): short, and shut to a young cat
+		# both gates through the rib wear a 3 (their rows are in the Laundry)
 		["yard", 57, 4, 3, 7, 12],
-		["yard", 57, 0, 1, 4, 13],               # a raised step inside the top door: hop it, and a dog stops
 		# the hill spur: passed on the quay
-		["cliff", 45, 0, 3, 16, 24], ["cliff", 45, 16, 3, 8, 14],
+		["cliff", 45, 0, 3, 16, 24], ["cliff", 45, 18, 3, 6, 11],
+		["yard", 45, 16, 3, 2, 8],               # the spur's shoulder: a cat hops over it from the middle lane, a dog goes round by the quay
 		["yard", 46, 24, 1, 4, 1],
-		# the sea spur: passed at the top
+		# the sea spur: a wall of rock with two gates that wear a 4, one at the top and one on the quay
 		["cliff", 21, 4, 3, 3, 13],
 		["cliff", 21, 7, 3, 17, 14],
-		["yard", 22, 0, 1, 4, 13],
+		["cliff", 22, 4, 1, 20, 20],
+		["gate", 22, 0, 1, 4, 4, 10],
 		# --- the east stairs (x 48..56): the top door, stairs, lane, stairs, quay ---
 		["stairs", 48, 6, 3, 6, "n", 6],
 		["ground", 48, 4, 3, 2, 12],
@@ -53,7 +54,7 @@ const DATA := {
 		# the quay goes round the slip basin
 		["ground", 24, 20, 12, 4, 0],
 		["ground", 21, 24, 6, 4, 0], ["sea", 27, 24, 6, 4], ["sea", 21, 28, 6, 6],
-		["gate", 22, 24, 1, 4, 5],               # the quay door in the foot of the sea spur wears a 5
+		["gate", 22, 24, 1, 4, 4, 10],
 		["cliff", 22, 28, 1, 3, 5],              # the spur's foot runs on into the sea: nobody hops round the end of the door
 		["stairs", 40, 18, 3, 6, "n", 0],
 		["ground", 40, 16, 3, 2, 6],
@@ -65,14 +66,11 @@ const DATA := {
 		["stairs", 24, 10, 3, 6, "n", 6],
 		["ground", 24, 4, 3, 6, 12],
 		["yard", 34, 0, 1, 4, 13],
-		# the kitten's alley: stairs behind a gate that wears a 6, a fence gap at the top, and the hole beside the gate
-		["stairs", 38, 6, 3, 6, "n", 6],
-		["yard", 38, 5, 3, 1, 12],
-		["opening", 38, 4, 3, 1, 12],
-		["gate", 38, 11, 3, 1, 6],
+		# the kitten's hole, and beside it the gate that wears a 6: a porch in the front of the house, with the kitten's milk at the back
+		# of it. Only the big tomcat's 6 opens it. It was an alley open to the roofs and the top lane, and the owner walked round the gate.
+		["ground", 38, 10, 3, 2, 6],
+		["gate", 38, 10, 3, 2, 6, 6],
 		["opening", 37, 11, 1, 1, 6],
-		["opening", 37, 10, 1, 1, 8],
-		["block", 37, 4, 1, 6, 2, "ledge"], ["block", 41, 4, 1, 8, 2, "ledge"],   # low sills in the alley: a cat that misses the jump over it lands here and climbs out at the top
 		# roofs: gutters 2 under the top lane, houses, an alley
 		["block", 27, 4, 10, 1, 4, "ledge"], ["block", 42, 4, 3, 1, 4, "ledge"], ["block", 27, 5, 1, 11, 4, "ledge"],
 		["yard", 31, 5, 4, 7, 6],                # an alley 4 wide: a timed jump, or down and up the sills
@@ -138,7 +136,10 @@ const DATA := {
 		["kerb", 0, 15, 10, 1],
 		# the kitten's hole
 		["sleep", 37, 11, "kitten", "the kitten's hole in the wall, from the second day. A hound of the pack sits in front of it."],
-		# a leader's post
+		# the two posts of a leader
+		["leader", 54, 2, "hill", "on the hill lane, just inside the top gate: raise it and the leader looks at you. The kitten's hole is down the stairs, round the foot of the rock and up again"],
+		["awning", 53, 0, 2, 1, 2, "an awning against the hill wall"],
+		["cover", 53, 0, "hill", "under the awning on the hill lane"],
 		["leader", 1, 26, "slip", "at the end of the mole, with the sea on three sides and the road out above it"],
 		["cover", 2, 25, "slip", "under the boat-builder's awning on the mole"],
 		["awning", 2, 25, 2, 1, 2, "the boat-builder's awning on the mole"],
@@ -153,12 +154,12 @@ const DATA := {
 		["dog", "re-7", "guard", "tb", [[49, 2]], "sits at the head of the east stairs, before the hill spur"],
 		["dog", "re-8", "round", "th", [[49, 13], [55, 13], [55, 16]], "turns the corner between the two flights of the east stairs: the cat times it at the turn"],
 		["dog", "re-9", "guard", "tb", [[27, 2]], "sits on the top lane before the pass over the sea spur"],
+		["dog", "re-10", "round", "thw", [[57, 25], [54, 25], [54, 27]], "walks the quay inside the west gate: in the months when the low road is watched"],
 		["pack", "re-p1", "guard", "hb", [[37, 13]], "sits in front of the kitten's hole"],
 		["pack", "re-p2", "round", "thw", [[3, 13], [10, 13], [10, 15]], "comes in along the road"],
 		["pack", "re-p3", "round", "thw", [[43, 2], [36, 2]], "comes out on the top lane, by the hill spur"],
 		# cloth
 		["awning", 28, 16, 3, 1, 2, "an awning on the lane"],
-		["wire", 36, 8, 42, 8, "a wire over the kitten's alley"],
 		# hides
 		["hide", 13, 19, 2, 1, "weeds at the corner"],
 		["hide", 40, 14, 2, 1, "baskets by the kitten's wall"],
@@ -174,7 +175,7 @@ const DATA := {
 		["hide", 38, 1, 2, 1, "weeds under the hill wall"],
 		["hide", 47, 26, 2, 1, "a net heap at the foot of the hill spur"],
 		["hide", 52, 13, 2, 1, "crates between the two flights"],
-		["hide", 53, 2, 2, 1, "weeds inside the top door"],
+		["hide", 51, 3, 2, 1, "weeds inside the top gate"],
 		["hide", 28, 3, 2, 1, "weeds on the top lane"],
 		# loose things
 		["loose", 17, 4, "a pot in the gutter over the corner"],
@@ -202,8 +203,8 @@ const DATA := {
 		["fish", 49, 20, "on the shed by the east stairs"],
 		["fish", 30, 20, "under the boat by the basin"],
 		["fish", 54, 8, "on the roof by the rib"],
-		["fish", 39, 5, "behind the fence gap, at the top of the kitten's alley"],
-		["fish", 58, 9, "on the saddle, out of the dogs' reach"],
+		["fish", 39, 5, "on the roof over the kitten's porch"],
+		["fish", 58, 9, "on the ledge by the wall, out of the dogs' reach"],
 		["fish", 43, 0, "on the crate under the hill wall"],
 		["loose", 15, 0, "a pot on the crate above the corner stairs"],
 		["loose", 35, 0, "a pot on the crate you climb by, over the top lane's dog"],
@@ -224,6 +225,10 @@ const DATA := {
 		["fish", 13, 22, "on the shed over the quay"],
 		["milk", 43, 8, "on the roof east of the alley"],
 		["catnip", 19, 13, "on the low house over the corner"],
+		# the ham that makes Tux a 4: one of these a month, each at the end of a climb or a crossing on this side of the wall
+		["ham", 58, 6, "2", "on the ledge by the wall, over the gate he came in by"],
+		["ham", 28, 7, "2", "on the roof by the sea spur, over the next gate"],
+		["ham", 49, 31, "2", "on the cabin of the boat in the bay"],
 		# finds: each asks a different skill
 		["find", 19, 8, "climb", "on the roof over the corner"],
 		["find", 30, 20, "sneak", "under the boat by the basin, inside a dog's round"],
@@ -232,11 +237,13 @@ const DATA := {
 		# cats
 		["cat", 18, 6, "grey", "the grey cat sits here some days, on the roof with her back to the lane"],
 		# roofs
-		["pigeons", 22, 2, "on the raised step of the pass: sneak through them, or be thrown and wake the lanes on both sides"],
+		["pigeons", 20, 2, "before the top gate: sneak through them, or be thrown and wake the lane"],
 		["pigeons", 44, 24, "gulls on the crate at the foot of the hill spur: sneak past, take the lane, or go round by the boats"],
 		["pigeons", 37, 20, "on the shed under the kitten's lane"],
 		["pigeons", 50, 19, "on the shed over the east quay"],
-		["pigeons", 43, 9, "on the roof you land on over the kitten's alley"],
+		["pigeons", 43, 9, "on the roof over the kitten's porch"],
+		["tiles", 53, 4, 6, 1, "the rotten gutter below the hill post: it gives way under a cat that waits there"],
+		["pigeons", 46, 16, "on the shoulder of the hill spur: sneak through them, or be thrown down the far side"],
 		["wire", 30, 8, 35, 8, "a wire over the alley: slow and sure, unless it is the live one"],
 		["mark", 9, 14, "fall", "where Tux dies: the open road, the town behind him, the sea in front"],
 		["mark", 0, 14, "half-mid", "the leader in the middle of the half ring of dogs"],

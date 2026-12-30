@@ -20,22 +20,28 @@ const DATA := {
 		# houses everywhere, then the lanes are cut out of them
 		["block", 0, 4, 60, 12, 6, "house"],
 		["block", 0, 16, 60, 8, 6, "house"],
-		# the two ribs: a door at the top, a cat's saddle beside it, rock below
+		# the two ribs. A wall of rock runs down each, and the only ways through are its two gates, one at the top and one on the quay.
+		# Both gates of a rib wear one number: 2 to the lower town, 3 to the kitten's end of it
 		["cliff", 0, 11, 3, 5, 11], ["cliff", 0, 16, 3, 8, 8],
-		["gate", 0, 24, 1, 4, 6],                # the quay door through the west rib wears a 6
+		["cliff", 0, 4, 1, 12, 20], ["cliff", 0, 16, 1, 8, 16],
+		["gate", 0, 0, 1, 4, 3, 10],
+		["gate", 0, 24, 1, 4, 3, 10],
 		["cliff", 0, 28, 1, 3, 5],               # the rib's foot runs on into the sea: nobody hops round the end of the door
 		["cliff", 57, 11, 3, 5, 11], ["cliff", 57, 16, 3, 8, 8],
-		["yard", 0, 4, 3, 7, 12],
-		["yard", 57, 4, 3, 7, 12],
-		["gate", 59, 24, 1, 4, 4],               # the quay door wears a 4: a cat with Push 4 saves the whole climb, a dog never passes
+		["cliff", 59, 4, 1, 12, 20], ["cliff", 59, 16, 1, 8, 16],
+		["yard", 1, 4, 2, 7, 12],                # a ledge on each side of the wall: up here a cat looks at the next valley and does not get there
+		["yard", 57, 4, 2, 7, 12],
+		["gate", 59, 0, 1, 4, 2, 10],
+		["gate", 59, 24, 1, 4, 2, 10],           # the first gate of the game: Tux pushes a 2, so it opens to him as he is
 		["cliff", 59, 28, 1, 3, 5],              # and its foot in the sea, as in the west
 		# the two spurs: every layer squeezes past their feet on the quay
-		["cliff", 14, 0, 3, 16, 24], ["cliff", 14, 16, 3, 8, 14],
-		["cliff", 44, 0, 3, 16, 24], ["cliff", 44, 16, 3, 8, 14],
+		["cliff", 14, 0, 3, 16, 24], ["cliff", 14, 18, 3, 6, 11],
+		["yard", 14, 16, 3, 2, 8],               # the rock's shoulder: a cat hops over it from the middle lane, a dog goes round by the quay
+		["cliff", 44, 0, 3, 16, 24], ["cliff", 44, 18, 3, 6, 11],
+		["yard", 44, 16, 3, 2, 8],               # the same in the east: so from home there is a middle road as well as the quay, and it leads to the top gates
 		["yard", 15, 24, 1, 4, 1],               # a raised step at each foot: hop it and the dog behind you stops
 		["yard", 45, 24, 1, 4, 1],
-		["yard", 5, 0, 1, 4, 13],                # the same on the top lanes, inside each door
-		["yard", 57, 0, 1, 4, 13],
+		["yard", 5, 0, 1, 4, 13],                # and one on the top lane of the Steps
 		# --- the quay: a raised wharf in the middle ---
 		["ground", 19, 24, 12, 4, 2],
 		["stairs", 17, 24, 2, 4, "e", 0],
@@ -153,7 +159,9 @@ const DATA := {
 		["beat", 29, 16, "2 teach: bat the tin off the porch. It rings, and the terrier with the collar comes and walks under the porch. Hop off onto it: 5 on 4, flat."],
 		["beat", 22, 13, "3 develop: a second terrier in the west bend. Jump from the barrel or from the ground: a jump from the ground is a 3, it lands on its back, and a Claw finishes it."],
 		["beat", 14, 25, "4 test: the foot of the rock. Every way west goes past one dog. Over the awnings, past the boats, or hop the step with the dog behind you."],
-		["beat", 58, 26, "5 twist: the quay door wears a 4. Tux pushes a 2, so today he climbs. In another life he does not."],
+		["beat", 58, 26, "5 the first gate wears a 2, and Tux pushes a 2: this one opens. The one in the west wears a 3, and that is tomorrow's."],
+		# the old cat's round, first stop
+		["old", "stop-1", "walk", "", [[50, 25], [54, 25], [58, 25]], "the gate: he walks up to it and taps it twice. From now on every gate, door and shutter wears its number, and this one is a 2."],
 		# dogs that may be dealt here
 		["dog", "yard-1", "round", "t", [[21, 18], [32, 18]], "the first dog: it walks under the home yard"],
 		["dog", "yard-2", "sleep", "h", [[41, 25]], "asleep on the quay at the foot of the east rock: go past at a sneak, or drop on it from the shed"],
@@ -203,7 +211,7 @@ const DATA := {
 		["loose", 22, 23, "a can on the sill under the roof line"],
 		["fish", 6, 20, "on the ledge under the lane of the Steps"],
 		["loose", 4, 8, "a pot on the ledge over the Steps"],
-		["fish", 1, 6, "on the saddle west of the Steps"],
+		["fish", 1, 6, "on the ledge by the west wall"],
 		["loose", 23, 15, "a pot on the crates before the porch: bat it at the first dog"],
 		["fish", 47, 9, "on the crate at the head of the broad stair"],
 		["loose", 43, 19, "a can on the ledge by the quay stairs"],
@@ -238,11 +246,11 @@ const DATA := {
 		["tiles", 30, 20, 5, 1, "a rotten gutter under the lane: it gives way, so nobody sneaks round the crow"],
 		["crow", 30, 21, 5, 3, "the roof under the home lane: jump off again at once, or wait on the far edge until it has dived"],
 		["mark", 27, 8, "open", "the laundromat roof where the game opens: Tux and the kitten"],
-		["loose", 1, 25, "a float in the rock passage"],
+		["loose", 1, 25, "a float behind the west gate"],
 		["wire", 35, 8, 40, 8, "a wire over the alley east of home: slow and sure where the jump is 4, unless it is the live one"],
 		["fish", 18, 31, "on the boat on the sea way"],
 		["pigeons", 12, 24, "gulls on the crate at the foot of the west rock: sneak past, take the lane, or go round by the boats"],
-		["pigeons", 1, 8, "on the saddle over the west rib"],
+		["pigeons", 1, 8, "on the ledge by the west wall"],
 		["pigeons", 41, 31, "on the boat of the sea way: sneak through them, or be thrown toward the water"],
 		["mark", 26, 8, "tin", "the fish tin on the roof"],
 		["mark", 28, 17, "hollow-side", "beside the hollow, where Tux lies down by the old cat"],
@@ -253,11 +261,14 @@ const DATA := {
 		["mark", 27, 8, "frame-day-3", "the third day starts on this frame"],
 		["mark", 27, 8, "frame-last-day", "the last day starts on this frame"],
 		["pigeons", 8, 19, "on the shed by the Steps"],
+		["pigeons", 15, 16, "on the shoulder of the west rock: sneak through them, or be thrown down the far side"],
+		["pigeons", 45, 16, "on the shoulder of the east rock"],
 		["crow", 32, 4, 4, 8, "the roof east of home"],
 		["tiles", 40, 19, 2, 1, "a cracked strip on the roof you land on over the quay stairs"],
 		["tiles", 40, 8, 4, 1, "a cracked strip on the east roof"],
-		["tiles", 17, 7, 3, 1, "a cracked strip on the west roof"],
-		["crow", 57, 4, 3, 7, "the saddle: the crow dives at a cat that crosses, so it waits or moves as it dives"],
+		["crow", 17, 4, 3, 7, "the roof west of home, before the rock"],
+		["crow", 5, 7, 5, 6, "the roof by the west wall: jump off again at once, or wait on the far edge until it has dived"],
+		["crow", 57, 4, 2, 7, "the ledge by the wall: the crow dives at a cat that stays, so it takes the fish and goes"],
 		# the sea edge
 		["kerb", 3, 27, 3, 1], ["kerb", 7, 27, 8, 1], ["kerb", 19, 27, 12, 1], ["kerb", 33, 27, 1, 1], ["kerb", 36, 27, 2, 1], ["kerb", 39, 27, 6, 1], ["kerb", 46, 27, 6, 1], ["kerb", 53, 27, 4, 1],
 		# finds: each asks a different skill

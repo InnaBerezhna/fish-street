@@ -20,8 +20,8 @@ const WATCHED := 10.0    # a dog this near counts as met, as in main.gd
 ## The lines of EARLY do not wait for the first minute: two playtests stood on the first morning with an empty screen.
 const EARLY: Array[String] = ["leader", "push", "move", "jump"]
 const LINES := {
-	"leader": ["", "The yellow arrow points at the leader and its fish", 0.0, false],
-	"push": ["", "Push finds raise it. The big tomcat beside you has 6", 0.0, false],
+	"leader": ["", "The yellow arrow shows where to go next", 0.0, false],
+	"push": ["", "Eat the ham, or feed the big tomcat: he has 6", 0.0, false],
 	"old": ["", "Stand by the old cat. Keep up, do not run", 0.0, false],
 	"drop": ["pounce", "Jump and come down on the dog", 0.0, false],
 	"put": ["bat", "Put the big fish down to fight", 0.0, false],
@@ -29,7 +29,7 @@ const LINES := {
 	"hide": ["", "Weeds, baskets and boats hide a low cat", 0.0, false],
 	"bed": ["", "Stand still here with the fish", WAIT, false],
 	"bait": ["bait", "A small fish close to a dog lures it", 0.0, false],
-	"gate": ["bat", "Push the gate, or take the roofs", 0.0, false],
+	"gate": ["bat", "Walk into the gate, or push it with a paw", 0.0, false],
 	"move": ["", "", WAIT, false],                    # its words name the stick or the keys: see _words
 	"jump": ["pounce", "Hold it to jump higher", WAIT, false],
 	"again": ["", "Again! Jump and paw are back", 0.0, true],

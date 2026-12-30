@@ -29,13 +29,14 @@ cats.start(town, stage, tux, walking)  # after tux.put(home), and again after a 
 | `stop_walked(i)`, `stop_lost(i)` | Tux joined the old cat, anywhere on the way, and stayed to the end, or ran or fell behind after joining. Once for each stop |
 | `kitten_cries` | once, when it cannot follow, until it is back with Tux |
 
-The stage's day decides the kitten's age, the grey cat's seat and the old cat's round (day 1 only). The grey cat keeps to roofs, ledges, yards and cloth, and stops on a top 2 or more over its ground. The kitten, and the grey cat unless `frozen`, are moved without physics: their `velocity` is 0.
+The stage's day decides the kitten's age, the grey cat's seat and the old cat's round (day 1 only). The grey cat keeps to roofs, ledges, yards and cloth, but for the few steps of lane through a gate in a wall, and stops on a top 2 or more over its ground. The kitten, and the grey cat unless `frozen`, are moved without physics: their `velocity` is 0.
 
 ## What the lead has to do
 - Feed the tomcat when `not cats.tom in cats.with_tux`, and check that the fish lies in front of him.
 - Before `frozen = false`, give a cat back `leash = Vector3.INF` and `can_jump = true`.
 - `game/fight/flow.gd` knows only "tux" and "tom": give "grey" her entries, or keep her out of `beside`.
 - `game/cat/cat.gd`, for "grey": `jump_h = 4.0` (set from here now) and 8.2 tiles a second in the air, to carry 8.
-- From day 2 the quay door is shut: the tomcat cannot pass between the Laundry and the Fish Market until gates open.
+- Call `gates_moved()` when a gate opens: a gateway is off in every cat's graph while its gate is shut. The kitten's gate is in no graph.
+- On `sets_off(stop)` after the first stop, open the gate he tapped if Tux has not.
 
 Check, half a minute: `godot --headless --fixed-fps 60 --path . --script res://game/cats/selftest.gd`

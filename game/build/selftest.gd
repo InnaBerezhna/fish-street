@@ -74,8 +74,10 @@ func _catnip() -> void:
 
 func _death() -> void:
 	var build := _with(["H1", "H2"])
+	build.hams = 1
 	build.died()
 	_eq(_ids(build), [], "a death on day 1 takes that day's finds")
+	_eq(build.number("push"), 1, "and leaves the ham he ate")
 	for id: String in ["H1", "L1", "P1"]:
 		build.take(_find(id))
 	build.day_won()

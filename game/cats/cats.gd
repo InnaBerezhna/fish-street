@@ -7,9 +7,12 @@ const Collide := preload("res://levels/collide/collide.gd")
 const M := preload("res://levels/metrics.gd")
 const Nav := preload("res://levels/nav.gd")
 const TownScript := preload("res://levels/town.gd")
+const Deal := preload("res://levels/deal.gd")
 
+signal sets_off(stop: int)        # the old cat leaves for a stop
 signal act_done(who: String)
 signal stop_walked(index: int)
+signal taps                       # the old cat taps the shut gate he sits at
 signal stop_lost(index: int)
 signal home_lost                  # on the old cat's walk home at dusk Tux ran or fell behind: the pack comes
 signal kitten_cries
@@ -26,12 +29,17 @@ const PACE_SLACK := 0.5           # [ASSUMPTION] tiles a second over a sneak tha
 const ASK_T := 1.0                # [ASSUMPTION] seconds Tux stands beside the resting old cat before he gets up for his next stop
 const ASK_NEAR := 2.0             # [ASSUMPTION] and how near "beside" is then, in tiles
 const ASK_STOPS := 2              # [ASSUMPTION] he gets up for the doors and the pack; the print shows nothing yet, so only the light sends him there
+const LEAD_WAITS := 5.5           # [ASSUMPTION] leading, he waits when Tux is further than this, in tiles
+const LEAD_CALM := 7.0            # [ASSUMPTION] and no dog goes for a cat this near him: the first walk teaches, it does not bite
+const JOIN_T := 2.0               # [ASSUMPTION] and he is joined on the way after this long beside him: a cat that runs past him is not, and loses no light
+const TAPS := 2.5                 # [ASSUMPTION] seconds between his taps on a shut gate
 const RUN_T := 0.2                # [ASSUMPTION] seconds on his feet at more than that before it is a run: a hop up a step is not one
 const REPLAN := 0.3
 const AGES: Array[String] = ["kitten", "kitten_half", "kitten_grown"]     # one for each played day
 const GREY_JUMP := 4              # cats note: her jump rises 4 tiles
 const GREY_CARRY := 8.0           # and carries 8
 const GREY_SPEED := 8.2           # tiles a second in the air: what a jump 4 high needs to carry 8
+const GATE_LANE := 3              # [ASSUMPTION] this many tiles of lane on each side of a gate the grey cat crosses on the ground: a wall has no other way through
 const PERCH := 2                  # [ASSUMPTION] a high place is a top this far above its ground: the lowest ledge in the levels
 const NEAR_GREY := 3.0            # cats note: her act
 const GREY_WAITS := 3.0
@@ -65,6 +73,7 @@ var _ground: AStar3D              # what the big tomcat and the old cat walk: gr
 var _hops: AStar3D                # what the kitten can do by itself: the same and every easy jump
 var _heights: AStar3D             # what the grey cat keeps to: everything a dog cannot walk on, and her jumps between
 var _perches := {}                # of those, the high places she waits on
+var _gateways: Array = []         # [graph, point, tile] of each gateway in a wall: off while its gate is shut
 var _part := {}                   # each point of _heights -> the part of town she can get around in from there
 
 # the kitten walks the trail Tux left: one sample for each tick he moved in
@@ -107,6 +116,8 @@ var _lent := false                # a fight has her body
 var _sat := 0.0                   # seconds Tux has been still beside her
 var _ran := 0.0                   # seconds Tux has been running
 var _with := false                # Tux has joined him on this walk
+var _tap := 0.0
+var _lead := false                # he shows the way to the first gate, and waits for Tux
 var _left := false                # and has lost him again: this stop is over for him
 
 
@@ -117,6 +128,8 @@ func start(town: TownScript, stage: Dictionary, tux: CharacterBody3D, walking :=
 		_wait_for_graphs()
 		_town = town
 		_job = WorkerThreadPool.add_task(_build_graphs)        # 1.5 s of work: nobody needs it in the first seconds
+	else:
+		gates_moved()
 	for body: CharacterBody3D in [kitten, tom, old, grey]:
 		if body != null:
 			body.queue_free()
@@ -173,6 +186,8 @@ func start(town: TownScript, stage: Dictionary, tux: CharacterBody3D, walking :=
 	_old_route = []
 	_stop = 0
 	_due = 0
+	_tap = 0.0
+	_lead = false
 	_asked = 0
 	_by = 0.0
 	_home = 0
@@ -189,9 +204,50 @@ func fed_tom() -> void:
 	_rest(tom, "eat")
 
 
-## Steps spent so far today. The old cat owes that many stops, and walks them in order.
-func light_spent(steps_spent: int) -> void:
-	_due = maxi(_due, steps_spent)
+## The first film ends with him on his way ("Keep up. I'll show you once."): he is here, and goes on to his first stop.
+## Every start of the first day is beside him (the owner's word), also after a death. `from`: where he is by now, or his hollow.
+func lead_on(small: Vector3, from: Variant = null) -> void:
+	kitten.put(small)
+	_trail = [small]
+	if from != null:
+		old.put(from)
+	_wake(old)
+	_asked = 1
+	_lead = true
+
+
+## Is he on the way to his first stop, for a cat to keep up with?
+func leads() -> bool:
+	return old.visible and _stop == 0 and (_walking or _asked == 1) and _shut_near(_round[0][-1])      # a cat that opened the gate alone needs no lead
+
+
+## Nothing chases Tux here: beside the old cat, and anywhere near him while he leads the way to the first gate.
+func calms() -> bool:
+	return beside_old() or (_lead and is_instance_valid(old) and leads() and _flat(old.position, _tux.position) <= LEAD_CALM)
+
+
+## Does he sit at the first gate, and is it still shut? He taps it until it opens, and then goes on by himself.
+func at_gate() -> bool:
+	return old.visible and _stop == 1 and not _walking and _shut_near(old.position)
+
+
+func _shut_near(at: Vector3) -> bool:
+	for z in range(floori(at.z) - 2, floori(at.z) + 3):
+		for x in range(floori(at.x) - 2, floori(at.x) + 3):
+			if _town.inside(x, z) and _town.cell[_town.idx(x, z)] == TownScript.GATE:
+				return true
+	return false
+
+
+## Is he on the walk to the pack? Beside him to its end is a step of light.
+func shows_pack() -> bool:
+	return old.visible and _stop == 1 and _walking
+
+
+## Steps spent so far today. The old cat owes that many stops, and walks them in order. `free`: his first stop costs no step,
+## so it is owed on top: counted among them, he sat at the gate until the second sun was gone (owner's play).
+func light_spent(steps_spent: int, free := 0) -> void:
+	_due = maxi(_due, steps_spent + free)
 
 
 func _exit_tree() -> void:
@@ -265,6 +321,14 @@ func _old_step(dt: float) -> void:
 		_with = true
 		return
 	if not _walking:
+		if _stop == 1 and at_gate():                           # story, the first day: "He taps a gate twice with his white front paw"
+			_tap -= dt
+			if _tap <= 0.0:
+				_tap = TAPS
+				old.look.feel.act("bat")
+				taps.emit()
+		elif _stop == 1:
+			_asked = 2                                         # it is open, and he sat there until Tux came to stand beside him (owner's play: "the cat is frozen")
 		var asks: bool = _stop < ASK_STOPS and _tux.is_on_floor() and _tux.velocity.length() < 0.2 \
 			and _flat(old.position, _tux.position) <= ASK_NEAR and absf(old.position.y - _tux.position.y) <= 1.5
 		_by = _by + dt if asks else 0.0
@@ -272,6 +336,7 @@ func _old_step(dt: float) -> void:
 			_asked = _stop + 1                                 # he must wait for a cat that stands: a stop he walked off alone would cost its light
 		if _stop < mini(maxi(_due, _asked), _round.size()):
 			_by = 0.0
+			sets_off.emit(_stop)
 			_old_route = []
 			var at := old.position
 			for p: Vector3 in _round[_stop]:
@@ -283,11 +348,16 @@ func _old_step(dt: float) -> void:
 			_left = false
 		return
 	if not _with and not _left:
-		_with = _beside()                                      # [ASSUMPTION] he may be joined anywhere on the way: rule 19 does not say when
+		_by = _by + dt if _beside() else 0.0
+		_with = _by >= JOIN_T                                  # [ASSUMPTION] he may be joined anywhere on the way: rule 19 does not say when
 	elif _with and not _beside():
 		_with = false
 		_left = true
 		stop_lost.emit(_stop)
+	if _lead and _stop == 0 and leads() and _flat(old.position, _tux.position) > LEAD_WAITS:
+		old.drive = _idle()                                    # "Keep up": he stops and looks back
+		old.look.feel.face_toward(_tux.position - old.position)
+		return
 	if not _walk(old, _old_route, true) and old.is_on_floor():
 		_walking = false
 		_rest(old, "sit")
@@ -762,7 +832,7 @@ func _flat(a: Vector3, b: Vector3) -> float:
 ## these are the kit's own edges, with the moves levels/checks/check_lib.gd gives a cat that does not climb.
 func _build_graphs() -> void:
 	var nav := Nav.new()
-	nav.build(_town, {"push": 0})
+	nav.build(_town, {"push": Deal.STRENGTH[-1]})              # the gates of the walls are ways, the kitten's is not
 	var ground := AStar3D.new()
 	var hops := AStar3D.new()
 	for a in nav.n:
@@ -788,6 +858,11 @@ func _build_graphs() -> void:
 	_ground = ground
 	_hops = hops
 	_build_heights(nav)
+	_gateways = []
+	for graph: AStar3D in [_ground, _hops, _heights]:
+		for a: int in graph.get_point_ids():
+			if _town.arch.has(nav.n_cell[a]):
+				_gateways.append([graph, a, nav.n_cell[a]])
 
 
 ## Where the grey cat goes. Yards and cloth are only on her way. Every move can be made back, so she is never stranded.
@@ -796,7 +871,7 @@ func _build_heights(nav: Nav) -> void:
 	var at := {}                                               # tile -> its points
 	var perches := {}
 	for a in nav.n:
-		if nav.n_class[a] >= 1:
+		if nav.n_class[a] >= 1 or _in_gateway(nav.n_cell[a]):      # she walks no lane, but for the step through a gate
 			var p := Vector3(nav.n_cell[a] % _town.w + 0.5, nav.n_y[a], nav.n_cell[a] / _town.w + 0.5)
 			var high := nav.n_class[a] >= 2 and nav.number(a) >= PERCH and nav.n_cloth[a] == 0
 			graph.add_point(a, p, 1.0 if high else 3.0)
@@ -834,6 +909,18 @@ func _build_heights(nav: Nav) -> void:
 	_part = part
 
 
+## A gate was opened, or a new morning shut them all.
+func gates_moved() -> void:
+	if not _graphs_ready():
+		return                                                 # it is called again when they are
+	for g: Array in _gateways:
+		g[0].set_point_disabled(g[1], _town.cell[g[2]] == TownScript.GATE)
+
+
+func _in_gateway(i: int) -> bool:
+	return range(-GATE_LANE, GATE_LANE + 1).any(func(k: int) -> bool: return _town.arch.has(i + k))
+
+
 ## For each point that can be reached from one of `from`: the first of them it hangs together with.
 func _islands(graph: AStar3D, from: PackedInt64Array) -> Dictionary:
 	var out := {}
@@ -851,10 +938,13 @@ func _islands(graph: AStar3D, from: PackedInt64Array) -> Dictionary:
 
 
 func _graphs_ready() -> bool:
-	return _job < 0 or WorkerThreadPool.is_task_completed(_job)
+	if _job >= 0 and WorkerThreadPool.is_task_completed(_job):
+		_wait_for_graphs()
+	return _job < 0
 
 
 func _wait_for_graphs() -> void:
 	if _job >= 0:
 		WorkerThreadPool.wait_for_task_completion(_job)
 		_job = -1
+		gates_moved()

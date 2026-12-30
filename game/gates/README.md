@@ -28,11 +28,13 @@ gates.try(cat.position, push)
 - **Refused:** `dull_knock`, and the fight's own chip shakes over the gate for about two seconds: "2 on 6 NOT ENOUGH".
 - **Why `start` comes first:** the dogs' and the cats' graphs read `town`. Called after them, a gate opened before the death would still be a way for the dogs.
 
-**The dogs.** A dog never goes through a gate that was opened that day: its graph was made in the morning with the gate shut (the notes: "a dog never passes"). It does see through it, and waits at the doorway. The gates the deal leaves open are ways for dogs, as before. [ASSUMPTION] If play says a dog should follow through, build `pack.ground` again on `opened`.
+**The dogs.** [ASSUMPTION] The game builds `pack.ground` again on `opened`, so a dog follows through a gate that Tux opened. Before, the way home with the fish would have been safe from the gate on.
+
+**Walking into it.** `game/main.gd` calls `try` when he has walked into a gate for half a second (build rule 2), also with the big fish.
 
 ## Not here
 
-Walking into a gate for half a second (the build note's other way, which also works with the big fish), and the "?" a gate wears until Tux knows its number.
+The "?" a gate wears until Tux knows its number.
 
 Check:
 

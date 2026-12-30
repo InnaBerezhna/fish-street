@@ -58,7 +58,7 @@ func build(index: int) -> void:
 	Deal.apply(town, stage)
 	world = Node3D.new()
 	root.add_child(world)
-	Collide.build(town, world)
+	var leaves: Array = Collide.build(town, world).gates
 	tux = Cat.new()
 	tux.town = town
 	tux.control = false
@@ -66,6 +66,16 @@ func build(index: int) -> void:
 	cats = Cats.new()
 	world.add_child(cats)
 	cats.kitten_cries.connect(func() -> void: cries += 1)
+	cats.sets_off.connect(func(stop: int) -> void:             # as the game does: the gate he tapped opens before he goes on
+		if stop > 0:
+			for g: Dictionary in stage.gates:
+				if g.weight <= Deal.STRENGTH[0]:
+					for i: int in g.tiles:
+						town.cell[i] = TownScript.LANE
+					for leaf: Node3D in leaves:
+						if town.idx(floori(leaf.position.x), floori(leaf.position.z)) in g.tiles:
+							leaf.collision_layer = 0
+			cats.gates_moved())
 	cats.act_done.connect(func(who: String) -> void: heard.append(who))
 	cats.stop_walked.connect(func(k: int) -> void: heard.append("walked %d" % k))
 	cats.stop_lost.connect(func(k: int) -> void: heard.append("lost %d" % k))
@@ -283,7 +293,7 @@ func old_cat() -> void:
 	await keep_up(func() -> bool: return cats._stop == 1)
 	ok(heard == ["walked 0"], "beside him all the way the stop is walked: %s" % [heard])
 	cats.light_spent(2)
-	await keep_up(func() -> bool: return flat(cats.old.position, stops[0]) > 5.0)
+	await keep_up(func() -> bool: return flat(cats.old.position, stops[0]) > 10.0)      # past the step behind the gate, where nobody can run
 	ok(heard == ["walked 0"] and flat(tux.position, cats.old.position) < 2.0, "Tux is beside him on the second walk")
 	tux.drive = {"move": Vector2.RIGHT}                        # past him: he is still within 3 tiles when the run counts
 	await secs(0.5)
@@ -309,11 +319,20 @@ func old_cat() -> void:
 	await keep_up(func() -> bool: return cats._stop == 1)
 	tux.put(spot("home"))
 	ok(heard == ["walked 0"], "and the stop is walked: %s" % [heard])
+	var taps := [0]
+	cats.taps.connect(func() -> void: taps[0] += 1)
+	var leaf: Array = []                                       # the first gate, shut again: an earlier part of this test opened it
+	for g: Dictionary in stage.gates:
+		if absf(g.x - cats.old.position.x) < 4.0:
+			leaf.append_array(g.tiles)
+	for i: int in leaf:
+		town.cell[i] = town.GATE
 	await secs(4.0)
-	ok(not cats._walking and cats._stop == 1 and not cats.beside_old(), "he does not start the next stop while Tux is away")
-	await beside()
-	await secs(1.2)
-	ok(cats._walking and cats._stop == 1, "and starts it when Tux stands beside him again")
+	ok(cats.at_gate() and taps[0] >= 1 and cats._stop == 1 and not cats.beside_old(), "at the shut gate he sits and taps it: %d" % taps[0])
+	for i: int in leaf:
+		town.cell[i] = town.LANE
+	await secs(0.5)
+	ok(cats.shows_pack() and not cats._with, "it opens, and he goes on by himself")
 	for i in 120 * 120:                                        # carried along: the test's walker hops this leg's steps slower than he does
 		if cats._stop == 2:
 			break
