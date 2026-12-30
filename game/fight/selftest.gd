@@ -92,6 +92,7 @@ func _run() -> void:
 	_ok(flow.fight != null and flow.fight.pile_offered(), "with both dogs down the pile-on is offered")
 
 	await _timed(cat, flow)
+	await _cut_short(cat, flow, home)
 
 	# Bat: a loose thing slides along the ground into a hound, whose weak point it is
 	main.morning()
@@ -268,6 +269,36 @@ func _timed(cat: CharacterBody3D, flow: Node) -> void:
 	flow._close()
 	await _wait(0.3)
 	_ok(flow._swing == "" and flow.fight == null, "a fight that closes under a swipe leaves nothing behind")
+
+
+## A new morning may start at any moment of the dogs' side: a dog's run, Tux's dodge, the pause after a move.
+func _cut_short(cat: CharacterBody3D, flow: Node, home: Vector3) -> void:
+	for moment: String in ["run", "dodge", "pause"]:
+		main.morning()
+		await _wait(0.3)
+		var hound := _dog("hound")
+		hound.frozen = true
+		cat.put(hound.position + Vector3(2, 0, 0))
+		await _wait(0.2)
+		flow._open(hound, "faceoff")
+		var stood := cat.position
+		var d: Dictionary = flow.facts[hound]
+		var began := hound.position
+		flow._end_turn()
+		var there := false
+		for i in 120:
+			await process_frame
+			var dodging := cat.position.distance_to(stood) > 0.3
+			there = there or (hound.position.distance_to(began) > 0.5 if moment == "run" else (dodging if moment == "dodge" else dodging and cat.position.distance_to(flow.tux.pos) < 0.06))
+			if there:
+				break
+		_ok(there and flow.busy and d.state != "flat", "the dogs' side is in its %s" % moment)
+		main.morning()
+		flow._open(_dog("hound"), "faceoff")       # and a new fight at once: the old side must not play on in it
+		await _wait(0.6)
+		_ok(cat.position.distance_to(home) < 0.5, "a morning in the %s: Tux wakes at home and stays there: %.1f away" % [moment, cat.position.distance_to(home)])
+		_ok(flow.fight != null and flow.fight.round == 1 and not flow.busy, "and a new fight is in its own first round: %s" % [flow.fight.round if flow.fight != null else "none"])
+		flow._close()
 
 
 func _dog(kind: String) -> Node3D:

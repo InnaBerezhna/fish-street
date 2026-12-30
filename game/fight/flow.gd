@@ -56,6 +56,7 @@ var _swing := ""                 # the move whose paw is on its way to the dog: 
 var _clock := 0.0                # game time, so that a hit-stop or a pause does not eat the timed press
 var _press_at := 0.0             # when the move's button was pressed again, and
 var _presses := 0                # how often: more than once is mashing, and earns nothing
+var _move: Tween                 # the dogs' side is moving an animal: a fight that closes stops it there
 var _flying := 0                 # batted things still on their way
 var _tag_down := false           # Tag was pressed in this fight: the same button is Sneak in the street, and its release must not hand the go over
 var _offered := ""               # the cat the Tag prompt names now
@@ -688,10 +689,11 @@ func _dogs_side(events: Array) -> void:
 	hud.banner.set_banner("The dogs' turn", "", "", 0.5)
 	Music.chain_ended()
 	var was: int = tux.hearts
+	var on := fight
 	events.append_array(fight.dogs_side(_geo()))
 	for e: Dictionary in events:
 		await _play(e)
-		if fight == null:
+		if fight != on:                           # a new morning closed it, and another may have begun
 			return
 	if tux.hearts < was:
 		hearts_changed.emit()
@@ -719,9 +721,9 @@ func _play(e: Dictionary) -> void:
 	if Rules.flat_dist(to, dog.position) > 0.05:
 		dog.look.feel.heading = atan2(-(to.z - dog.position.z), to.x - dog.position.x)
 		dog.look.feel.state = "charge" if e.word == "charge" else "chase"
-		var t := create_tween()
-		t.tween_property(dog, "position", to, clampf(Rules.flat_dist(to, dog.position) / 20.0, 0.08, 0.3))
-		await t.finished
+		_move = create_tween()
+		_move.tween_property(dog, "position", to, clampf(Rules.flat_dist(to, dog.position) / 20.0, 0.08, 0.3))
+		await _move.finished
 		dog.home_y = dog.position.y
 		dog.look.feel.state = ""
 	for c: Dictionary in e.get("bit", []):
@@ -729,9 +731,9 @@ func _play(e: Dictionary) -> void:
 		killer = d.kind
 		_hurt(c)
 	for c: Dictionary in e.get("dodged", []) + e.get("shaken", []):
-		var t := create_tween()
-		t.tween_property(c.body, "position", c.pos, 0.18)
-		await t.finished
+		_move = create_tween()
+		_move.tween_property(c.body, "position", c.pos, 0.18)
+		await _move.finished
 		c.body.put(c.pos)
 	for k: Dictionary in e.get("knocked", []):
 		Fx.hit(game, k.body.position, true)
@@ -800,6 +802,8 @@ func _close(how := "") -> void:
 	var old := fight
 	fight = null
 	_swing = ""
+	if _move != null:
+		_move.kill()                              # it never finishes, so the move that waits for it goes no further
 	was_loud = old.loud
 	busy = false
 	_kept_round = old.round if how == "left" else 0
