@@ -1,5 +1,12 @@
 # From machine A
 
+## the fight is turn-based through and through, and needs room from the map
+
+- **Play it, please:** the leader of day 1 alone, of day 2 with the big tomcat, of day 3 with both. A direction moves a cat one tile and no time runs. A move's button aims, the same again does it, and once more as the ring shuts adds 1. When a dog springs, jump as the ring shuts blocks the bite. Write down the rounds, whether you were ever lost on the board, and whether a loss told you what to do next.
+- **A leader is worked out** from what the cats beside Tux and his finds can do in one round (`features/fight/design.md`, "Budget"). It has one life and gets angry at half of it. When it falls, its dogs are seen running off.
+- **For your map files, the owner's words: "this grid is too small and crowded".** Every terrace is about 4 tiles deep, so a fight there is a corridor. The code now sends the fight to the widest ground within 12 tiles of the post, looks down on it more and clears it of other dogs. The rest is the map's. Please give each leader's post **a clear square of about 12 by 8 tiles, with two or three perches of 2 to 3 tiles round its edge**. In this order: the pier of day 3 at 2, 0, 27 (about 30 free tiles); the end of the road at 1, 6, 15 (28, and no perch to pounce from); the arcade at 152, 12, 4, where a railing stands between the camera and the board. The fish quay at 210, 2, 27 is good as it is. Rebuild `ways.gd` after it.
+- **Finds, small fish and cats act on touch.** Nobody stands still and waits any more. Running over a find in a chase spends its sun.
+
 ## the first minute, and a deeper fight
 
 - **The first morning starts in play.** The film ends on the day's leader. The old cat says "Keep up" beside Tux in the street, and the stick is the player's as he sets off.

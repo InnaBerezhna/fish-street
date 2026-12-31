@@ -1,6 +1,6 @@
 # The day
 
-**Status:** designed · **Updated:** 2026-12-30 · [GDD](../../design.md)
+**Status:** designed · **Updated:** 2026-12-31 · [GDD](../../design.md)
 
 A day is three steps of light and one trip. The light is what the player spends on getting stronger: a find, a cat, or the old cat's round. The trip is across the town to the pack leader and back with the big fish, to the place of the one cat Tux will sleep beside. A day takes five to ten minutes. This serves the pillars "Every dusk goes to one cat and to no other" and "Dying is how you learn".
 
@@ -17,7 +17,7 @@ The trip for the fish was played in a grey-box street. The three steps of light 
 
 3. A day has three steps of light. The sun is the counter, and it moves only when a step is spent.
 4. What spends a step:
-   - **Taking a find.** It is loud, like a crash: every dog within 8 tiles comes to that spot (see [the build](../build/design.md)).
+   - **Taking a find.** Touching it takes it ([ASSUMPTION]). It is loud, like a crash: every dog within 8 tiles comes to that spot (see [the build](../build/design.md)).
    - **A cat's act.** It lends that cat until Tux lies down that night (see [the cats](../cats/design.md)).
    - **A stop of the old cat's round**, on the first day only.
    - **A fight that gets loud.** A fight that reaches its third round is loud, and every dog that hears it comes (see [the fight](../fight/design.md)).
@@ -105,7 +105,7 @@ The trip for the fish was played in a grey-box street. The three steps of light 
 ### Found while building, in the jam
 
 - Rule 18, the second stop, is built (`_stop_walked()` in `game/main.gd`): kept up with to the low wall, the old cat's look draws today's dogs true. The rounds of every dog of the day and of the pack stand on the town, and the leader's weak point and shrug are known without a death. A death that day takes none of it back. Not built: the terrier that goes for him, the leader's trait, and the first and third stops, which show nothing yet.
-- [ASSUMPTION] The old cat gets up for a cat that stands still within 2 tiles of him for a second, for his first two stops, with no light spent first (`ASK_T`, `ASK_NEAR`, `ASK_STOPS` in `game/cats/cats.gd`). Rule 18 has him walk only as the light is spent, so a player who went to him first found him asleep all day. The light still sends him, alone, as rule 18 says.
+- [ASSUMPTION] The old cat gets up the moment Tux reaches him, within 1.2 tiles and at a run or not, for his first two stops, with no light spent first (`TOUCH`, `ASK_STOPS` in `game/cats/cats.gd`). A cat that walked to the gate with him has to step away and come back, or push the gate: he would open it himself otherwise. Rule 18 has him walk only as the light is spent, so a player who went to him first found him asleep all day. The light still sends him, alone, as rule 18 says.
 - [ASSUMPTION] A ham costs a step and is loud, as a find is (see [the build](../build/design.md)). While a gate on the way to the leader is too heavy for Tux and the cats beside him, the goal line and the arrow lead to the ham and not to the leader.
 - [ASSUMPTION] The old cat's first stop is the gate that wears a 2, on the home side. If it is still shut when he leaves for his second stop, he opens it himself.
 - [ASSUMPTION] The first stop costs no light, walked or lost (`FIRST_STOP_FREE` in `game/main.gd`), because it shows nothing until a gate wears its "?". Rule 4 says a stop spends a step: for the owner to keep or veto.
@@ -114,18 +114,19 @@ The trip for the fish was played in a grey-box street. The three steps of light 
 - [ASSUMPTION] The first time in a day that Tux comes within 10 tiles of the leader, the street stands still for 1.3 s and the view goes to it with its number (`_meet()`). It does not come back on the same morning after a death.
 
 - Built in `game/day/day.gd` and joined in `game/main.gd`: rules 3 to 13 for day 1. Catnip is not built.
-- [ASSUMPTION] A find and a sleeping place each want one second of standing still, so that running past never spends a step.
+- [ASSUMPTION] Everything that lies in the street is taken on touch, a find and a ham too: running over a find in a chase spends its step. The owner: "all the powerups and animals like cats etc should interact just on the impact". What Tux laid down himself, and the big fish that falls beside him, he has to step away from first. A sleeping place whose cat is away takes the big fish as he steps on its tile.
 - [ASSUMPTION] The bait button also lays the big fish down. No note names a button for it.
 - [ASSUMPTION] Where a day begins, after the owner saw that "day one and day two both start at the same location like nothing has happened": the first day beside the old cat, where "A month back" leaves them, and the second and third where Tux lay down the night before. After the old cat's night it is his first stop, where the kitten walks his round. When Tux could not open the gates between that place and home with his Push, and on the last day, it is home. The dogs near him stay calm until he has walked 2.5 tiles.
 - [ASSUMPTION] The kitten's milk lies in the porch behind its gate all month, and only a Push of 6 opens that gate.
 - [ASSUMPTION] A find is lost with the death that follows it: the morning starts again and the find lies where it lay.
 - Since built: the five roof hazards (`game/hazards/`), the dusk frame and the month, so each dusk starts the next morning. Still not built: catnip, lookouts showing the rounds. Small fish are not kept from one day to the next ([ASSUMPTION]).
-- The old cat's stop can be joined anywhere on the way (see [the cats](../cats/design.md)). A stop lost by running still spends its step, as rule 19 says.
+- The old cat's stop can be joined anywhere on the way, the moment Tux is within 3 tiles of him and not running. A stop lost by running still spends its step, as rule 19 says. [ASSUMPTION] A cat that leaves him within 2 seconds has only run past him: it loses nothing, and can join again (`JOIN_T`).
 - [ASSUMPTION] Tux stands on a thing within 0.6 of its tile's middle. The big fish lies 0.9 from the leader's feet.
 - Mismatch with rule 12: the big fish is put down with the bait button, not Y. The hazards' guesses are in [the town](../town/design.md).
 
 ## History
 
+- 2026-12-31: finds, hams, empty sleeping places and the old cat all answer to a touch, after the owner played it. The second of standing still is gone.
 - 2026-12-31: the leader has an entrance, dusk and each film melt into the next picture, and the goal line is one short thing to do. The owner: "the seams make them feel like tech demo".
 - 2026-12-30: designed from the grey-box street, then rewritten around the original design's three steps of light, the old cat's round and the way home to one cat's place.
 - 2026-12-30: after a cold read. The print is on the sand by the quay and lights one of the three numbers. A find is as loud as a crash. A live wire never takes the last heart.

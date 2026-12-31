@@ -1,6 +1,6 @@
 # Dusk and bonds
 
-**Status:** designed · **Updated:** 2026-12-30 · [GDD](../../design.md)
+**Status:** designed · **Updated:** 2026-12-31 · [GDD](../../design.md)
 
 Each of the first three days ends at dusk, when Tux carries the day's fish to one cat's sleeping place and lies down there. That night belongs to that cat and to no other. A cat gives its best only after two nights, there are three dusks and four cats, and so every month ends with somebody missing. This serves the pillar "Every dusk goes to one cat and to no other" and the owner's third and fourth foundations.
 
@@ -77,14 +77,15 @@ The dusks, the nights and what each cat gives come from the original design. Car
 ### Found while building, in the jam
 
 - Built: the count of nights and what they give (`game/bonds/`), the walk beside Tux from the morning after a night, the fourth heart, and the five second dusk frame (`game/end/dusk.gd`). Each dusk starts the next morning.
-- Built, rule 6 (`game/cats/cats.gd` `_old_step()`, `game/main.gd` `alone_at()`): at dusk the old cat is at his last stop. When Tux comes within 3 tiles of him with the big fish he gets up and walks home to the hollow. Beside him and not running, no dog notices Tux, once the dogs have their calm rule. Each time Tux runs or falls more than 3 tiles behind, every dog within 8 tiles of Tux runs to him ([ASSUMPTION] the reach, as a crash: `PACK_HEARS`). A fight that gets loud on the walk hides the old cat for the day. By rule 4 the hollow is his night only if he is in it or within 3 tiles of it when Tux lies down; otherwise the night is nobody's. With the fish, the goal line reads "TONIGHT: THE OLD CAT · WALK HOME BESIDE HIM, DO NOT RUN" and his pointer stands on him ([ASSUMPTION] the words). Shortcut: rule 4 for the hollow holds only when the dogs have the calm rule (`walk_home`), or his night could not be reached without a fight. He does not wait for a cat that falls behind.
+- Built, rule 6 (`game/cats/cats.gd` `_old_step()`, `game/main.gd` `alone_at()`): at dusk the old cat is at his last stop. When Tux comes within 3 tiles of him with the big fish, or runs up to within 1.2, he gets up and walks home to the hollow. [ASSUMPTION] A cat that ran up to him has not lost him by that run: the pack comes only once Tux has been beside him and leaves. Beside him and not running, no dog notices Tux, once the dogs have their calm rule. Each time Tux runs or falls more than 3 tiles behind, every dog within 8 tiles of Tux runs to him ([ASSUMPTION] the reach, as a crash: `PACK_HEARS`). A fight that gets loud on the walk hides the old cat for the day. By rule 4 the hollow is his night only if he is in it or within 3 tiles of it when Tux lies down; otherwise the night is nobody's. With the fish, the goal line reads "TONIGHT: THE OLD CAT · WALK HOME BESIDE HIM, DO NOT RUN" and his pointer stands on him ([ASSUMPTION] the words). Shortcut: rule 4 for the hollow holds only when the dogs have the calm rule (`walk_home`), or his night could not be reached without a fight. He does not wait for a cat that falls behind.
 - Not built: the tap, the kitten's cap and its finishing a dog at once, and the ten days after a dusk (the three night scenes are written and `game/main.gd` does not play them). A place emptied by a loud fight still counts for its cat (against rule 5).
-- With the big fish, coming within 1.5 tiles of a cat at its sleeping place gives it the fish, at once and without a button. Where the cat is not home, Tux lies down by standing still there for a second. A playtest stood beside the big tomcat and the fish "is not passing".
+- With the big fish, coming within 1.5 tiles of a cat at its sleeping place gives it the fish, at once and without a button. [ASSUMPTION] Where the cat is not home, Tux lies down the moment he steps on the tile of the place itself, so the old cat's empty hollow ends the day for nobody. A playtest stood beside the big tomcat and the fish "is not passing".
 - [ASSUMPTION] A grey cat whose night on the third dusk was emptied by a loud fight leaves all the same. After "stay" or a way out, every cat still in town who does not follow is listed as staying, one with no night too.
 - [ASSUMPTION] Of the dusk frame's five seconds the view takes two to pull back. The other cat's middle is 0.6 from Tux's. The frame is as wide as the place, with Tux in the middle.
 
 ## History
 
+- 2026-12-31: an empty sleeping place takes the big fish at once, after the owner asked that nothing waits.
 - 2026-12-30: designed, from the original design's nights.
 - 2026-12-30: after a cold read. One night makes a cat walk beside Tux by day, and only two nights make it leave town with him. A lent cat stays until Tux lies down. The old cat waits by the quay at dusk.
 - 2026-12-30: a longer version of the ten days proposed, after the owner asked for scenes between the played days.

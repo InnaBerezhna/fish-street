@@ -1,6 +1,6 @@
 # The build
 
-**Status:** designed · **Updated:** 2026-12-30 · [GDD](../../design.md)
+**Status:** designed · **Updated:** 2026-12-31 · [GDD](../../design.md)
 
 Over a month the player builds a cat and a pack, the way a card player builds a hand: who they slept beside, what the kitten learned, the scar, and three finds in a row. Every piece is taken in place of another, and the deal decides whether the finished build fits this month's end or dies in front of it. This serves the pillars "Every dusk goes to one cat and to no other" and "The deal decides the fit", and the owner's fourth foundation.
 
@@ -35,7 +35,7 @@ The scar, the finds, their marks and the mark of the month come from the origina
 7. Twelve finds exist. A month shows nine of them, three on each of the first three days. The seed deals which ones and where they lie.
 8. Each find wears one of three marks: Hit, Leap or Push.
 9. Tux keeps three finds. Finds of one mark are worth more together: one adds 1 to its number, two add 4, and three add 7.
-10. Taking a find costs a step of the day's light, and it is loud: the dogs come to that spot (see [the day](../the-day/design.md)).
+10. A find is taken by touching it ([ASSUMPTION]). It costs a step of the day's light, and it is loud: the dogs come to that spot (see [the day](../the-day/design.md)).
 11. With three finds kept, taking another means dropping one, and a dropped find is gone.
 12. About one find in three is conditional. It wears a small sign and counts only while its condition holds, for example only while no other cat fights beside Tux, or only on a wet day. On some seeds a conditional find is worth nothing. [ASSUMPTION] A find he won a day with counts from then on without its condition: the owner wants the power that won the day to come along.
 13. Catnip is one use. It adds 3 to Tux's number for 12 seconds in the street or for two turns in a fight, and it clears fear.
@@ -49,7 +49,7 @@ The scar, the finds, their marks and the mark of the month come from the origina
 ### The ham
 
 - [ASSUMPTION] The owner asked for "a power up of some sorts to make him stronger and raise the gate". It is a ham, and there are two in a month: one in the lower town for the gates that wear a 3, and one at the kitten's end for the gates that wear a 4. The seed deals each to one of three spots, at the end of a climb.
-- [ASSUMPTION] A ham adds 1 to Push, for good, and it takes no slot. It costs a step of the day's light and is as loud as a find, so it is eaten in place of a find, a cat's act or a stop of the old cat's round. A Push find or the big tomcat opens the same gate and leaves the ham for another day, or for never.
+- [ASSUMPTION] A ham is eaten by touching it. It adds 1 to Push, for good, and it takes no slot. It costs a step of the day's light and is as loud as a find, so it is eaten in place of a find, a cat's act or a stop of the old cat's round. A Push find or the big tomcat opens the same gate and leaves the ham for another day, or for never.
 - [ASSUMPTION] A ham goes with the finds at dusk, and hangs there again the next morning. One stays at dusk and then costs nothing: the ham without which today's leader cannot be reached.
 - [ASSUMPTION] An eaten ham stays eaten through a death. The owner lost a 4 that way and asked why it did not save. A find is still lost with the death that follows it.
 - [ASSUMPTION] On the last day a ham counts for nothing: the food is long gone and he is hungry again. So the table in rule 20 stays as it is, and no way out gets easier.
@@ -117,6 +117,7 @@ The twelve finds, with their marks and conditions, are listed in [the balance](.
 
 ## History
 
+- 2026-12-31: a find and a ham are taken on touch, with no second of standing still.
 - 2026-12-30: designed, from the original design's build. The three numbers were fitted onto the current movement and fight.
 - 2026-12-30: after a cold read. Leap counts on cloth only, so that a row of Leap finds cannot open the road as well as the wall. A lesson is kept once its day reaches dusk. A death away from the three ways takes the nearest one for its scar.
 - 2026-12-30: found while building: the finds and the scar joined.

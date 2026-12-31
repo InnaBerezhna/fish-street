@@ -1,6 +1,6 @@
 # The cats
 
-**Status:** designed · **Updated:** 2026-12-30 · [GDD](../../design.md)
+**Status:** designed · **Updated:** 2026-12-31 · [GDD](../../design.md)
 
 Five cats live in the town, and the story is what happens between them. Three of them fight, and each of those is a whole toy: the same four moves on the same four buttons, with its own version of every one. Each cat also has things it will not do, and those are what break the player's heart at the end. This serves the pillars "Every cat is a whole toy" and "The story is told by what cats do".
 
@@ -63,13 +63,13 @@ The five cats, their habits and their refusals come from the original story and 
 
 ### Acts
 
-16. An act is something Tux does not do easily. It takes about three seconds, its conditions have to be found out, and it spends a step of the day (see [the day](../the-day/design.md)). It lends that cat until Tux lies down that night.
+16. An act is reaching the cat. [ASSUMPTION] It happens the moment Tux is within 1.2 tiles of it on its own level, at a run or not, and nobody stands still for it. It spends a step of the day (see [the day](../the-day/design.md)). It lends that cat until Tux lies down that night.
 
 | Cat | The act |
 |---|---|
-| The old cat | Walk a stop of his round beside him, at his pace. |
-| The big tomcat | Carry a small fish past the kitten and put it down in front of him. |
-| The grey cat | Stand still within 3 tiles of her, facing away from her, and press nothing. Tux sits down by himself, and after three seconds she gets up and comes. |
+| The old cat | Reach him, and he gets up for his next stop. Walk it beside him, at his pace. |
+| The big tomcat | Carry a small fish past the kitten to him. He has it as Tux reaches him. |
+| The grey cat | Reach her on her high place, whichever way Tux faces. She keeps her back to him until then, and gets up and comes. |
 
 ### A meow among cats
 
@@ -112,16 +112,19 @@ The table above owns the cats' numbers. Shared values:
 ### Found while building, in the jam
 
 - Built in `game/cats/cats.gd`: the kitten on Tux's trail, the big tomcat on his wall and behind Tux once he has eaten, the old cat's three stops. The big tomcat's turn in a fight is in `game/fight/flow.gd`.
-- [ASSUMPTION] A small fish put down within 2 tiles of the big tomcat feeds him. The game does not check that it lies in front of him.
+- [ASSUMPTION] Reaching the big tomcat with a small fish lays it down for him, unless the big fish is in Tux's mouth. One put down by hand within 2 tiles of him feeds him too, wherever it lies. He is seen to eat for 0.5 s, and then he is with Tux.
+- [ASSUMPTION] The grey cat comes as long as a step of light is left. Until 2026-12-31 the code refused the last one.
+- Mismatch with [the story](../../story.md): there the grey cat comes only to a cat that sits near her with his back turned. The owner's word stands in the game: "just on the impact, no need to pause and wait".
 - [ASSUMPTION] The old cat's three stops are the last points of the town's three `old` rows.
 - [ASSUMPTION] The kitten that cannot follow goes round along the ground once Tux has stood still for 4 seconds on the far side.
 - Since built: the grey cat on her high places and her act, the kitten on days 2 and 3 at its new ages, and the old cat's stop can be joined anywhere on the way. A cat that had a night is beside Tux from the morning.
 - The grey cat fights since the owner asked for her: her Pounce, her long Claw and her bell are in `game/fight/flow.gd`. Not built: her spring to a perch after a Pounce, and running along wires in a fight.
 - Also not built: the kitten's lessons, the cats' answers to a meow.
-- [ASSUMPTION] The big tomcat and the grey cat set off when Tux is 3 away and stop at 2, and run half as fast again when he is more than 7 away. A run is over a sneak's pace by 0.5 tiles a second for 0.2 s. A high place is a top 2 over its ground. Tux sits down by himself after 0.5 s of standing still.
+- [ASSUMPTION] The big tomcat and the grey cat set off when Tux is 3 away and stop at 2, and run half as fast again when he is more than 7 away. A run is over a sneak's pace by 0.5 tiles a second for 0.2 s. A high place is a top 2 over its ground.
 
 ## History
 
+- 2026-12-31: every cat answers the moment Tux reaches it, after the owner played it. The three seconds beside the grey cat, the second beside the old cat and the tomcat's long meal are gone.
 - 2026-12-30: designed, with the five cats of the original story. The big tomcat has the heavy toy and the grey cat the high one.
 - 2026-12-30: every cat has its own coat colour, after the first cut-scene was watched.
 - 2026-12-30: after a cold read. The big tomcat's Pounce and pile number as figures, the grey cat's act without a sit button, and what the growl and the bell count as.

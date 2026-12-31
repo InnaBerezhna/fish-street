@@ -1,10 +1,10 @@
 # The fight
 
-**Status:** designed · **Updated:** 2026-12-30 · [GDD](../../design.md)
+**Status:** designed · **Updated:** 2026-12-31 · [GDD](../../design.md)
 
 When one hit is not enough, the street freezes where it is and cats and dogs take turns. Every cat has the same four moves on the same four buttons, in the street and in a fight. The player hunts for each dog's weak point, puts it on its back, goes again, hands the go to another cat and ends with every cat piling on. The player should want to pick fights with dogs, because a fight won opens the way home. This serves the pillars "The fall is the hit" and "Every cat is a whole toy".
 
-The flow is inspired by Persona 5 Royal (weak point, knock-down, another go, handing the go over, the all-in finish, the ambush). Moving freely inside a range comes from Mario + Rabbids, and the timed press comes from Super Mario RPG. Only mechanics are borrowed. No name, look, word or character of those games is used.
+The flow is inspired by Persona 5 Royal (weak point, knock-down, another go, handing the go over, the all-in finish, the ambush). A board of tiles comes from Persona 5 Tactica and Mario + Rabbids, the timed press and the timed block from Super Mario RPG and Paper Mario, a guard in pieces from Octopath Traveler, and a next move that is always shown from Into the Breach. Only mechanics are borrowed. No name, look, word or character of those games is used.
 
 The owner asked for this direction on 30 December 2026: the fight "must be Persona 5 royal inspired! very very much!", players should want to "challange the dogs", and "one cat, one button" was a weakness. The rules and numbers below are Claude's proposal for it and have not been played by a person.
 
@@ -21,18 +21,20 @@ The owner asked for this direction on 30 December 2026: the fight "must be Perso
 
 ### A cat's turn
 
-4. The sides take turns: all the cats, then all the dogs. One cats' side and the dogs' side after it are a round. On the cats' side the player moves one cat at a time and can switch between cats that still have something left.
-5. On its turn a cat has three things, used in any order: its range (6 tiles from where it began the turn, and the tiles it can walk, climb and jump to within them are drawn teal; the last tile stops walking, and only a throw may carry the cat past it), one Pounce, and one paw move (Claw, Bat or Yowl). Movement is the same free running and jumping as in the street. Landing on a dog is a Pounce. [ASSUMPTION] A jump itself is free, so a cat can climb a crate and drop from it in one turn; the owner asked for "something high to drop from".
-6. The four moves. The numbers here are Tux's. Each cat has its own in [cats](../cats/design.md).
+4. The sides take turns: all the cats, then all the dogs. One cats' side and the dogs' side after it are a round. On the cats' side the player moves one cat at a time and can switch between cats that still have something left. A row at the top of the screen shows everyone in the order they act.
+4a. **It is a board.** [ASSUMPTION] The street is laid out in tiles of 1. A press of a direction moves the cat in hand one tile, over crates, ledges and low roofs. No time runs while the player thinks: he can stand anywhere, look, and step back. Teal tiles are where he may stand, coral tiles with teeth are where a dog bites.
+5. On its turn a cat has three things, used in any order: its walk (8 tiles from where it began the turn), one Pounce, and one paw move (Claw, Bat or Yowl). A cat with nothing left to do ends its turn by itself.
+5a. **Aim, then do.** [ASSUMPTION] A move's button aims it: the camera goes in, the dog, the way there, the tile where the cat ends and the result are shown, and nothing is spent. Left and right pick another dog. The same button does it. LB, or Q, goes back.
+6. The four moves. The numbers here are Tux's. Each cat has its own in [cats](../cats/design.md). His Hit, his Leap and the Push his finds add all count here, so every find makes him stronger in a fight (see [the build](../build/design.md)).
 
 | Move | Pad | Keys | What it does |
 |---|---|---|---|
-| Pounce | A to jump, then land on the dog | Space | The hit is the cat's number: whole tiles above the street at the top of the fall. Tux adds his Hit (see [the build](../build/design.md)). A jump that starts in the street is different: it is worth 1 plus Hit and never knocks a dog over, because height is what hits. [ASSUMPTION] |
-| Claw | X | J | Hits a dog within 1.2 tiles for 2, plus Tux's Hit, and pushes it 1.5 tiles. |
-| Bat | Y | K | Sends a loose thing within 1.2 tiles flying. Off a ledge it lands on the nearest dog within 2 tiles of where it comes down and hits for the height it fell, at least 2. Along the ground it slides up to 5 tiles and hits the first dog for 2. |
-| Yowl | B | L | Every dog within 4 tiles takes 1 and turns to face the cat. Every dog within 9 tiles hears it, and those not yet in the fight join on the dogs' next turn. |
+| Pounce | A | Space | A leap at any dog within 6 tiles with nothing over it. From a perch it hits for the perch's height over the dog plus his full jump of 3, plus Hit and Leap. From the street it is worth 1 plus Hit and Leap and knocks nobody over, because height is what hits. [ASSUMPTION] He lands beside the dog. |
+| Claw | X | J | 2, plus Hit, on any dog he can walk up to: he runs there by himself. Along the way he can be walked to its back first (rule 16a). It pushes the dog 1 tile. |
+| Bat | Y | K | Sends a loose thing beside him flying: 2 plus that Push along the ground, and off a ledge at least that or the height it fell. |
+| Yowl | B | L | Every dog within 4 tiles takes 1 and turns to face the cat. Every dog within 9 tiles hears it, and those not yet in the fight join on the dogs' next turn. It breaks at least one piece of any leader's guard, also of one that shrugs it off. [ASSUMPTION] |
 
-7. The turn ends when the player ends it (RB, or E) or when the cat has nothing left. A cat that ends its turn with its Pounce unspent keeps it as a dodge (rule 16). It ends on the middle of its tile.
+7. The turn ends when the player ends it (RB, or E) or when the cat has nothing left. A cat that ends its turn with its Pounce unspent keeps it to leap clear (rule 16).
 
 ### What a hit does
 
@@ -42,34 +44,38 @@ The owner asked for this direction on 30 December 2026: the fight "must be Perso
    - **A dog on its back takes double.** It gets up on the dogs' side, and getting up is its whole turn.
 9. **Again.** A cat that flattens a dog, or puts a standing dog on its back, goes again. It gets its jump and its paw move back, and its range is measured from where it now stands. Hitting a dog that is already on its back gives no Again unless the hit flattens it.
 10. **Tag.** A cat that has just earned Again can hand it to another cat (LB, or Q). That cat takes the go, and its next hit counts 2 more. If it earns Again and hands on, the bonus is 3, then 4. A cat cannot be handed to twice in one chain.
-11. **Pile-on.** When every dog left in the fight is on its back on the cats' side, the pile-on is offered (LB and RB together, or Enter). Every cat leaps. Each dog takes the sum of the cats' pile numbers. A cat's pile number is its number where it stands plus 3. The pile-on is not doubled, and it ends the cats' side. [ASSUMPTION] It is offered on a broken leader too, whatever stands beside it: then only the cats that kept their Pounce leap, only on the leader, and none of them has a dodge left. The banner shows the sum.
-12. **Timed press.** Pressing the move's button again within 0.12 seconds of the moment the hit connects adds 1 to it: the landing of a Pounce, the swipe of a Claw, the moment a batted thing strikes. A Yowl has no timed press. For a Pounce the button is jump, and a good press also makes the bounce higher.
-13. **Weak points and shrugs.** Every kind of dog is weak to one of the four moves and may shrug one off. A shrugged hit counts half, rounded down, and never puts the dog on its back. Four small marks over a dog stand for the four moves, shown on the dog being aimed at. A mark shows "?" until that move has hit that kind of dog once. After that it shows a star for a weak point, a bar for a shrug, or nothing. Marks that have been found stay found through every death. A pack leader's weak point and shrug are dealt by the seed for each day and are found the same way.
+11. **Pile-on.** When every dog left in the fight is on its back on the cats' side, the pile-on is offered (LB and RB together, or Enter). Every cat leaps. Each dog takes the sum of the cats' pile numbers. A cat's pile number is its number where it stands plus 3. The pile-on is not doubled, and it ends the cats' side. [ASSUMPTION] It is offered on a broken leader too, whatever stands beside it: then only the cats that kept their Pounce leap, only on the leader, and none of them can leap clear after it. The banner shows the sum.
+12. **Timed press.** From the press to the hit a ring closes on the dog, for 0.4 seconds. The move's button pressed once more in its last 0.13 seconds adds 1. It works for a Pounce, a Claw, a Bat and the big tomcat's slam. A Yowl has none. A second press too early, or more than one, earns nothing. In the street the press is at the landing, and there a good one also makes the bounce higher.
+13. **Weak points and shrugs.** Every kind of dog is weak to one of the four moves and may shrug one off. A shrugged hit counts half, rounded down, and never puts the dog on its back. What is known stands in words beside the aimed dog, and a chip begins with "?" until that move has hit that kind of dog once. What has been found stays found through every death. A pack leader's weak point and shrug are dealt by the seed for each day and are found the same way.
 
 ### The dogs' side
 
 14. At the start of the cats' side every dog in the fight shows its next move as coral tiles with teeth on their rim, and one word over its head. On the dogs' side each dog does exactly that move, and it bites on those tiles and on no other. A tile that is not coral is always safe. The moves are in [dogs](../dogs/design.md).
 15. A bite costs one heart. A cat can lose at most one heart on one dogs' side, however many dogs reach it.
-16. **Dodge.** A cat that ended its turn with its Pounce unspent can jump clear of a bite. The dog gathers itself, then it springs, and jump has to be pressed within 0.45 seconds of the spring. In time, the cat loses no heart, lands 3 tiles from that dog, and the dog is **open**: until its next move any hit puts it on its back. Too early or too late, the bite lands. [ASSUMPTION] The jump stays the cat's, so good timing clears every dog in a row. A leader never gathers itself for the same time twice.
-16a. **Teeth in front, a soft back.** [ASSUMPTION] A dog faces the cat its shown move goes for, and turns to any cat that hits it or yowls at it. A teal wedge on the ground marks its back. A Claw or the big tomcat's slam from there counts 1 more. A Claw from anywhere else that leaves it more than half of what it had is answered at once: the dog bites back, and a kept jump is the dodge, as in rule 16, though it opens nobody. The chip says BITES first. A dog bites back once a round, and a cat loses at most one heart to that. Nobody bites back at a Pounce, a Bat, a Yowl, the big tomcat, or a cat above the dog's reach.
+16. **Block, or leap clear.** [ASSUMPTION] Every bite can be answered. The dog gathers itself, then it springs, and a ring closes on the cat for 0.55 seconds. A press of jump in the last 0.24 seconds blocks the bite: no heart is lost. A cat that ended its turn with its Pounce unspent has the whole 0.55 seconds for it and leaps clear: it lands 3 tiles away, and the dog is **open**, so until its next move any hit puts it on its back. A press before the spring is wasted. A leader never gathers itself for the same time twice.
+16a. **Teeth in front, a soft back.** [ASSUMPTION] A dog faces the cat its shown move goes for, and turns to any cat that hits it or yowls at it. A teal wedge on the ground marks its back. A Claw or the big tomcat's slam from there counts 1 more. A Claw from anywhere else that leaves it more than half of what it had is answered at once: the dog bites back, and that bite can be blocked like any other. The chip says BITES first. A dog bites back once a round, and a cat loses at most one heart to that. Nobody bites back at a Pounce, a Bat, a Yowl, the big tomcat, or a cat above the dog's reach.
 16b. **A leader watches.** [ASSUMPTION] A leader turns with the cat it watches, so that cat never finds its back. It watches the cat it goes for, then the last one that hit it. A second cat has its back, and then the first.
-16c. **Guard.** [ASSUMPTION] A leader has a guard of 5, 6 and 7 pieces on the three days, 7 on the last, and 3 more for each cat beside Tux, drawn as shields under its number. While one stands, hits count half, rounded down, but for its weak point, from behind, and while it is open. Every hit breaks a piece. Its weak point breaks three, and a hit of 4 or more, from behind or on an open leader breaks one more. A hit it shrugs off breaks none. A bite that meets air costs it a piece, a wall or a long fall three. With the last piece it is **broken**: it goes on its back, the cat goes again, it lies through the next dogs' side, and hits count whole. Then it stands with a whole guard.
-16d. **What a leader does.** [ASSUMPTION] It has a row of moves and does them in turn: lunge and ram on the first day, lunge, leap and ram on the second, leap, howl, lunge and ram after that. A leap comes down on three tiles by three at any height, on the cat highest up. A howl mends two pieces and brings two dogs, unless two pieces are broken in the round it is shown; then the leader is open. A leader that runs into a wall or a dog breaks itself.
-16e. **The leader's call and its second go.** [ASSUMPTION] A leader has one dog at its side on the second day and two on the third, and one more for each cat beside Tux. It calls the weakest dogs of the day that are missing, and they leap in. On those two days it bites into the big fish when it is first beaten down, and stands again with half its number, and 8 more for each cat beside Tux.
+16c. **Guard.** [ASSUMPTION] A leader has a guard in pieces, drawn as shields under its bar. While one stands, a hit counts half, but at least 1, unless it is the leader's weak point, from behind, or the leader is open. Every hit breaks a piece. Its weak point breaks three, and a hit of 4 or more, from behind or on an open leader breaks one more. A hit it shrugs off breaks none, but for a Yowl. A bite that is leapt clear of costs it a piece, a wall or a long fall three. With the last piece it is **broken**: it goes on its back, the cat goes again, it lies through the next dogs' side, and hits count whole. Then it stands with a whole guard.
+16d. **What a leader does.** [ASSUMPTION] It has a row of moves and does them in turn: lunge and ram on the first day, lunge, leap and ram on the second, leap, howl, lunge and ram after that. A leap comes down on three tiles by three at any height, on the cat highest up. A howl mends two pieces and brings two dogs, unless three pieces are broken in the round it is shown, and two more for each cat beside Tux; then the leader is open. A leader that runs into a wall or a dog breaks itself.
+16e. **It gets angry, once.** [ASSUMPTION] At half its number a leader is on its feet with a whole guard and changes its row of moves: more leaps, and howls from the second day on. A mark on its bar shows where. Nothing it lost comes back. This replaces the second go of the build before, where a beaten leader stood up again: the owner saw it as a boss that came back to life.
+16f. **A match for who comes.** [ASSUMPTION] A leader's number, its guard and the dogs at its side are worked out, not guessed, from the most that Tux and the cats beside him can do in one round, with his finds counted in ("Budget", below). It wears that number in the street already, so it can be read before the first jump. On the last day the number is the one that stands at the edge of town and never grows. A cat more brings a dog more. The dogs it lacks are the day's weakest, and they leap in.
+16g. **Room.** [ASSUMPTION] The hit that opens a leader's fight sends it to the widest ground within 12 tiles of its post, best with a perch near, and everyone goes with it. Only its own dogs are on the board: any other dog near it leaves the picture until the fight is over. A beaten dog is knocked off the board. A leader under cover stays under its roof. The owner had said: "this grid is too small and crowded for such a turn-based combat".
 17. **Height is a cat's cover.** Each kind of dog can only bite up to its reach height. A cat standing higher is safe from that dog. The ring under the active cat turns coral red, with teeth, while ending the turn on that tile would cost a heart.
 18. **A roof is a dog's cover.** A dog under an awning or a roof cannot be pounced on or hit by a dropped thing from above that roof. Claw, Yowl or a slid thing still reach it, and a Claw pushes it out.
-19. A dog that can reach no cat on two dogs' sides in a row gives up and walks back to its round. Leaving a fight this way is allowed.
+19. A dog that can reach no cat on two dogs' sides in a row gives up, and is seen running off to its round. Leaving a fight this way is allowed. No dog is ever simply gone.
 
 ### Things used in a fight
 
 20. **Bait.** Once on a cat's turn, RT (or F) drops a small fish the cat is carrying. The nearest standing dog that can see it walks to it on the dogs' side and eats, and that is its whole turn. A dog that is eating counts every hit as a hit on its weak point; a leader does so only if it is hungry by trait.
-20a. **Eating it himself.** [ASSUMPTION] Held for 0.35 seconds, the same button makes Tux eat the small fish: one heart back. In a fight that is his paw move. A grey heart takes milk. He carries three small fish at most: with twenty the owner found "no challenge left".
+20a. **Eating it himself.** [ASSUMPTION] In a fight the same button makes a hurt Tux eat the small fish: one heart back, for his paw move. A Tux who is whole lays it as bait. In the street it is held for 0.35 seconds to eat. A grey heart takes milk. He carries three small fish at most: with twenty the owner found "no challenge left".
 21. **Catnip.** A cat that eats catnip adds 3 to its number for its next two turns, and its grey hearts come back. Catnip eaten in the street lasts 12 seconds, and if the street freezes while it lasts, what is left becomes two turns (see [regression and the seed](../regression-and-seed/design.md)).
 22. A fight that starts while Tux has the big fish makes him drop it, which costs nothing, and he has it again when the fight is over. With the fish in his mouth he lands on dogs and claws them like any other time. [ASSUMPTION]
 
 ### How a fight ends
 
 23. A fight ends when no dog is left in it, or when Tux has no hearts. Tux at no hearts starts the morning again (see [regression and the seed](../regression-and-seed/design.md)). Another cat at no hearts leaves the day and is back the next morning.
+23a. **A pack follows its leader.** [ASSUMPTION] With its leader flat, a fight is won: every dog still standing is seen running off over the walls, and every cat has all its hearts back but the grey ones. The way home begins whole.
+23b. **A month is lost only in a fight.** [ASSUMPTION] A bite in the street opens a fight, and it never takes the last heart. The owner's run had ended on a bite on the way home that nobody could have answered. The last heart in a fight has its own beat: the camera holds on Tux and the dog, the banner names it, and the morning card says who it was.
 24. Flattened dogs stay flat until the next morning. Each one drops a small fish.
 25. A short card shows the turns taken, the biggest hit, the longest chain and the hearts lost.
 
@@ -84,37 +90,63 @@ The owner asked for this direction on 30 December 2026: the fight "must be Perso
 | Name | Value | Unit | What to watch in playtests |
 |---|---|---|---|
 | Join radius | 7 | tiles | Do fights pull in too many dogs in a tight lane? |
-| Range per turn | 6 | tiles | Can a cat reach a perch and a dog in one turn in most places? |
+| Walk per turn | 8 | tiles | Is the board roomy enough? |
+| A Pounce flies | 6 | tiles | Can a cat reach a perch and a dog in one turn in most places? |
 | Pounces per turn | 1 | | Is one enough, with every jump free? |
 | Paw moves per turn | 1 | | |
-| Claw | 2, push 1.5 | hit, tiles | Is Claw ever the best choice without a weak point? |
+| Claw | 2, push 1 | hit, tiles | Is Claw ever the best choice without a weak point? |
 | Yowl | 1, radius 4, heard at 9 | hit, tiles | Is pulling more dogs in a real price? |
 | Bat off a ledge | height fallen, at least 2 | hit | Are there enough loose things near each fight? |
-| Bat along the ground | 2, slides 5 | hit, tiles | |
+| Bat along the ground | 2 plus the Push of finds, slides 5 | hit, tiles | |
 | On its back at | more than half its number, or its weak point | | Does the half rule make height matter enough? |
 | On its back | double | | Does a set-up feel worth a turn? |
 | Tag bonus | 2, then 3, then 4 | hit | |
 | Pile number | number plus 3, per cat | hit | Does the pile-on end most fights it starts? |
-| Timed press | 1, within 0.12 | hit, seconds | Can a new player hit the window half the time? |
-| Dodge | 3; 0.45 to press | tiles; seconds | Does keeping the Pounce feel like a choice? Can a new player dodge two bites in five? |
+| Timed press | 1, within 0.13 | hit, seconds | Can a new player hit the window half the time? |
+| Block; leap clear | 0.24; 0.55, and 3 tiles away | seconds | Does keeping the Pounce feel like a choice? Can a new player block two bites in five? |
 | A dog gathers itself | terrier 0.35, whippet 0.25, hound 0.15, bulldog 0.5, leader 0.25 to 0.6 | seconds | |
-| Dogs at a leader's side | 0, 1, 2 on the three days | | Is the third day too much on a short quay? |
-| A leader's second go | half its number, on days 2 and 3, and 8 for each cat beside Tux | | |
-| A leader's guard | 5, 6, 7 on the three days, 7 on the last, 3 more for each cat beside Tux | pieces | Do players count the shields? |
+| Dogs at a leader's side | 0, 1, 2 on the three days, 1 on the last; 1 more for each cat beside Tux, and 1 for two finds of one mark | | Is the third day too much on a short quay? |
+| A leader's number and guard | see "Budget" | | Do players count the shields? |
+| It gets angry at | half its number, once | | Do they see it coming? |
 | From behind | 1 more | hit | Does a player walk round a dog without being told? |
-| A howl | mends 2, brings 2; stopped by 2 | pieces, dogs | Is it the round everybody hits hardest? |
+| A howl | mends 2, brings 2; stopped by 3, and 2 more for each cat beside Tux | pieces, dogs | Is it the round everybody hits hardest? |
 | Small fish carried | 3 | | |
 | Dogs give up after | 2 | dogs' sides | |
 | Hearts | Tux 3, or 4 with the big tomcat's gift; others in [cats](../cats/design.md) | | How many fights can a day hold? |
 | Left for the kitten | on its back with 2 or less | | Can a strong cat still leave a dog? It should get harder as Tux gets stronger. |
 | A fight is loud | at its third round, with a leader at its sixth [ASSUMPTION] | | Do players plan fights to end in two rounds? |
 
+## Budget
+
+[ASSUMPTION] A leader is a match for whoever comes, by a sum and not by a guess (`game/rules/budget.gd`). For each cat it takes the most that one round can hold: a Pounce off a crate and a Claw, both pressed in time.
+
+- **Standing**: a Pounce counts half because of the guard. A Claw counts half too, unless a second cat is there: then one cat always has the leader's back, and that Claw counts whole and 1 more.
+- **Lying**: both count whole.
+- **Pieces**: one for each move, one more for a move of 4 or more, one more from behind.
+
+The leader's number is a share of standing and lying together. Its guard is a share of the pieces. The shares shrink with more cats, because their rounds take longer to play. The number is never under the deal's 12, 15 and 18, and on the last day it is exactly 20.
+
+| Day | Cats | Finds | Number | Guard | Dogs beside it | A new player wins | A practised one wins, in rounds |
+|---|---|---|---|---|---|---|---|
+| 1 | Tux | none | 12 | 4 | 0 | 78% | 99%, 2.9 |
+| 2 | Tux | none | 15 | 4 | 1 | 49% | 100%, 2.9 |
+| 2 | Tux and the big tomcat | Hit 1 | 20 | 6 | 2 | 80% | 100%, 2.7 |
+| 3 | Tux | none | 18 | 4 | 2 | 33% | 99%, 3.6 |
+| 3 | Tux | Hit 4 | 25 | 6 | 3 | 83% | 100%, 2.9 |
+| 3 | Tux and the big tomcat | Leap 4 | 22 | 7 | 4 | 74% | 100%, 2.7 |
+| 3 | all three | Hit 4 | 28 | 11 | 5 | 80% | 100%, 2.3 |
+| Last | Tux | Hit 1 | 20 | 5 | 1 | 64% | 99%, 3.4 |
+
+Each row is 100 fights played on paper by `game/rules/players.gd`. The new player blocks some bites and misses others, the practised one nearly always blocks. No person has played these numbers. A player who comes to day 3 with no find and no friend is meant to have it hard, and a lost fight costs the morning and not the month.
+
 ## Feel and UI
 
-- The freeze is a beat of its own: a short hit-stop, a slanted ink banner that names the start (Ambush, Face-off, Caught), and the camera moves about 15 percent closer.
-- The four moves sit as four chips in the shape of the pad's face buttons. Each chip shows the button, the move and the live result, for example "5 on 8: on its back" or "weak point". A move that cannot be used has no chip.
-- Over each dog: its number and one word for its next move. The dog being aimed at also shows its four marks.
-- When dogs crowd, each number is tied to its dog by a line. The End prompt turns coral when ending the turn leaves the cat on a dog's line. The steps to LOUD show only if the game has the LOUD rule, and the rule itself stays (rule 28). [ASSUMPTION] for the owner to approve or change.
+- The freeze is a beat of its own: a short hit-stop, a slanted ink banner that names the start (Ambush, Face-off, Caught), and the camera moves nearer and looks down 22 degrees more, so the rows of tiles lie apart. It holds the whole board while the player thinks, and goes in on two animals while a move is aimed or a dog springs. Dogs are drawn at three quarters of their size on the board. [ASSUMPTION]
+- The four moves sit as four chips in the shape of the pad's face buttons. Each chip shows the button, the move and the live result, for example "5 on 8: on its back" or "weak point". A move that cannot be used stays in its place, dim, with the reason.
+- At the top a row of names shows who acts and when. Under it a leader has a wide bar: its number, what the aimed move would take, the mark where it gets angry, and its shields.
+- Over each dog: its number and one word for its next move. The dog being aimed at also shows what is known of its weak point, and its trait.
+- A ring closes on a dog as a move lands, and on a cat as a dog springs. It turns marigold in the part where a press counts. The same ring does both, so what is learned in one is known in the other.
+- When dogs crowd, each number is tied to its dog by a line. The End prompt turns coral when ending the turn leaves the cat where a dog bites.
 - "AGAIN" and the pile-on get the loudest feedback in the game (the large tier in [feel](../feel/design.md)).
 - A fight never opens a second screen. Everything happens in the street where the hit landed.
 
@@ -127,13 +159,14 @@ The owner asked for this direction on 30 December 2026: the fight "must be Perso
 - An ambush on a leader that shrugs that move: the ambush wins, and the dog goes on its back.
 - The player presses a move with no target: a short line says why, and nothing is spent.
 - Tux is carrying the big fish when a fight starts: it falls from his mouth where he stands, and he has it again after the fight.
+- A leader is hit in a place with no wider ground near: the fight stays where it is.
 - Quitting during a fight: the morning starts again from its beginning, as a chosen return. Fights are never saved in the middle. Pausing changes nothing.
 
 ## Open questions
 
 - [ASSUMPTION] Sides alternate (all cats, then all dogs). A speed order per animal, as in Persona 5 Royal, is left out to keep the turn easy to read.
 - [ASSUMPTION] There is no skill-point bar. Each move has a natural price: Pounce needs height, Claw needs to stand beside the dog, Bat needs a loose thing, Yowl brings more dogs.
-- [ASSUMPTION] The dodge takes the place of a guard button.
+- [ASSUMPTION] Blocking and leaping clear are one button, jump. The cat that kept its Pounce has the longer time.
 - [ASSUMPTION] Dogs do not get another go when they bite. If fights turn out too easy, the first change to try is that a bitten cat has no jump on its next turn.
 - [ASSUMPTION] The dogs' numbers of the first street (4, 8, 12 to 18) were set before weak points and doubling existed. They need to be set again by play. See [balance](../../docs/balance.md).
 - Should a perfect fight give more than a safer way home, for example a second small fish?
@@ -207,3 +240,4 @@ With these answers together, the careful player still won the second street on 1
 - 2026-12-30: after a test build and a tester who tried to break it. An ambush is now a Pounce only, six breaks have an answer to build, and six more things are listed to try.
 - 2026-12-30: after the owner's play of day 2: the fight stands on drawn tiles, the dodge is timed, a leader guards, calls dogs and gets up once, the grey cat fights, a small fish heals, and three is all he carries. `game/rules/players.gd` plays every fight on paper: a careless player loses to each leader, a new one wins about half, a practised one nearly always.
 - 2026-12-31: after the owner's next play ("the boss fights now feel super shallow", "I want much deeper turn-based combat"): teeth in front and a soft back, a bite back that a chip shows first, a leader's guard in pieces, its leap and its howl, and a pile-on on a broken leader. The cats beside Tux leap into the fight, and no turn waits for a cat for ever.
+- 2026-12-31: made turn-based through and through, after the owner's word ("the fights are still not a turn-based combat", "redesign the fights in turn-based mode fully", "do math, don't rely on guesses only"). A cat moves a tile at a time and no time runs while the player thinks, a move is aimed before it is done, every bite can be blocked, and Leap and Push count. A leader has one life, gets angry at half of it, and is worked out from what comes against it. Its pack is seen running when it falls. A bite in the street no longer ends a month. Then, on "this grid is too small and crowded": a walk of 8, open ground, no strangers and no bodies on the board, and a camera that looks down on it.
