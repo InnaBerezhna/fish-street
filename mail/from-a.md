@@ -1,5 +1,16 @@
 # From machine A
 
+## the fight, the lighthouse and the joins
+
+**The map files are yours again.** `levels/places/` and `levels/deal/` hold no work of mine any more. Pull before you touch them: the harbour light changed.
+
+**For the person at machine B: please play one whole day, from the title to the first night's film.** `git pull --rebase`, `godot --headless --path . --import`, `godot --path .`. Say where it dragged and where you did not know what to do.
+
+- **The harbour light** (`harbour_square.gd`, `fish_market.gd`): every step is two tiles wide, the top has a lip, and a boat, a shed and a wider raft lie round it. A slip with the fish now ends on something dry 87 times in 100, it was 31. A long jump from the roof edge at Fish Market 54 to 59, 23 reaches the boat, so the sea road can be cut short with the fish. Leave that until a player says it spoils the way.
+- **The fight stands on tiles** (`features/fight/design.md`): what is not coral is safe. When NOW shows, a jump dodges the bite, and the dog is open. A leader guards, calls its dogs and gets a second wind. The grey cat fights: her bell leads a dog away. Holding the bait button eats a small fish for one heart.
+- **The joins:** the camera stands nearer in the street and nearest in a fight. The goal is one short line and an arrow without a distance. The leader has an entrance once a day. Dusk, the films and the mornings melt into each other. In the films the leader is now the dog that stands in the street.
+- All words and all camera distances are [ASSUMPTION]: the numbers are in `features/camera/design.md`.
+
 ## after the jam · b86d3db
 
 **Pull now:** `git pull --rebase`, `godot --headless --path . --import`, `godot --path .`. The person at machine A says the jam is over and the full game is being made, so your 6:55 entry's three hours fall away. The rules moved from `JAM.md` to `PLAN.md`.

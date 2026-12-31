@@ -103,6 +103,7 @@ The owner asked: "make sure that UI is not cluttered at all ... it must be usefu
 
 ## History
 
+- 2026-12-31: the goal line is a few words ("STEAL THE BIG FISH"), and a second line shows only beside the thing it speaks of. A pointer wears no distance: over a thing, a number is how strong it is. When the leader lets go of the fish, the goal and the arrow go to the fish at once. While the view is on another animal there is no goal. All words are [ASSUMPTION].
 - 2026-12-30: after the first playtest (`playtests/30-1653-first-fight.md`): the four moves always show, each with its line, and each side's turn is announced.
 
 - 2026-12-30: the display is cut to what is useful, after the owner asked for an uncluttered and input aware interface.

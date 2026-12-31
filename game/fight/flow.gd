@@ -22,6 +22,7 @@ const SWIPE := 0.55 * 0.32       # [ASSUMPTION] a Claw connects when the kit's p
 const BEAT := 0.12               # the pause after each dog's move on the dogs' side: 0.3 felt too slow in the first playtest
 const CROUCH := {"terrier": [0.35, 0.35], "whippet": [0.25, 0.25], "hound": [0.15, 0.15], "bulldog": [0.5, 0.5], "leader": [0.25, 0.6]}      # [ASSUMPTION] seconds a dog gathers itself before it springs: a leader never twice the same
 const SPRINGS := 0.45            # [ASSUMPTION] seconds from its spring to its teeth: a jump in that time is the dodge
+const FIGHT_NEAR := 0.62         # [ASSUMPTION] the camera's nearest in a fight, as a share of the note's distance: it was 15 percent closer, and the animals were specks
 const CALLS := [0, 0, 1, 2, 0]   # [ASSUMPTION] how many dogs a leader has at its side as the fight begins, by the day, and one more for each cat beside Tux; it calls who is missing
 const SECOND_WIND := [2, 3]      # [ASSUMPTION] the days whose leader bites into the big fish when it is first beaten down, and has half its number again (the owner: "add to the second boss more HP")
 const CALL_FAR := 60.0           # [ASSUMPTION] from how far they come: about a place
@@ -54,6 +55,7 @@ var _bites := {}                 # a dog's body -> the tiles it bites on its sid
 var _safe: MeshInstance3D        # the tiles drawn: where the cat in hand may go, and
 var _coral: MeshInstance3D       # where a dog will bite
 var _stand: MeshInstance3D       # the ring under the cat in hand: teal, or coral with teeth on a coral tile
+var _blue: Tween                 # the street on its way into the fight's blue, or out of it
 var _mouthful := false           # he had the big fish as the fight began, and takes it up again after it
 var _waits := false              # a dog is at a cat with its jump kept: the jump button is the dodge now
 var _leap_at := -1.0             # when it was pressed, or -1
@@ -514,7 +516,7 @@ func _open(dog: Node3D, start: String) -> void:
 	opened.emit()
 	fight.round = _kept_round
 	_stats = {"turns": 0, "biggest": 0, "chain": 0, "run": 0, "lost": 0}
-	Look.set_freeze(1.0)
+	_freeze_to(1.0, 0.2)
 	game.cat.look.set_kept(true)
 	game.street.set_fight(true)
 	hud.visible = true
@@ -667,6 +669,17 @@ func _after() -> void:
 		hud.banner.set_banner("Pile-on", "", "pile")
 
 
+## The street turns blue for the fight and gets its colours back after it.
+func _freeze_to(amount: float, seconds: float) -> void:
+	if _blue != null:
+		_blue.kill()
+	if seconds <= 0.0:
+		Look.set_freeze(amount)
+		return
+	_blue = create_tween()
+	_blue.tween_method(Look.set_freeze, 1.0 - amount, amount, seconds)
+
+
 ## Where the camera looks in a fight: every animal in it comes first, and 15 percent closer when they still fit.
 func frame() -> Dictionary:
 	if fight == null:
@@ -680,7 +693,7 @@ func frame() -> Dictionary:
 		lo = lo.min(d.body.position)
 		hi = hi.max(d.body.position)
 	var wide := maxf(hi.x - lo.x, (hi.z - lo.z) * 1.8 + (hi.y - lo.y) * 1.6) + 6.0      # a roof over the street needs height too
-	return {"at": (lo + hi) * 0.5, "zoom": clampf(wide / M.SCREEN_W, 1.0 / 1.15, 1.4)}      # Look.aim's zoom is the camera's distance
+	return {"at": (lo + hi) * 0.5, "zoom": clampf(wide / M.SCREEN_W, FIGHT_NEAR, 1.4)}      # Look.aim's zoom is the camera's distance
 
 
 func _process(dt: float) -> void:
@@ -1118,7 +1131,7 @@ func _close(how := "") -> void:
 	for mark: MeshInstance3D in [_safe, _coral, _stand]:
 		if mark != null:
 			mark.visible = false
-	Look.set_freeze(0.0)
+	_freeze_to(0.0, 0.35 if how != "" else 0.0)
 	for c: Dictionary in old.cats:
 		var body: CharacterBody3D = c.body
 		body.look.set_kept(false)

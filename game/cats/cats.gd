@@ -631,6 +631,12 @@ func _go_round() -> void:
 		_lay(way)
 
 
+## The kitten stops where it is, on the ground, also in the middle of a hop.
+func kitten_waits(at: Vector3) -> void:
+	kitten.position = at
+	_cut_trail()
+
+
 func _cut_trail() -> void:
 	_stood = Vector3.INF
 	_trail = [kitten.position]

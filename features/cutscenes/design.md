@@ -126,6 +126,7 @@ The beats in this table that are not in [the story](../../story.md) are [ASSUMPT
 
 ## History
 
+- 2026-12-31: the leader in the films is the mastiff that stands in the street (it was a whippet). On the way back from the leader to the place where Tux wakes, the camera climbs until no wall fills the picture, so the whole town goes by, and play begins on its last picture. In "A month back" a pillar or a house before the two cats turns pale.
 - 2026-12-30: the second playthrough on machine B said "the cut-scene explains what happened poorly", so "A month back" now says it in four captions (rule 6), and its last beat is 2 seconds longer.
 - 2026-12-30: a cut-scene ends at home, the narrator is off by default, and "who goes back" was written after the first cut-scene was watched.
 - 2026-12-30: written after the owner approved cut-scenes between the played days. The longer version of the ten days moved here from the note on dusk and bonds.

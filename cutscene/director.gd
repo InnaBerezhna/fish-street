@@ -589,6 +589,13 @@ func _inside(p: Vector3) -> bool:
 	return false
 
 
+# Does a wall fill the picture from here? On a long travel the town has to be seen going by.
+func _faces_wall(pose: Dictionary) -> bool:
+	var at: Vector3 = pose["at"]
+	var ahead := at + at.direction_to(pose["look"]) * 10.0
+	return world.solids().any(func(box: AABB) -> bool: return box.intersects_segment(at, ahead) != null)
+
+
 # The camera on its way from pose `a` to pose `b`. On the way it arcs up by `lift` and draws back by `back`,
 # so a long travel shows the town going by instead of streaking past.
 static func _mix(a: Dictionary, b: Dictionary, k: float, lift := 0.0, back := 0.0) -> Dictionary:
@@ -611,7 +618,8 @@ func _clear(a: Dictionary, b: Dictionary, back: float) -> float:
 	for lift: float in [0.0, 2.0, 4.0, 7.0, 11.0, 16.0, 22.0, 30.0]:
 		var free := true
 		for i in range(1, 24):
-			if _inside(_mix(a, b, i / 24.0, lift, back)["at"]):
+			var pose := _mix(a, b, i / 24.0, lift, back)
+			if _inside(pose["at"]) or (back > 0.0 and _faces_wall(pose)):
 				free = false
 				break
 		if free:

@@ -61,8 +61,8 @@ func _run() -> void:
 			_ok(false, "the %s at %s is not on solid ground: %s" % [thing.what, thing.at, y])
 
 	_ok(main.goal.shout == main.KEEP_UP, "the first morning says once, in the middle, where to go: %s" % main.goal.shout)
-	_ok(main.goal.label == "THE OLD CAT" and main.goal.from == main.cat and main.goal.target == cats.old, "and the pointer wears the old cat's name and counts the tiles to him")
-	_ok(main.goal.words.begins_with("30 DAYS LEFT · " + main.KEEP_UP), "and the goal line says how many days are left and what to do: %s" % main.goal.words)
+	_ok(main.goal.label == "THE OLD CAT" and main.goal.target == cats.old, "and the pointer wears the old cat's name")
+	_ok(main.goal.words == main.KEEP_UP, "and the goal line says what to do: %s" % main.goal.words)
 	var stood: Vector3 = cat.position                  # no frame passes: only the words are asked
 	var shut: Dictionary = main.gates._shut[0].gate
 	cat.position = Vector3(shut.x, stood.y, shut.z)
@@ -124,6 +124,21 @@ func _run() -> void:
 	_ok(not main.alone_at("old"), "walked home, he lies in it and the night is his")
 	cats._home = 0
 	main.walk_home = false
+	main._goal()
+
+	_part("the leader's entrance, and its fish on the ground")
+	main._meet(leader)
+	main._goal()
+	_ok(main.watch == leader and not cat.control and leader.frozen and main.goal.words == "", "the view goes to the leader, the street stands still and no goal lies over it")
+	await _wait(main.MEET_T + 0.2)
+	_ok(main.watch == null and cat.control and not leader.frozen and main.goal.words != "", "and then he has his paws back, and the goal: %s" % main.goal.words)
+	_ok(load("res://cutscene/demo/stage.gd").KIND_OF.leader == leader.kind, "the leader a film promises is the dog that stands in the street")
+	main.today._lay_big(leader.position)
+	main._goal()
+	_ok(main.goal.words == main.PICK_UP and main.goal.target == leader.position, "the moment the fish is on the ground the goal is the fish: %s" % main.goal.words)
+	main.today._big.queue_free()
+	main.today._big = null
+	main.today._holder = main.today.LEADER
 	main._goal()
 
 	_part("2 a small fish and the big tomcat")
@@ -271,7 +286,7 @@ func _run() -> void:
 	await _wait(0.5)
 	_ok(main.memory.receipts.size() == line_count + 1, "at no hearts the death writes one receipt: %s" % [main.memory.receipts])
 	_ok(cat.position.distance_to(home) < 1.0, "Tux wakes at home")
-	_ok(main.goal.words.begins_with("THE SAME MORNING · " + main.KEEP_UP), "after the death the goal line says it is the same morning: %s" % main.goal.words)
+	_ok(main.goal.words == main.KEEP_UP, "after the death the goal line says what to do again: %s" % main.goal.words)
 	var crosses: int = main.deaths.size()
 	var rounds: int = main.written.get_child_count() - crosses - main.stage.pack.size()
 	_ok(crosses == 1 and main.written.get_child(0).position.distance_to(home) > 3.0 and main.pack_seen and rounds >= 1,

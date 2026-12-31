@@ -107,6 +107,8 @@ func set_down(state: String) -> void:
 		return
 	down = state
 	velocity = Vector3.ZERO
+	if state != "" and sin(look.feel.heading) > 0.3:     # seen from behind, a dog on the ground reads as one that stands
+		look.feel.face_toward(Vector3(1.0 if cos(look.feel.heading) >= 0.0 else -1.0, 0, 0))
 	look.feel.state = state if state != "" else {"sleep": "asleep", "sit": "sit", "alert": "alert", "chase": "chase", "crouch": "chase"}.get(mind, "")
 
 

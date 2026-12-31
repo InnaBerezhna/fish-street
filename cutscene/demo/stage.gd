@@ -11,7 +11,7 @@ const TownScript := preload("res://cutscene/demo/level_snapshot/town.gd")
 const Loader := preload("res://cutscene/demo/level_snapshot/loader.gd")
 
 # Which animal of the look kit plays each name. The kit has no old cat yet, so the calico plays him here.
-const KIND_OF := {"tux": "tux", "kitten": "kitten", "old": "old", "tomcat": "tom", "grey": "grey", "leader": "whippet", "roadleader": "leader",
+const KIND_OF := {"tux": "tux", "kitten": "kitten", "old": "old", "tomcat": "tom", "grey": "grey", "leader": "leader", "roadleader": "leader",
 	"dog1": "terrier", "dog2": "hound", "dog3": "whippet", "shade": "tux", "memory": "leader", "dog4": "terrier", "dog5": "hound", "dog6": "whippet"}
 
 # Named places, in town tiles: x east, y up, z toward the sea. Read off the level data of the two valleys.

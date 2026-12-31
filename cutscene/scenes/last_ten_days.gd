@@ -42,6 +42,7 @@ const NOON_ACTS := [
 	{"who": "kitten", "do": "place", "to": "kitten_by", "toward": "tux_roof_face"}, {"who": "kitten", "do": "stand"},
 ]
 const NOON_CUES := [{"at": 2.0, "music": "last_day"}]
+const NOON_NUMBERS := [{"on": "roadleader", "gone": true}, {"on": "way_nine", "gone": true}, {"on": "way_seven", "gone": true}]
 const NOON_DIALS := {"sun": 720.0}
 
 const DATA := {
@@ -137,14 +138,14 @@ const DATA := {
 			"text": {"count": "The last day"},
 		},
 		{"id": "noon", "who": "tux", "rank": 1, "when": "nights.tomcat == 0 and left has grey", "seconds": 5.0, "still": 4.7,
-			"shot": First.HOME_SHOT, "acts": NOON_ACTS, "dials": NOON_DIALS, "cues": NOON_CUES},
+			"shot": First.HOME_SHOT, "acts": NOON_ACTS, "dials": NOON_DIALS, "cues": NOON_CUES, "numbers": NOON_NUMBERS},
 		{"id": "noon-alone", "who": "tux", "rank": 1, "when": "nights.tomcat == 0 and nights.grey == 0 and not left has grey", "seconds": 5.0, "still": 4.7,
-			"shot": First.HOME_SHOT, "acts": NOON_ACTS, "dials": NOON_DIALS, "cues": NOON_CUES},
+			"shot": First.HOME_SHOT, "acts": NOON_ACTS, "dials": NOON_DIALS, "cues": NOON_CUES, "numbers": NOON_NUMBERS},
 		{"id": "noon-with-the-tomcat", "who": "tux", "rank": 1, "when": "nights.tomcat >= 1 and left has grey", "seconds": 5.0, "still": 4.7,
-			"shot": First.HOME_SHOT, "acts": NOON_ACTS + First.TOMCAT_BELOW, "dials": NOON_DIALS, "cues": NOON_CUES},
+			"shot": First.HOME_SHOT, "acts": NOON_ACTS + First.TOMCAT_BELOW, "dials": NOON_DIALS, "cues": NOON_CUES, "numbers": NOON_NUMBERS},
 		{"id": "noon-with-the-grey-cat", "who": "tux", "rank": 1, "when": "nights.tomcat == 0 and nights.grey >= 1 and not left has grey", "seconds": 5.0, "still": 4.7,
-			"shot": First.HOME_SHOT, "acts": NOON_ACTS + First.GREY_ABOVE, "dials": NOON_DIALS, "cues": NOON_CUES},
+			"shot": First.HOME_SHOT, "acts": NOON_ACTS + First.GREY_ABOVE, "dials": NOON_DIALS, "cues": NOON_CUES, "numbers": NOON_NUMBERS},
 		{"id": "noon-with-both", "who": "tux", "rank": 1, "when": "nights.tomcat >= 1 and nights.grey >= 1 and not left has grey", "seconds": 5.0, "still": 4.7,
-			"shot": First.HOME_SHOT, "acts": NOON_ACTS + First.TOMCAT_BELOW + First.GREY_ABOVE, "dials": NOON_DIALS, "cues": NOON_CUES},
+			"shot": First.HOME_SHOT, "acts": NOON_ACTS + First.TOMCAT_BELOW + First.GREY_ABOVE, "dials": NOON_DIALS, "cues": NOON_CUES, "numbers": NOON_NUMBERS},
 	],
 }

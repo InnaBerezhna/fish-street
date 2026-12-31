@@ -174,7 +174,7 @@ static func told(scene: Dictionary, caption: String) -> Dictionary:
 
 ## Plays cutscene/scenes/<scene_name>.gd in the game's town, and returns when it is over or was skipped.
 ## world: town, dressed, cam, hide (nodes to still and hide meanwhile), days_left (30 when left out), caption (see told), and for a night
-## story (bonds.story()), next (tomorrow's stage from the deal), place (the row from day.won), ways (ways.needs).
+## veil (game/camera/veil.gd: what hides the film's Tux and kitten turns pale), story (bonds.story()), next (tomorrow's stage from the deal), place (the row from day.won), ways (ways.needs).
 func play(scene_name: String, world: Dictionary) -> void:
 	var path := "res://cutscene/scenes/%s.gd" % scene_name
 	if _director != null or not ResourceLoader.exists(path):
@@ -220,6 +220,8 @@ func play(scene_name: String, world: Dictionary) -> void:
 	var facts := story(world.get("days_left", 30))
 	facts.merge(world.get("story", {}), true)
 	_director.play(scene, facts, live)
+	if world.has("veil"):                         # what stands before the two cats turns pale, as in play: he may die behind a pillar
+		world.veil.look_from(_director.camera, [stage.actors.tux, stage.actors.kitten])
 	if _director.playing:
 		await _director.finished
 		await get_tree().process_frame            # the director lets go of its animals after the signal

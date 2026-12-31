@@ -68,7 +68,7 @@ The tests are `==`, `!=`, `>=`, `<=`, `>`, `<` and `has`, each written as three 
 | `stand` | `game`, `low`, `left`, `right`, `high`, `day` (the frame the day starts from), `stay` (where the camera is; with `"enter": "cut"`, the game's own frame at once), or `[turn, tilt]` in degrees. | `[62, 9]` |
 | `room` | The side left open for the subject: `left`, `right` or `none`. Left out, the side it faces. | `"left"` |
 | `lift` | Metres above the subject's feet that the camera aims. A larger number sets the subject lower. | `0.12` |
-| `enter` | `blend` (the default: travels from the last shot, over walls) or `cut`. The first beat always blends from the game's camera. | `"cut"` |
+| `enter` | `blend` (the default: travels from the last shot, high enough that no wall fills the picture on a long way) or `cut`. The first beat always blends from the game's camera. | `"cut"` |
 | `ease` | `in_out` (default), `out` or `in`, for `push_in`, `pull_back` and `pan`. | `"out"` |
 | `amount` | How far `push_in` comes in (0.16) or `pull_back` goes out (0.22), as a share of the distance. | `0.3` (not in the film) |
 | `to`, `to_size`, `to_with` | What a `pan` ends on, its size, and who else is in that frame. | `"to": "tin"` (not in the film) |

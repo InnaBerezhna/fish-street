@@ -51,6 +51,12 @@ func watch(cam: Camera3D, cat: Node3D, dressed: Dictionary) -> void:
 			items.append({"box": box, "nodes": [piece], "amount": 0.0})
 
 
+## A film looks through its own camera at its own cats, until the next watch().
+func look_from(cam: Camera3D, bodies: Array) -> void:
+	_cam = cam
+	also = bodies
+
+
 func _process(dt: float) -> void:
 	if not is_instance_valid(_cam):
 		return

@@ -121,7 +121,7 @@ const LEADER_ACTS := [
 	{"who": "dog1", "do": "show"}, {"who": "dog1", "do": "place", "to": "next_dog_a", "toward": "next_leader_look"}, {"who": "dog1", "do": "crouch"},
 	{"who": "dog2", "do": "show"}, {"who": "dog2", "do": "place", "to": "next_dog_b", "toward": "next_leader_look"}, {"who": "dog2", "do": "crouch"},
 ]
-const LEADER_SHOT := {"on": "leader", "size": 3.6, "stand": [19, 6], "lift": 0.7, "room": "left", "move": "push_in", "ease": "out", "enter": "cut"}
+const LEADER_SHOT := {"on": "leader", "size": 13.0, "stand": [19, 6], "lift": 0.95, "room": "left", "move": "push_in", "ease": "out", "enter": "cut"}
 const LEADER_CUES := [{"at": 0.5, "cue": "growl"}, {"at": 0.9, "music": "one_instrument"}]
 
 const HOME_SHOT := {"on": "tux", "size": "wide", "stand": "day", "wide": true}
