@@ -17,12 +17,15 @@ const Ways := preload("res://levels/deal/ways.gd")          # written by levels/
 ## For each played day, the posts where that day's leader may stand (the tag of a "leader" row).
 ## A post is legal when nothing in reach is high enough for one jump to put that leader on its
 ## back, and when no open sleeping place is a doorstep from it. The level check "leaders" proves it.
-const POSTS := [["arcade", "quay"], ["arcade", "quay", "hill"], ["hill", "slip"]]
+## [ASSUMPTION] Each later day's leader stands behind the gate that its day opens, so the way there is always new.
+## shortcut: one post behind each of those walls, so the seed has no choice there: add a tag here when the map has a second one.
+const POSTS := [["arcade", "quay"], ["hill"], ["slip"]]
 
-## What Tux can push on each day: 2 as he is, and one more for each ham he has eaten (the owner: "the first gate must be 2 or 3 so the
-## cat can open it without power up"). A gate stands between two sections, so this is how far a day reaches. By the last day the dogs
-## have been through every one, and all but the kitten's stand open.
-const STRENGTH := [2, 3, 4, 4]
+## What Tux can push on each day: 2 as he is (the owner: "the first gate must be 2 or 3 so the cat can open it without power up"), and 10
+## more for the ham of the second day and for the ham of the third. A gate stands between two sections, so this is how far a day reaches.
+## By the last day the dogs have been through every one, and all but the kitten's stand open.
+const STRENGTH := [2, 12, 22, 22]
+const NO_WAY := [6, 7]            # the kitten's porch and the shutter: gates that lead to no other part of the town
 
 const STAGES := ["opening", "day 1", "day 2", "day 3", "last day"]
 const MOVES := ["pounce", "claw", "bat", "yowl"]
@@ -32,7 +35,7 @@ const KINDS := ["terrier", "hound", "whippet", "bulldog"]
 const KINDS_BY_DAY := [["terrier", "hound"], ["terrier", "hound", "whippet"], KINDS, KINDS]
 const NEW_KIND := ["", "whippet", "bulldog", ""]          # the kind that comes to every valley on this day (dogs note, rule 11)
 const TROUBLES := ["pigeons", "crow", "tiles", "wire"]     # what can wait for a cat on a roof
-const ORDERS := 48                                         # how many orders of leader posts a month tries
+const ORDERS := 72                                         # how many orders of leader posts a month tries
 const TRIES := 40                                          # and how many hands of dogs for each
 const LEAN := [1.0, 0.2, 0.3, 0.7]                         # how often a valley's new dog is dealt off the ways (day 1) or onto them (later) [ASSUMPTION]
 const ROOF_LEAN := [1.0, 0.75, 0.75, 0.75]                  # the same for its roof troubles: the later days must cost more than a first day that is no longer free [ASSUMPTION]
@@ -153,13 +156,6 @@ static func month(seed_value: int, town: TownScript, rules := {}) -> Dictionary:
 		if not rows.is_empty():
 			valleys[p] = {"dogs": rows, "troubles": town.things_of(TROUBLES, p)}
 	var gates := _gates(town)
-	var hams: Array = []                                     # one for each section, on the same spot all month
-	for which: String in ["1", "2"]:
-		var spots: Array = town.things_of(["ham"]).filter(func(th: Dictionary) -> bool: return th.tag == which)
-		if not spots.is_empty():
-			var ham := _spot(spots[_rng(seed_value, 0, 40 + int(which)).randi_range(0, spots.size() - 1)])
-			ham.which = which
-			hams.append(ham)
 	# where the leaders stand, then the dogs and roof troubles: dealt again until every stage is harder than the one before
 	var stages: Array = []
 	var best: Array = []
@@ -193,7 +189,6 @@ static func month(seed_value: int, town: TownScript, rules := {}) -> Dictionary:
 		stages[d].erase("quiet")
 		stages[d].erase("posted")
 		stages[d].pack = _pack(seed_value, d, town, stages[d], R) if d < 3 else []
-		stages[d].hams = hams if d < 3 else []
 		_small_things(seed_value, d, town, stages[d], R)
 	var opening: Dictionary = stages[3].duplicate(true)       # the opening is the last day itself, dog for dog
 	opening.name = STAGES[0]
@@ -211,8 +206,16 @@ static func _plan(seed_value: int, o: int, town: TownScript, valleys: Dictionary
 	var quiet := {}                                          # rows of dogs that stay away all month: they stand at a wall's quiet gate
 	var posted := {}                                         # the row that watches its other gate -> that gate's number
 	_watch_walls(_rng(seed_value, 0, 60), town, gates, quiet, posted)
+	var hams: Array = []                                     # one for each of the later days, on the same spot from then on
+	for which: String in ["1", "2"]:
+		var spots: Array = town.things_of(["ham"]).filter(func(th: Dictionary) -> bool: return th.tag == which)
+		if not spots.is_empty():
+			var ham := _spot(spots[_rng(seed_value, 0, 40 + int(which) + o * 100).randi_range(0, spots.size() - 1)])
+			ham.which = which
+			hams.append(ham)
 	for d in 4:
-		var s := {"name": STAGES[d + 1], "day": d, "wet": wet[d], "gates": [], "last": []}
+		var s := {"name": STAGES[d + 1], "day": d, "wet": wet[d], "gates": [], "last": [],
+			"hams": hams.filter(func(h: Dictionary) -> bool: return int(h.which) <= d) if d < 3 else []}      # none on the first day, and an uneaten one stays
 		for g: Dictionary in gates:
 			s.gates.append({"tiles": g.tiles, "x": g.x, "z": g.z, "weight": g.weight, "hole": g.hole, "open": d == 3 and not g.hole})
 		if d < 3:
@@ -241,7 +244,7 @@ static func _plan(seed_value: int, o: int, town: TownScript, valleys: Dictionary
 		s.quiet = quiet
 		s.posted = {}
 		for id: int in posted:                                # a watcher stands there from the day its gate can be opened
-			if int(posted[id]) - STRENGTH[0] <= d:
+			if int(posted[id]) <= STRENGTH[d]:
 				s.posted[id] = posted[id]
 		s.must = _first_roofs(_rng(seed_value, 0, 62 + o * 100), town, home, s, R) if d == 0 else {}     # the roof troubles this stage has to have
 		s.watch = ways_of(s).get("watch", []) if R.watch_home and d in [1, 2] else []   # not on day 1: from the quay only a whippet can
@@ -294,12 +297,26 @@ static func _hand(seed_value: int, t: int, town: TownScript, valleys: Dictionary
 
 
 ## The quickest ground way, the quickest roof way and the quickest way of all on this stage, as [x, z, height, ...], from the table the map tool writes.
+## On a day with a ham the way to it comes first: the leader stands behind the gate that the ham opens.
 static func ways_of(s: Dictionary) -> Dictionary:
-	return Ways.WAYS.get("%s %s" % [s.leader.post, doors(s)], {"ground": [], "roofs": [], "fast": []})
+	var out: Dictionary = Ways.WAYS.get("%s %s" % [s.leader.post, doors(s)], {"ground": [], "roofs": [], "fast": []})
+	var ham := ham_of(s)
+	var first: Dictionary = Ways.WAYS.get("%s %s" % [ham_name(ham), doors(s)], {}) if not ham.is_empty() else {}
+	if first.is_empty():
+		return out
+	return {"ground": first.ground + out.ground, "roofs": first.roofs + out.roofs, "fast": first.fast + out.fast, "watch": out.get("watch", [])}
+
+
+static func ham_of(s: Dictionary) -> Dictionary:             # the ham this day adds to the town, or {}
+	return s.hams[-1] if s.day in [1, 2] and not s.hams.is_empty() else {}
+
+
+static func ham_name(ham: Dictionary) -> String:             # its row in the table of ways
+	return "ham-%d-%d" % [ham.x, ham.z]
 
 
 static func doors(s: Dictionary) -> String:                  # which gates Tux can go through on this stage, for example "0+3"
-	return "+".join(range(s.gates.size()).filter(func(g: int) -> bool: return s.gates[g].open or int(s.gates[g].weight) <= STRENGTH[s.day]).map(str))
+	return "+".join(range(s.gates.size()).filter(func(g: int) -> bool: return s.gates[g].open or (int(s.gates[g].weight) <= STRENGTH[s.day] and not s.gates[g].hole)).map(str))
 
 
 ## The Push it takes to get from home to this column: the heaviest gate in the walls between the two. The walls run from the hill to the sea.
@@ -402,9 +419,9 @@ static func _finds(seed_value: int, d: int, town: TownScript, valleys: Dictionar
 	var taken := {}
 	var all := _shuffle(town.things_of(["find"]), _rng(seed_value, d + 1, 31))
 	var spots := all.filter(func(th: Dictionary) -> bool: return needs(gates, home.x, th.x) <= STRENGTH[d])
-	# [ASSUMPTION] The day's first find lies behind the gate that today's ham opens, so raising it early wins something (the owner:
-	# "what would a player get here if they were to open number 4?"). The other two lie on this side of it.
-	var early := all.filter(func(th: Dictionary) -> bool: return needs(gates, home.x, th.x) == STRENGTH[d] + 1)
+	# [ASSUMPTION] From the second day the first find lies behind the gate that today's ham opens, so the new ground has something of its own
+	# (the owner: "what would a player get here if they were to open number 4?").
+	var early := all.filter(func(th: Dictionary) -> bool: return d > 0 and needs(gates, home.x, th.x) == STRENGTH[d])
 	for k in early.size() + spots.size() * 2:                 # the second time round a valley may hold two
 		var ahead := k < early.size()
 		var th: Dictionary = early[k] if ahead else spots[(k - early.size()) % spots.size()]
@@ -540,7 +557,7 @@ static func _first_roofs(r: RandomNumberGenerator, town: TownScript, home: Dicti
 ## Each wall has a gate at the top and one on the quay. For the whole month one of them is watched and the other is quiet, and the
 ## seed says which: so neither the high road nor the low road is right in every month.
 static func _watch_walls(r: RandomNumberGenerator, town: TownScript, gates: Array, quiet: Dictionary, posted: Dictionary) -> void:
-	for w: int in [2, 3, 4]:
+	for w: int in STRENGTH.slice(0, 3):
 		var pair := gates.filter(func(g: Dictionary) -> bool: return not g.hole and int(g.weight) == w)
 		if pair.size() != 2:
 			continue                                          # one place loaded alone
@@ -563,7 +580,7 @@ static func _gates(town: TownScript) -> Array:
 	var out: Array = []
 	var seen := {}
 	for i in town.w * town.d:
-		if town.gate_weight(i) == 0 or town.gate_weight(i) >= int(RULES.shutter) or seen.has(i):
+		if town.gate_weight(i) == 0 or town.gate_weight(i) == int(RULES.shutter) or seen.has(i):
 			continue
 		var tiles: Array = [i]
 		seen[i] = true

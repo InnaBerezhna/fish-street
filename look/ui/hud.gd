@@ -123,7 +123,14 @@ class Build extends Control:
 	var _scar := ""
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(3 * 156.0 + 24.0, 96.0)
+		_fit()
+
+	## A plate is as wide as its word and its number: a ham makes the Push two digits long.
+	func _wide(i: int) -> float:
+		return maxf(144.0, 52.0 + Style.width(WORDS[i].to_upper(), Style.SMALL) + Style.width(str(_numbers[i]), 40))
+
+	func _fit() -> void:
+		custom_minimum_size = Vector2(_wide(0) + _wide(1) + _wide(2) + 60.0, 96.0)
 		size = custom_minimum_size
 
 	## The game works the numbers out. `finds` are the kept ones: "hit", "leap", "push", with "?" after one whose
@@ -136,13 +143,16 @@ class Build extends Control:
 		_mark = mark
 		_scar = scar
 		if new:
+			_fit()
 			changed.emit()
 		queue_redraw()
 
 	func _draw() -> void:
+		var left := 12.0
 		for i in 3:
 			var word := WORDS[i]
-			var r := Rect2(12.0 + i * 156.0, 12, 144, 52)
+			var r := Rect2(left, 12, _wide(i), 52)
+			left = r.end.x + 12.0
 			Style.draw_plate(self, r, Look.INK, Look.MARIGOLD, 3, Look.TEAL, Style.SKEW, Vector2(4, 4))
 			Style.draw_words(self, Vector2(r.position.x + 20, r.position.y + 35), word.to_upper(), Style.SMALL, Look.PAPER)
 			var n := str(_numbers[i])

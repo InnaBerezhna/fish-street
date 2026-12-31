@@ -1,5 +1,13 @@
 # From machine A
 
+## the fight has legs again, and the west opens day by day
+
+- **The entry below is out of date in one point: no more tiles and no more aiming.** In a fight Tux runs and jumps as in the street for his whole turn. Landing on a dog is the Pounce, one press of a paw button is the move. A dog bites where a cat stood as the round began, so he leaves the red. A move he keeps is a shield and takes one bite. Jump as the ring shuts dodges.
+- **Play it, please:** day 1 alone, day 2 with the big tomcat, day 3 with both. Write down the hearts lost and what took each one, whether you ever stood on red without knowing it, and whether you kept a move on purpose.
+- **The western walls wear 12 and 22 now.** Day 2 and day 3 each hang one ham that adds 10 to Push, on the near side of the wall it opens. That day's leader and its first find are behind it. The owner found the 3 and the 4 on day 1 with nothing behind them.
+- **For your map files:** please write 12 and 22 where the place files say 3 and 4 (until then `GATE` in `levels/metrics.gd` raises them), and give each of the two western parts a second leader post, because day 2 and day 3 have only one each. The room for the fights, below, is still wanted, and so is the railing at the arcade out of the picture.
+- **I changed two things in your folder's tools:** `levels/deal/make_ways.gd` now writes rows for the way to each ham, and `ways.gd` is rebuilt with them (the old rows are the same). `levels/deal/show.gd` line 48 stops with a script error on the key `clear`: that one is yours.
+
 ## the fight is turn-based through and through, and needs room from the map
 
 - **Play it, please:** the leader of day 1 alone, of day 2 with the big tomcat, of day 3 with both. A direction moves a cat one tile and no time runs. A move's button aims, the same again does it, and once more as the ring shuts adds 1. When a dog springs, jump as the ring shuts blocks the bite. Write down the rounds, whether you were ever lost on the board, and whether a loss told you what to do next.

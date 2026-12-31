@@ -45,13 +45,6 @@ func quad(a: Vector2, b: Vector2, c: Vector2, d: Vector2) -> void:
 	tri(a, c, d)
 
 
-## Four corners, the first two at one height and the last two at another: a piece of a band through the air.
-func slope(a: Vector2, b: Vector2, low: float, c: Vector2, d: Vector2, high: float) -> void:
-	for one: Array in [[a, low], [b, low], [c, high], [a, low], [c, high], [d, high]]:
-		height = one[1]
-		_put(one[0])
-
-
 ## A straight stroke from `a` to `b`, `w` wide.
 func line(a: Vector2, b: Vector2, w: float) -> void:
 	var n := (b - a).orthogonal().normalized() * w * 0.5

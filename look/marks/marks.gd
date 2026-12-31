@@ -54,27 +54,6 @@ static func sight(parent: Node3D, points: PackedVector2Array, into: MeshInstance
 	return _put(f, parent, Look.MARIGOLD, 0, into)
 
 
-## The way a cat will fly: a teal band through the air from `from` to `to`, `over` tiles higher in the middle, with an arrow at its end. In the world:
-## the node stays at the origin. The player sees where the move goes before it is made.
-static func flight(parent: Node3D, from: Vector3, to: Vector3, over: float, into: MeshInstance3D = null) -> MeshInstance3D:
-	var f := Flat.new()
-	var a := Vector2(from.x, -from.z)
-	var b := Vector2(to.x, -to.z)
-	var n := (b - a).orthogonal().normalized()
-	var last := a
-	var low := from.y
-	for i in range(1, 25):
-		var u := i / 24.0
-		var p := a.lerp(b, u)
-		var high := lerpf(from.y, to.y, u) + over * 4.0 * u * (1.0 - u)
-		var wide := 0.15 if i < 21 else 0.42 * (24 - i) / 3.0      # the last of it is the arrow's head
-		var was := 0.15 if i < 21 else 0.42 * (25 - i) / 3.0
-		f.slope(last - n * was, last + n * was, low, p + n * wide, p - n * wide, high)
-		last = p
-		low = high
-	return _put(f, parent, Look.TEAL, 3, into)
-
-
 ## How far the cat can walk this turn: one thin teal ring. The player plans the turn inside it.
 static func reach(parent: Node3D, radius := 6.0, into: MeshInstance3D = null) -> MeshInstance3D:
 	var f := Flat.new()

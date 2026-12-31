@@ -16,7 +16,7 @@ It draws its own line: the street display's hides in a fight and counts by butto
 ## The rules it keeps
 
 - One line at a time, for 5 seconds (longer when it is long) or until the player does the thing. What he has done already is never said.
-- In the first minute of play only four lines are said: move, jump, where the leader is, and what raises Push once a gate has refused. [ASSUMPTION] The interface note, rule 3, allows none; two playtests stood on the first morning with an empty screen, because move and jump were done in the opening.
+- In the first minute of play only four lines are said: move, jump, where the leader is, and what raises Push. The last one is said once a gate has refused on a day that has a ham. [ASSUMPTION] The interface note, rule 3, allows none; two playtests stood on the first morning with an empty screen, because move and jump were done in the opening.
 - Where the leader is comes first on day 1, and again each morning until Tux has been near it. [ASSUMPTION]
 - A thing that stays (a move in a fight, carrying the fish) is said 5 seconds after the player meets it. A thing that passes (a dog below, an Again) is said at once. [ASSUMPTION]
 - Nothing during the title, a card, a film, a frame or the dogs' side.
@@ -29,6 +29,6 @@ Check, half a minute:
 
     godot --headless --fixed-fps 60 --path . --script res://game/hints/selftest.gd
 
-In a fight they come in this order, each at its moment: one tile, aim and do it, the ring, block, again, teeth in front, another cat, the howl, the guard, end of the turn.
+In a fight they come in this order, each at its moment: run and jump, land on a dog or use a paw, leave the red, once more as a hit lands, a move you keep, again, from behind, the howl, the shields, end of the turn.
 
 Dropped for the freeze: feeding the big tomcat, look, pause, tag, the pile-on and the troubles of the roofs.

@@ -44,7 +44,7 @@ func _initialize() -> void:
 					for l in town.ascii(p.ox, p.oz, p.ox + p.w, p.oz + p.d, mode):
 						print(l)
 	var nav := NavScript.new()
-	nav.build(town, {"push": Lib.Deal.STRENGTH[3]})              # a cat that has eaten both hams: the whole town is open to it
+	nav.build(town, {"push": Lib.Deal.STRENGTH[3], "closed": Lib.Deal.NO_WAY})              # a cat that has eaten both hams: the whole town is open to it
 	print("  graph: %d tops, %d walks, %d jumps, built in %d ms" % [nav.n, nav.walk_edges, nav.jump_edges, Time.get_ticks_msec() - t0])
 	var lib := Lib.new()
 	lib.setup(town, nav, seeds)

@@ -77,7 +77,10 @@ func _death() -> void:
 	build.hams = 1
 	build.died()
 	_eq(_ids(build), [], "a death on day 1 takes that day's finds")
-	_eq(build.number("push"), 1, "and leaves the ham he ate")
+	_eq([build.number("push"), build.batted()], [Build.HAM, 1], "and leaves the ham he ate: 10 on a gate, 1 in a hit")
+	_eq([build.number("push", {"last": true}), build.batted({"last": true})], [0, 0], "which counts for nothing on the last day")
+	_eq([Deal.STRENGTH[1] - Deal.STRENGTH[0], Deal.STRENGTH[2] - Deal.STRENGTH[1]], [Build.HAM, Build.HAM], "and is just what the next wall takes")
+	_ok(Deal.STRENGTH[0] + Build.WORTH[-1] + 1 < Deal.STRENGTH[1], "which no finds and scar of the day before can give")
 	for id: String in ["H1", "L1", "P1"]:
 		build.take(_find(id))
 	build.finds[0] = build.finds[0].merged({"cond": "wet"}, true)

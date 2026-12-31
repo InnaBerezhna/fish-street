@@ -7,12 +7,13 @@ const CatBody := preload("res://game/cat/cat.gd")
 const Collide := preload("res://levels/collide/collide.gd")
 const Ui := preload("res://look/ui/fight.gd")
 ## The game's own test of a hit and a fight, played in the real main scene with no window. What a player presses, it presses.
-##   godot --headless --fixed-fps 60 --path . --script res://game/fight/selftest.gd [-- parts of it, such as: board bite]
+##   godot --headless --fixed-fps 60 --path . --script res://game/fight/selftest.gd [-- parts of it, such as: legs bite]
 
 var failed := 0
 var main: Node3D
 var flow: Node
 var cat: CharacterBody3D
+var home := Vector3.ZERO
 
 
 func _init() -> void:
@@ -25,9 +26,10 @@ func _run() -> void:
 	root.add_child(main)
 	await _wait(0.5)
 	cat = main.cat
+	home = cat.position
 	flow = main.flow
-	var only := OS.get_cmdline_user_args()             # -- board bite: these parts alone, so that several runs share the time
-	for part: String in ["street", "board", "timed", "bite", "cut_short", "bait", "bat", "mates", "traits", "leader", "room", "pack_runs", "unknown", "tiles", "under"]:
+	var only := OS.get_cmdline_user_args()             # -- legs bite: these parts alone, so that several runs share the time
+	for part: String in ["street", "legs", "timed", "bite", "cut_short", "bait", "bat", "mates", "traits", "leader", "room", "pack_runs", "unknown", "tiles", "under"]:
 		if only.is_empty() or part in only:
 			await call("_" + part)
 
@@ -63,9 +65,8 @@ func _ready_again(limit := 10.0) -> void:
 		_ok(false, "the fight gives the buttons back")
 
 
-## Aims a move and does it, with the ring's press or without. A move of an unmoved cat, on the dog that is alone in the fight.
+## One press does a move at the lit dog, with the ring's second press or without.
 func _do(move: String, in_time := false) -> void:
-	await _tap(flow.BUTTON[move])
 	await _tap(flow.BUTTON[move])
 	while in_time and flow._swing != "" and flow._presses == 0:
 		if flow.hud.ring.visible and flow.hud.ring._seconds - flow.hud.ring._t < 0.09:
@@ -75,16 +76,30 @@ func _do(move: String, in_time := false) -> void:
 	await _ready_again()
 
 
+## The cat in hand jumps from where it stands and comes down on the dog.
+func _leap_on(dog: Node3D) -> void:
+	var body: CharacterBody3D = flow.hand
+	var had: int = flow.facts[dog].n
+	for i in 150:
+		var to := Vector2(dog.position.x - body.position.x, dog.position.z - body.position.z)
+		body.drive = {"move": to.limit_length(1.0) if to.length() > 0.1 else Vector2.ZERO, "jump": i < 2, "held": true}      # two ticks: the first may be overwritten before the body reads it
+		await physics_frame
+		if flow.facts[dog].n < had or flow.fight == null:
+			break
+	body.drive = {}
+	await _ready_again()
+
+
 ## Ends the turn and plays the dogs' side: the jump button is pressed "never", "early" while the dog still gathers itself, or "now" as the ring shuts.
 func _side(when := "never") -> void:
 	await _tap("end_turn")
 	var pressed := false
 	var until: float = flow._clock + 12.0
 	while flow.fight != null and flow.busy and flow._clock < until:
-		if not flow._waits:
+		if not flow._waits and when == "now":
 			pressed = false
 		var ring: Control = flow.hud.ring
-		if flow._waits and not pressed and ((when == "early" and not ring.visible) or (when == "now" and ring.visible and ring._seconds - ring._t < 0.12)):
+		if not pressed and ((when == "early" and flow.fight.side == "dogs" and not flow._waits) or (when == "now" and flow._waits and ring.visible and ring._seconds - ring._t < 0.12)):
 			pressed = true
 			await _tap("jump")
 		await process_frame
@@ -123,15 +138,15 @@ func _spot(dog: Node3D, far: float) -> Vector3:
 	return best
 
 
-## Walks the cat in hand to a tile of its board without the keys.
+## Sets the cat in hand on the place of its ground that is nearest.
 func _stand(at: Vector3) -> void:
 	var board: Node = flow.board
 	var best := -1
 	for a: int in board.nodes:
 		if best < 0 or board.place(a).distance_to(at) < board.place(best).distance_to(at):
 			best = a
-	board._stand_on(best)
-	board.look()
+	flow.hand.put(board.place(best))
+	await _wait(0.15)
 
 
 func _again() -> void:
@@ -148,7 +163,6 @@ func _leader_dog() -> Node3D:
 # ---------------------------------------------------------------- the street
 
 func _street() -> void:
-	var home := cat.position
 	_ok(cat.is_on_floor(), "Tux stands on the laundromat roof at the start")
 	_ok(main.pack.dogs.size() >= 9, "the day's dogs are in the town: %d" % main.pack.dogs.size())
 
@@ -175,7 +189,7 @@ func _street() -> void:
 	_ok(flow.facts[hound].state == "back" and flow.facts[hound].n == 6, "the hound is on its back with 6 left: %s %d" % [flow.facts[hound].state, flow.facts[hound].n])
 	_ok(flow.tux.jump and flow.tux.paw, "putting a dog on its back gives the go again")
 	await _ready_again()
-	_ok(not cat.is_physics_processing() and not cat.control and not flow.board.can.claw.is_empty(), "from here the cats are pieces on a board, and the Claw reaches the dog")
+	_ok(cat.is_physics_processing() and cat.control and not flow.board.can.claw.is_empty(), "he runs on in the fight, and the Claw reaches the dog")
 	await _do("claw")
 	_ok(flow.facts[hound].n == 2, "a Claw of 2 on a dog on its back takes 4: %d left" % flow.facts[hound].n)
 	await _side()
@@ -240,78 +254,122 @@ func _street() -> void:
 	_ok(not flow.tags[pair[0]].visible, "a beaten dog wears no number and no word after the card has closed")
 
 
-# ---------------------------------------------------------------- the board
+# ---------------------------------------------------------------- the cats' side
 
-## The owner: "the fights are still not a turn-based combat". Tiles, an aim that costs nothing, the same button to do it, and time for everything.
-func _board() -> void:
+## The owner: "all lives hearts disappear in a fight because Tux barely moves". He has his legs all through his turn, before a hit and after it.
+func _legs() -> void:
 	await _again()
 	var hound := _dog("hound")
 	var d := await _fight(hound, 4.0)
 	var board: Node = flow.board
-	d.n = 30
-	d.full = 30
+	d.merge({"n": 60, "full": 60}, true)
 	flow._turn_ring()
 	var from := cat.position
-	_ok(is_equal_approx(from.x, floorf(from.x) + 0.5) and is_equal_approx(from.z, floorf(from.z) + 0.5), "the cat stands in the middle of a tile: %s" % from)
-	_ok(is_equal_approx(hound.position.x, floorf(hound.position.x) + 0.5) and is_equal_approx(hound.position.z, floorf(hound.position.z) + 0.5), "and so does the dog: %s" % hound.position)
-	var stepped := ""
-	for way: Array in [["right", Vector3.RIGHT], ["left", Vector3.LEFT], ["down", Vector3.BACK], ["up", Vector3.FORWARD]]:
-		await _tap(way[0])
-		if Rules.flat_dist(cat.position, from + way[1]) < 0.1:
-			stepped = way[0]
-			break
-	_ok(stepped != "", "a direction takes him one tile on: %s to %s" % [from, cat.position])
-	_ok(flow.tux.jump and flow.tux.paw and not flow.tux.planted, "and costs nothing")
-	var before := cat.position
-	await _tap("claw")
-	_ok(board.move == "claw" and d.n == 30 and flow.tux.paw and cat.position == before, "a move button aims, and nothing is spent")
-	_ok(flow.tags[hound].shows_marks() and flow._pounce.visible, "the aimed dog says what is known of it, and the hit is shown on it")
-	await _tap("yowl")
-	_ok(board.move == "yowl" or board.can.yowl.is_empty(), "another button aims that move")
-	await _tap("tag")
-	_ok(board.move == "" and flow.tux.paw, "Q takes it back")
-	# the owner: "I never was able to use claw". It is for every dog he can walk to
+	var ran := 0.0
+	for way: String in ["left", "right", "up", "down"]:
+		Input.action_press(way)
+		await _wait(0.35)
+		Input.action_release(way)
+		ran = maxf(ran, Rules.flat_dist(cat.position, from))
+	_ok(ran > 1.5, "the street's keys run him about: %.1f tiles in a third of a second" % ran)
+	_ok(flow.tux.jump and flow.tux.paw and flow.fight.round == 1, "and it costs nothing")
+	await _tap("jump")
+	await _wait(0.1)
+	_ok(not cat.is_on_floor() and flow.tux.jump, "nor does a jump that lands on no dog")
+	await _wait(0.8)
+	# his turn has an end: he runs no further than REACH from where it began
+	var far := 0.0
+	for turn: float in [0.0, 0.5, 1.0, 1.5]:
+		cat.drive = {"move": Vector2.from_angle(turn * PI)}
+		for i in 150:
+			await physics_frame
+			far = maxf(far, Rules.flat_dist(cat.position, flow.tux.start))
+	cat.drive = {}
+	_ok(far < board.REACH + 1.5, "he runs %.1f tiles from where his turn began and no further" % far)
+	_ok(flow.fight != null and flow.fight.round == 1 and flow.tux.hearts == 3, "and no time runs for the dogs")
+	# the owner: "I never was able to use claw". It is for every dog he can run to, with one press
+	await _stand(from)
 	_ok(Rules.flat_dist(cat.position, hound.position) > Rules.PAW and not board.can.claw.is_empty(), "the Claw is offered from %.1f tiles away" % Rules.flat_dist(cat.position, hound.position))
+	_ok(flow.tags[hound].shows_marks(), "the lit dog says what is known of it")
+	var before := cat.position
 	await _do("claw")
-	_ok(d.n < 30 and Rules.flat_dist(cat.position, before) > 0.9, "he runs up to the dog and claws it: %d left" % d.n)
-	_ok(flow.tux.planted and board.nodes.size() == 1, "after his move he stays where he stands")
+	_ok(d.n < 60 and Rules.flat_dist(cat.position, before) > 0.9, "one press: he runs up to the dog and claws it: %d left" % d.n)
 	_ok(not flow.tux.paw and board.why("claw") == "paw move used", "the paw move is spent, and the chip says so")
+	before = cat.position
+	cat.drive = {"move": Rules_dir(hound.position, before)}
+	await _wait(0.3)
+	cat.drive = {}
+	_ok(Rules.flat_dist(cat.position, before) > 1.0, "and he runs on, away from it: %.1f tiles" % Rules.flat_dist(cat.position, before))
+	# a real jump on its back is the Pounce, and it throws him up
 	var n: int = d.n
-	d.merge({"state": "up"}, true)
-	await _do("pounce")
-	_ok(d.n < n or flow.fight.round == 2, "then he pounces on it from there: %d" % d.n)
+	await _leap_on(hound)
+	_ok(d.n < n and not flow.tux.jump and cat.position.y > hound.position.y + 0.5, "he lands on it: %d, and it throws him %.1f up" % [n - d.n, cat.position.y - hound.position.y])
+	n = d.n
+	await _wait(1.2)
+	if flow.fight.round == 1:
+		await _leap_on(hound)
+	_ok(d.n == n, "a second landing in the same turn counts for nothing")
+	# with both moves gone the turn ends by itself, but never on coral
+	flow._close("left")
+	await _again()
+	hound = _dog("hound")
+	d = await _fight(hound, 3.0)
+	board = flow.board
+	flow.tux.merge({"jump": false, "paw": false}, true)
+	board.look()
+	_ok(flow._bitten_here(cat.position), "as the round begins he stands where the dog will bite")
+	await _wait(2.0)
+	_ok(flow.fight.round == 1 and not flow.busy and flow.hud.end.danger, "there his turn does not end by itself, and the prompt is coral")
+	var off := Vector3.INF
+	for t: Vector2i in cat.field:
+		var p := Grid.middle(t, cat.field[t])
+		if not flow._bitten_here(p) and p.distance_to(cat.position) < off.distance_to(cat.position):
+			off = p
+	_ok(off.distance_to(cat.position) < 4.0, "safe ground is %.1f tiles away" % off.distance_to(cat.position))
+	cat.put(off)
+	await _wait(board.DONE + 0.4)
 	await _ready_again()
-	_ok(flow.fight.round == 2, "with nothing left to do the turn ends by itself: round %d" % flow.fight.round)
+	_ok(flow.fight != null and flow.fight.round == 2 and flow.tux.hearts == 3, "off it the turn ends, the hound runs past him, and every heart is there: round %d, %d" % [flow.fight.round if flow.fight != null else 0, flow.tux.hearts])
+	_ok(d.open or d.state != "up" or d.gone, "and it stands open for it: %s" % d.state)
 	# from a perch it is worth its height
 	flow._close("left")
 	await _again()
 	hound = _dog("hound")
 	await _fight(hound, 2.0)
 	board = flow.board
-	var street: int = board.can.pounce[0].amount
+	var street: int = board.can.pounce.amount
 	var high := Vector3.INF
 	for a: int in main.cats.steps("tux").get_point_ids():
 		var p: Vector3 = main.cats.steps("tux").get_point_position(a)
 		if p.y > hound.home_y + 1.9 and Rules.flat_dist(p, hound.position) <= 4.0 and p.y < hound.home_y + 5.0 and p.distance_to(hound.position) < high.distance_to(hound.position):
 			high = p
 	if high != Vector3.INF:
-		board.here = main.cats.steps("tux").get_closest_point(high)
-		cat.position = high
+		cat.put(high)
+		await _wait(0.2)
 		board.look()
-		_ok(not board.can.pounce.is_empty() and board.can.pounce[0].amount >= street + 3, "from %.0f up the same Pounce is worth more: %d and %s" % [high.y - hound.home_y, street, board.can.pounce.map(func(a: Dictionary) -> int: return a.amount)])
+		_ok(not board.can.pounce.is_empty() and board.can.pounce.amount >= street + 3, "from %.0f up the same Pounce is worth more: %d and %d" % [high.y - hound.home_y, street, board.can.pounce.get("amount", 0)])
+	# in a fight the sea takes nobody
+	cat.position.y = -2.0
+	await _wait(0.2)
+	_ok(flow.fight != null and cat.position.distance_to(flow.tux.start) < 1.5 and flow.tux.hearts == 3, "a cat that falls in the sea climbs out where its turn began")
 	flow._close("left")
+	_ok(cat.leash == Vector3.INF and cat.field.is_empty(), "after the fight nothing holds him")
+
+
+func Rules_dir(from: Vector3, to: Vector3) -> Vector2:
+	var d: Vector3 = Rules._flat_dir(from, to)
+	return Vector2(d.x, d.z)
 
 
 ## Rule 12: the move's button once more as the ring shuts adds 1. Pressed too early or twice it adds nothing.
 func _timed() -> void:
-	for at: Array in [["not pressed again", []], ["pressed as the ring shuts", [0.08]], ["pressed too early", [0.3]], ["mashed", [0.1, 0.04]]]:
+	for at: Array in [["not pressed again", []], ["pressed as the ring shuts", [0.08]], ["pressed too early", [0.24]], ["mashed", [0.1, 0.04]]]:
 		await _again()
 		var hound := _dog("hound")
 		var d := await _fight(hound, 1.0)
 		d.merge({"n": 20, "full": 20, "weak": "", "shrug": ""}, true)
 		d.face = Rules._flat_dir(hound.position, cat.position)
 		flow._turn_ring()
-		await _tap("claw")
 		await _tap("claw")
 		for left: float in at[1]:
 			while flow._swing != "" and flow.hud.ring._seconds - flow.hud.ring._t > left:
@@ -347,37 +405,40 @@ func _timed() -> void:
 
 # ---------------------------------------------------------------- the dogs' side
 
-## A dog's bite is answered: a press as the ring shuts blocks it, and a cat that kept its Pounce leaps clear.
+## What keeps a heart when a dog springs: a move he kept takes the bite, or a press as the ring shuts takes him clear of it.
 func _bite() -> void:
-	for at: Array in [["never", false, 2], ["early", false, 2], ["now", false, 3], ["now", true, 3]]:
+	for at: Array in [["never", false, 2], ["never", true, 3], ["early", false, 2], ["now", false, 3], ["now", true, 3]]:
 		await _again()
 		var hound := _dog("hound")
 		var d := await _fight(hound, 1.0)
 		d.merge({"n": 30, "full": 30}, true)
 		flow.tux.jump = at[1]
 		flow.tux.paw = false
-		flow.tux.planted = true
+		flow.board.look()
+		var kept: Control = flow._kept[cat]
+		_ok(kept.kept == int(at[1]), "a shield stands over him for each move he has not used: %d" % kept.kept)
 		var stood := cat.position
 		await _side(at[0])
 		_ok(flow.tux.hearts == at[2], "a press %s, with his Pounce %s: %d hearts" % [at[0], "kept" if at[1] else "used", flow.tux.hearts])
-		if at[0] == "now":
-			_ok((Rules.flat_dist(cat.position, stood) > 0.5) == at[1], "he %s" % ("leaps clear" if at[1] else "stands and blocks"))
-			_ok(flow.fight == null or cat.look.position.length() < 0.05, "and his picture is where he is")
+		_ok((Rules.flat_dist(cat.position, stood) > 0.5) == (at[0] == "now"), "he %s" % ("springs clear" if at[0] == "now" else "is where he was"))
+		_ok(flow.fight == null or cat.look.position.length() < 0.05, "and his picture is where he is")
 		flow._close("left")
+	_ok(flow._kept.is_empty(), "after the fight no shield is left over him")
 
 
 ## A new morning may start at any moment of the dogs' side, and nothing of the old one plays on.
 func _cut_short() -> void:
 	for moment: String in ["gathers", "springs", "after"]:
 		await _again()
-		var home := cat.position
+		var from := cat.position
 		var hound := _dog("hound")
 		await _fight(hound, 2.0)
+		flow.tux.merge({"jump": false, "paw": false}, true)      # no shield: the bite lands
 		await _tap("end_turn")
 		var there := false
 		for i in 240:
 			await process_frame
-			there = there or {"gathers": flow._waits, "springs": flow.hud.ring.visible, "after": flow.tux.hearts < 3}[moment]
+			there = there or {"gathers": flow.fight.side == "dogs", "springs": flow.hud.ring.visible, "after": flow.tux.hearts < 3}[moment]
 			if there:
 				break
 		_ok(there and flow.busy, "the dogs' side: a dog %s" % moment)
@@ -479,8 +540,8 @@ func _bat() -> void:
 			flow._sync()
 			flow._open(big, "faceoff")
 			await _alone(big)
-			_stand(place.back)
-			_ok(not flow.board.can.bat.is_empty(), "on the board the pot beside him can be aimed: \"%s\"" % flow.board.why("bat"))
+			await _stand(place.back)
+			_ok(not flow.board.can.bat.is_empty(), "in the fight the pot beside him can be batted: \"%s\"" % flow.board.why("bat"))
 			await _do("bat")
 		else:
 			flow.paw("bat")
@@ -535,7 +596,7 @@ func _mates() -> void:
 	_ok(flow.hand == cat, "and back")
 	await _tap("end_turn")
 	_ok(flow.hand == tom and not flow.busy, "after Tux's turn the player moves the big tomcat")
-	_stand(_spot(hound, 1.0))
+	await _stand(_spot(hound, 1.0))
 	_ok(not flow.board.can.pounce.is_empty(), "the hound is within his slam")
 	var stood := tom.position
 	await _do("pounce")
@@ -560,8 +621,7 @@ func _mates() -> void:
 	_ok(flow._chips.yowl[0] == "the hound follows her", "her Yowl is the bell: \"%s\"" % flow._chips.yowl[0])
 	await _do("yowl")
 	_ok(d.plan.word == "follows" and not flow._bites.has(hound), "the hound that hears it bites nobody: %s" % d.plan.word)
-	stood = grey.position
-	await _do("pounce")
+	await _leap_on(hound)
 	_ok(d.n < 30, "and she lands on it: %d of 30 left" % d.n)
 	flow._close("left")
 	main.beside = []
@@ -586,7 +646,7 @@ func _traits() -> void:
 	var out := Vector3.ZERO
 	for dir: Vector3 in [Vector3.BACK, Vector3.FORWARD, Vector3.RIGHT, Vector3.LEFT]:
 		var spot: Vector3 = boss.position + dir * 0.85
-		if main.town.is_dog_ground(main.town.idx(floori(spot.x), floori(spot.z))) and is_equal_approx(Collide.height_at(main.town, spot.x, spot.z), boss.home_y):
+		if main.town.is_dog_ground(main.town.idx(floori(spot.x), floori(spot.z))) and absf(Collide.height_at(main.town, spot.x, spot.z) - boss.home_y) < 0.1:
 			out = dir
 			break
 	cat.put(boss.position + out * 0.85 + Vector3.UP * 4.0)
@@ -598,9 +658,8 @@ func _traits() -> void:
 	boss.position += out * 1.5
 	d = await _fight(boss, 3.0)
 	_ok(not flow.board.can.pounce.is_empty(), "drawn out, it can be pounced on")
-	await _tap("claw")
 	var tag: Control = flow.tags[boss]
-	_ok(tag.shows_marks() and "under cover" in tag.marks, "the aimed leader's line has its trait: \"%s\"" % tag.marks)
+	_ok(tag.shows_marks() and "under cover" in tag.marks, "the lit leader's line has its trait: \"%s\"" % tag.marks)
 	flow._close("left")
 	main.stage.leader["trait"] = "never alone"
 	await _again()
@@ -645,19 +704,17 @@ func _leader() -> void:
 	d.merge({"n": 60, "full": 60, "guard": 6, "guard_full": 6, "weak": "bat", "shrug": "yowl", "moves": ["charge"], "beat": 0}, true)
 	d.face = Rules._flat_dir(boss.position, cat.position)
 	flow._turn_ring()
-	d.face = Rules._flat_dir(boss.position, cat.position)
-	flow.board.look()
-	d.face = Rules._flat_dir(boss.position, cat.position)
-	_ok(flow._chips.claw[3], "the Claw's chip says that it bites back")
 	# the owner: "not all bosses react to voice?" Even one that shrugs it loses a shield
 	await _do("yowl")
 	_ok(d.guard == 5 and d.n == 60, "a voice it shrugs still breaks a shield: %d of 6" % d.guard)
-	flow.tux.paw = true
-	flow._turn_ring()
-	d.guard = 6
-	var hearts: int = flow.tux.hearts
-	await _do("claw")
-	_ok(d.guard == 5 and flow.tux.hearts == hearts - 1 and flow.fight.side == "cats", "a Claw to its teeth breaks one, and unblocked its bite back costs a heart: %d, %d" % [d.guard, flow.tux.hearts])
+	var beside: Vector3 = Rules._flat_dir(boss.position, cat.position)
+	for side: Array in [["its teeth", 1.0, 1], ["its back", -1.0, 2]]:
+		flow.tux.paw = true
+		d.merge({"guard": 6, "n": 60}, true)
+		d.face = beside * float(side[1])
+		var hearts: int = flow.tux.hearts
+		await _do("claw")
+		_ok(d.guard == 6 - int(side[2]) and flow.tux.hearts == hearts and flow.fight.side == "cats", "a Claw at %s breaks %d, and costs no heart: %d, %d of 60" % [side[0], side[2], d.guard, d.n])
 	# broken it lies there
 	flow.tux.hearts = 3
 	flow.tux.paw = true
@@ -673,9 +730,10 @@ func _leader() -> void:
 	_ok(d.angry and d.state == "up" and d.guard == 6 and boss.down == "", "at half its number it is angry: on its feet, with a whole guard: %d, %s" % [d.n, d.state])
 	await _side("now")
 	_ok(d.plan.word == "leap" and flow._bites[boss].size() >= 4, "it shows where it will come down: %d tiles" % flow._bites.get(boss, {}).size())
+	_ok(flow._bites[boss].has(Grid.tile(boss.position)), "and that whoever ends beside it is bitten too")
 	var stood := boss.position
 	flow.tux.hearts = 3
-	flow.tux.jump = false
+	flow.tux.merge({"jump": false, "paw": false}, true)
 	await _side()
 	_ok(flow.tux.hearts == 2 and Rules.flat_dist(boss.position, stood) < 0.1, "who stays there is bitten, and it is back at its place: %d hearts, %.1f away" % [flow.tux.hearts, Rules.flat_dist(boss.position, stood)])
 	flow.tux.hearts = 3
@@ -722,6 +780,10 @@ func _room() -> void:
 		await _wait(0.8)
 		var tiles: int = flow.board.tiles().size()
 		_ok(tiles >= 45, "day %d: the board has %d tiles, the leader %.0f from its post, in %.0f ms" % [day, tiles, Rules.flat_dist(post, boss.position), took])
+		var field: Dictionary = cat.field
+		var free: Array = field.keys().map(func(t: Vector2i) -> Vector3: return Grid.middle(t, field[t])).filter(func(p: Vector3) -> bool: return not flow._bitten_here(p))
+		var worst: float = field.keys().map(func(t: Vector2i) -> float: return free.reduce(func(least: float, p: Vector3) -> float: return minf(least, p.distance_to(Grid.middle(t, field[t]))), INF)).max()
+		_ok(free.size() * 2 >= field.size() and worst < 5.0, "%d of them no dog will bite on, and from anywhere one is %.1f tiles away at the most" % [free.size(), worst])
 		var strangers: Array = main.pack.dogs.filter(func(d: Node3D) -> bool: return d.down == "" and d.visible and not Rules._has(flow.fight.dogs, flow.facts[d]) and Rules.flat_dist(d.position, boss.position) < 7.0 and absf(d.position.y - boss.position.y) < 2.0)
 		_ok(strangers.is_empty() and flow.fight.active().size() == 1 + int(flow.facts[boss].dogs), "with the leader's own %d dogs and no other: %d" % [flow.fight.active().size() - 1, strangers.size()])
 		_ok(boss.look.scale.x < 0.8, "drawn as pieces")
@@ -768,9 +830,8 @@ func _pack_runs() -> void:
 	var won: Array = []
 	flow.ended.connect(func(how: String) -> void: won.append(how))
 	var other_n: int = flow.facts[other].n
-	await _tap("claw")
-	while flow.board.move == "claw" and not is_same(flow.board.aim().dog, boss_d) and flow.board.can.claw.size() > 1:
-		await _tap("right")
+	flow.board._way = Rules._flat_dir(cat.position, boss.position)      # he faces the leader
+	flow.board.look()
 	await _tap("claw")
 	var seen: Array = []
 	for i in 200:
@@ -845,16 +906,19 @@ func _tiles() -> void:
 		tux.merge({"hearts": 9, "max_hearts": 9, "pos": start, "out": false}, true)
 		var f := Rules.Fight.new([tux], [d], "faceoff")
 		flow.fight = f
-		f.begin_cats_side()
+		f.begin_cats_side(flow._geo())
 		flow._turn_ring()
 		var field: Dictionary = flow.board.tiles()
 		var spots: Array = field.keys()
 		turns += 1
 		safe_ends += int(spots.any(func(t: Vector2i) -> bool: return not flow._bitten_here(Grid.middle(t, field[t]))))
+		var coral_spots: Array = spots.filter(func(at: Vector2i) -> bool: return flow._bitten_here(Grid.middle(at, field[at])))
+		if n % 2 == 0 and not coral_spots.is_empty():      # little of the ground is coral: half the turns end there
+			spots = coral_spots
 		var t: Vector2i = spots[randi() % spots.size()]
 		tux.pos = Grid.middle(t, field[t])
 		cat.position = tux.pos
-		tux.jump = false
+		tux.merge({"jump": false, "paw": false}, true)
 		var coral: bool = flow._bitten_here(tux.pos)
 		f.end_cats_side()
 		var geo: Dictionary = flow._geo().merged({"dodges": func(_d: Dictionary, _c: Dictionary) -> bool: return false})
@@ -879,8 +943,9 @@ func _under() -> void:
 	var under: Array = []
 	var bitten := 0
 	var geo: Dictionary = flow._geo()
-	geo.erase("danger")                               # these dogs have no tiles drawn: the rings decide
-	geo.dodges = func(_d: Dictionary, c: Dictionary) -> bool: return c.jump      # the first bite is dodged, the next lands
+	geo.erase("danger")                               # these dogs have no tiles drawn: their shapes decide
+	var side := [0]
+	geo.dodges = func(_d: Dictionary, _c: Dictionary) -> bool: return side[0] == 0      # the first bite is dodged, the next lands
 	for n in 600:
 		var kind: String = ["terrier", "hound", "whippet", "bulldog", "leader"][n % 5]
 		var body: Node3D = main.pack.dogs[randi() % main.pack.dogs.size()]
@@ -893,9 +958,10 @@ func _under() -> void:
 			continue
 		var d := Rules.new_dog(kind, {"pos": from, "noticed": true})
 		var f := Rules.Fight.new([tux], [d], "faceoff")
-		for side in 3:
-			f.begin_cats_side()
-			tux.jump = side == 0
+		for k in 3:
+			side[0] = k
+			f.begin_cats_side(geo)
+			tux.merge({"jump": false, "paw": false}, true)
 			flow.fight = f
 			f.end_cats_side()
 			for e: Dictionary in f.dogs_side(geo):
@@ -912,11 +978,13 @@ func _under() -> void:
 
 
 
+## The dog of that kind nearest to home, so that a new deal does not send the test to another part of the town.
 func _dog(kind: String) -> Node3D:
+	var best: Node3D = null
 	for dog: Node3D in main.pack.dogs:
-		if dog.kind == kind and dog.n == M.DOG[kind].n:       # the kind's own number: the deal adds to a dog behind a shut gate
-			return dog
-	return null
+		if dog.kind == kind and dog.n == M.DOG[kind].n and (best == null or dog.position.distance_to(home) < best.position.distance_to(home)):       # the kind's own number: the deal adds to a dog behind a shut gate
+			best = dog
+	return best
 
 
 func _wait(seconds: float) -> void:

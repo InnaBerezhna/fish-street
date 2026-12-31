@@ -11,7 +11,9 @@ const TURNS := 2
 
 var finds: Array = []                          # at most three, in slot order, the oldest first
 
-var hams := 0                                  # [ASSUMPTION] the hams he has eaten this month: one more Push each, and no slot
+const HAM := 10                                # [ASSUMPTION] what one ham adds to Push: the next wall's gates wear 10 more (levels/deal.gd, STRENGTH)
+
+var hams := 0                                  # [ASSUMPTION] the hams he has eaten this month. They take no slot
 
 var _morning: Array = []                       # the finds he woke with
 var _seconds := 0.0
@@ -31,7 +33,12 @@ func number(mark: String, now := {}) -> int:
 	var count := finds.filter(func(f: Dictionary) -> bool: return f.mark == mark and counts(f, now)).size()
 	# [ASSUMPTION] "Tux's number" of rule 13 is the number of his hits, so catnip adds to Hit and to nothing else.
 	# [ASSUMPTION] By the last day the food is long gone and he is hungry again: a ham opens the gates of the month and no way out of it (rule 20).
-	return WORTH[count] + (nip() if mark == "hit" else 0) + (hams if mark == "push" and not now.get("last", false) else 0)
+	return WORTH[count] + (nip() if mark == "hit" else 0) + (hams * HAM if mark == "push" and not now.get("last", false) else 0)
+
+
+## What of his Push is in a batted thing's hit. [ASSUMPTION] A ham moves gates and crates, and counts 1 in a hit: 10 would end every fight.
+func batted(now := {}) -> int:
+	return number("push", now) - (0 if now.get("last", false) else hams * (HAM - 1))
 
 
 ## Whether a find's condition holds now (rule 12).

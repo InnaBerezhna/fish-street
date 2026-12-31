@@ -66,9 +66,9 @@ func _run() -> void:
 	var stood: Vector3 = cat.position                  # no frame passes: only the words are asked
 	var shut: Dictionary = main.gates._shut[0].gate
 	cat.position = Vector3(shut.x, stood.y, shut.z)
-	_ok(main._next() == main.GATE_SHUT % [shut.weight, 2] + main.GATE_HAM, "beside a shut gate it says who can open it: %s" % main._next())
-	main.flow.push_more = 4
-	_ok(main._next() == main.GATE_OPENS % [shut.weight, 6], "and with Push enough, how: %s" % main._next())
+	_ok(main._next() == main.GATE_SHUT % [shut.weight, 2] + main.GATE_NOT_NOW, "beside a gate of a later day it says so: %s" % main._next())
+	main.flow.push_more = int(shut.weight) - 2
+	_ok(main._next() == main.GATE_OPENS % [shut.weight, shut.weight], "and with Push enough, how: %s" % main._next())
 	main.flow.push_more = 0
 	cat.position = stood
 	_part("plain play")
@@ -291,7 +291,9 @@ func _run() -> void:
 			await _bitten_by(up[0])
 			continue
 		await _wait(0.4)
-		await _my_turn_over()                          # he presses nothing as they spring
+		if flow.fight != null:
+			flow.tux.merge({"jump": false, "paw": false}, true)      # no move kept, so no shield
+		await _my_turn_over()                          # and he presses nothing as they spring
 	await _wait(0.5)
 	_ok(main.memory.receipts.size() == line_count + 1, "at no hearts the death writes one receipt: %s" % [main.memory.receipts])
 	_ok(cat.position.distance_to(home) < 1.0, "Tux wakes at home")
@@ -307,8 +309,9 @@ func _run() -> void:
 	_ok(flow.tux.hit == 0 and cat.leap == 0.0 and flow.push_more == 0, "no find is kept: hit %d leap %d push %d" % [flow.tux.hit, cat.leap, flow.push_more])
 
 	_part("a death in the sea just after a fight")
-	await _bitten_by(_dogs("terrier")[0])
-	_ok(flow.fight != null, "a bite in the street starts a fight")
+	var awake: Array = _dogs("terrier").filter(func(d: Node3D) -> bool: return d.down == "" and not d.frozen and d.mind != "sleep")
+	await _bitten_by(awake[0])
+	_ok(flow.fight != null, "a bite in the street starts a fight: %s" % awake[0].mind)
 	flow._close("left")                                # in it he stands on a tile, and no tile is in the water
 	cat.put(Vector3(cat.position.x, -4.0, cat.position.z))
 	await _wait(0.5)
@@ -545,7 +548,7 @@ func _my_turn_over() -> void:
 			return
 
 
-## Plays a fight to its end with the buttons: every cat does what it can, a press to aim and the same press to do it, and then ends its turn.
+## Plays a fight to its end with the buttons: every cat does what its paw can, lands on the lit dog, and then ends its turn.
 func _end_fight() -> void:
 	for turn in 80:
 		if flow.fight == null:
@@ -559,15 +562,30 @@ func _end_fight() -> void:
 			await _wait(0.2)
 			continue
 		var move := ""
-		for one: String in ["claw", "pounce", "yowl"]:
+		for one: String in ["claw", "yowl"] + (["pounce"] if flow.me.kind == "tom" else []):
 			if move == "" and not flow.board.can[one].is_empty():
 				move = flow.BUTTON[one]
+		if move == "" and flow.fight.can(flow.me, "jump") and not flow.board.can.pounce.is_empty():
+			await _leap_on(flow.board.lit.body)
+			if flow.fight == null or not flow.fight.can(flow.me, "jump"):
+				continue
 		if move == "":
 			await _my_turn_over()
 			continue
 		await _press(move)
-		await _press(move)
 		await _wait(0.2)
+
+
+## The cat in hand jumps and comes down on the dog, or near it when something is in the way.
+func _leap_on(dog: Node3D) -> void:
+	var body: CharacterBody3D = flow.hand
+	for i in 100:
+		var to := Vector2(dog.position.x - body.position.x, dog.position.z - body.position.z)
+		body.drive = {"move": to.limit_length(1.0) if to.length() > 0.1 else Vector2.ZERO, "jump": i < 2, "held": true}
+		await physics_frame
+		if flow.fight == null or flow.busy or (i > 5 and body.is_on_floor()):
+			break
+	body.drive = {}
 
 
 ## Stands beside a dog of the street until it has bitten.

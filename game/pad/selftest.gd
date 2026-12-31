@@ -387,31 +387,33 @@ func _fight() -> void:
 	for d: Dictionary in flow.fight.dogs:              # nobody goes flat while the buttons are tried
 		d.n = 60
 	await _until(func() -> bool: return not flow.busy, 5.0)
-	flow.me.planted = false
 	flow._turn_ring()
 	var stood := cat.position
+	var ran := 0.0
 	for way: String in ["right", "left", "down", "up"]:
-		if cat.position == stood:
-			await _push(way)
-	_ok(Vector2(cat.position.x - stood.x, cat.position.z - stood.z).length() > 0.9, "a direction takes him to the next tile: %s to %s" % [stood, cat.position])
-	for move: String in ["claw", "yowl", "pounce"]:
-		flow.tux.merge({"paw": true, "jump": true, "planted": false}, true)
+		await _press(way, true)
+		await _wait(0.3)
+		await _press(way, false)
+		ran = maxf(ran, Vector2(cat.position.x - stood.x, cat.position.z - stood.z).length())
+	_ok(ran > 0.9, "a direction runs him about in his turn: %.1f tiles" % ran)
+	await _tap("jump")
+	await _wait(0.1)
+	_ok(not cat.is_on_floor() and flow.tux.jump, "%s jumps, and a jump that hits no dog costs nothing" % Style.button("pounce"))
+	await _wait(0.8)
+	for move: String in ["claw", "yowl"]:
+		flow.tux.merge({"paw": true, "jump": true}, true)
 		flow._turn_ring()
 		if flow.board.can[move].is_empty():
 			continue
 		var action: String = flow.BUTTON[move]
 		await _tap(action)
-		_ok(flow.board.move == move and flow.tux.paw and flow.tux.jump, "%s aims the %s, and nothing is spent" % [Style.button(move), move])
-		await _tap("tag")
-		_ok(flow.board.move == "" and flow.tux.paw and flow.tux.jump, "%s takes it back" % Style.button("tag"))
-		await _tap(action)
-		await _tap(action)
-		_ok(flow.busy or not flow.tux.paw or not flow.tux.jump, "%s twice does it" % Style.button(move))
+		_ok(flow.busy or not flow.tux.paw, "%s does the %s at one press" % [Style.button(move), move])
 		await _until(func() -> bool: return flow.fight == null or not flow.busy, 10.0)
 		if flow.fight == null:
 			_ok(false, "the fight is still on after the %s" % move)
 			return
 	flow.tux.hearts = 9
+	flow.tux.paw = true                                # so that the turn does not end by itself first
 	var round_was: int = flow.fight.round
 	await _tap("end_turn")
 	await _until(func() -> bool: return flow.fight == null or (flow.fight.round > round_was and not flow.busy), 10.0)
@@ -447,8 +449,9 @@ func _pile_on() -> void:
 			continue
 		for action: String in order:
 			await _press(action, true)
-		await _wait(0.9)                               # they leap, and then it is hit
-		var flat: bool = two.any(func(d: Node3D) -> bool: return d.down == "flat") or flow.facts[two[0]].n < 3
+		var hit := func() -> bool: return two.any(func(d: Node3D) -> bool: return d.down == "flat") or flow.facts[two[0]].n < 3
+		await _until(hit, 3.0)                         # they leap, and then it is hit
+		var flat: bool = hit.call()
 		for action: String in order:
 			await _press(action, false)
 		_ok(flat, "the pile-on answers %s" % " then ".join(PackedStringArray(order)))

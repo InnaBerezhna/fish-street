@@ -31,6 +31,12 @@ var carry := false                # the big fish is in his mouth
 var leap := 0.0                   # added to a bounce off cloth
 var sneak := false
 var top := 0.0                    # the top of this fall, or where he stands
+var can_jump := true              # the fight takes the jump away once it is spent
+var leash := Vector3.INF          # in a fight: where the turn began, and
+var leash_r := 0.0                # how far from it he may walk
+var field := {}                   # in a fight: the tiles he may walk on, {Vector2i(x, z): height}
+var _kept := Vector3.ZERO         # where he last stood on one
+var _past := 0.0                  # how far a bounce or a throw carried him: he walks back from there and no further out
 
 var _run := Vector2.ZERO          # the speed the stick asked for, without the pull
 var _coyote := 0.0
@@ -81,6 +87,18 @@ func put(at: Vector3) -> void:
 	look.feel.settle()
 
 
+## What he was doing is over: he stands where he is.
+func halt() -> void:
+	velocity = Vector3.ZERO
+	_run = Vector2.ZERO
+	_windup = 0.0
+	_buffer = 0.0
+	_jumping = false
+	_aim = null
+	top = position.y
+	_launch = position.y
+
+
 ## Thrown up by a dog he flattened or put on its back.
 func throw(height: float, by: Node3D = null) -> void:
 	velocity.y = sqrt(2.0 * M.G * height)
@@ -109,7 +127,7 @@ func _physics_process(dt: float) -> void:
 		step(dt, drive.get("move", Vector2.ZERO), drive.get("jump", false), drive.get("held", false), drive.get("sneak", false))
 		drive["jump"] = false                  # a press lasts one tick
 	elif control:
-		step(dt, Input.get_vector("left", "right", "up", "down"), Input.is_action_just_pressed("jump"), Input.is_action_pressed("jump"), Input.is_action_pressed("sneak"))
+		step(dt, Input.get_vector("left", "right", "up", "down"), Input.is_action_just_pressed("jump"), Input.is_action_pressed("jump"), Input.is_action_pressed("sneak") and leash == Vector3.INF)      # in a fight that button is Tag
 	else:
 		step(dt, Vector2.ZERO, false, false, false)
 
@@ -130,7 +148,7 @@ func step(dt: float, want: Vector2, pressed: bool, held: bool, sneak_held: bool)
 	_buffer = M.BUFFER if pressed else _buffer - dt
 	_since_land += dt
 	var vy := velocity.y
-	if _buffer > 0.0 and _coyote > 0.0 and _windup <= 0.0:
+	if _buffer > 0.0 and _coyote > 0.0 and _windup <= 0.0 and can_jump:
 		var bounce := not carry and _since_land <= 0.05 and _fall_v >= 6.0 and _on_cloth()
 		_rise = minf(M.JUMP_CARRY, jump_h) if carry else (M.BOUNCE + leap if bounce and kind == "tux" else jump_h)
 		_coyote = 0.0
@@ -172,14 +190,17 @@ func step(dt: float, want: Vector2, pressed: bool, held: bool, sneak_held: bool)
 		if was_up:
 			_since_land = 0.0
 			_air_presses = 0
+			_past = Vector2(position.x - leash.x, position.z - leash.z).length() if leash != Vector3.INF else 0.0
 			_fall_v = -vy
 			_aim = null
 			_thrown_by = null
 			touched.emit(top - position.y)
 		top = position.y
 		_launch = position.y
+		_hold_leash(was_up)
 	else:
 		top = maxf(top, position.y)
+		_hold_air()
 	look.feel.state = "sneak" if sneak else ""
 	look.feel.carry = carry
 	look.feel.feed(get_real_velocity(), is_on_floor())
@@ -243,3 +264,41 @@ func _on_cloth() -> bool:
 		if s.type in ["awning", "line"] and absf(s.y - position.y) < 0.15:
 			return true
 	return false
+
+
+## In a fight he jumps no further than his turn goes. Only a dog that throws him up may carry him past it.
+func _hold_air() -> void:
+	if field.is_empty() or leash == Vector3.INF or _thrown_by != null:
+		return
+	var out := Vector2(position.x - leash.x, position.z - leash.z)
+	if out.length() > leash_r + 0.5:
+		out = out.normalized() * (leash_r + 0.5)
+		position.x = leash.x + out.x
+		position.z = leash.z + out.y
+
+
+## In a fight the last tile stops walking, and he slides along it. A tile he got to by a real jump is his too.
+func _hold_leash(landed := false) -> void:
+	if leash == Vector3.INF:
+		return
+	if not field.is_empty():
+		var at := Vector2i(floori(position.x), floori(position.z))
+		if landed and not field.has(at):
+			field[at] = position.y
+		if field.has(at):
+			_kept = position
+		elif field.has(Vector2i(at.x, floori(_kept.z))):
+			position.z = _kept.z
+		elif field.has(Vector2i(floori(_kept.x), at.y)):
+			position.x = _kept.x
+		else:
+			position.x = _kept.x
+			position.z = _kept.z
+		return
+	var out := Vector2(position.x - leash.x, position.z - leash.z)
+	_past = clampf(out.length(), leash_r, maxf(_past, leash_r))
+	if out.length() > _past:
+		out = out.normalized() * _past
+		position.x = leash.x + out.x
+		position.z = leash.z + out.y
+		_run = _run.slide(out.normalized()) if _run.dot(out) > 0.0 else _run

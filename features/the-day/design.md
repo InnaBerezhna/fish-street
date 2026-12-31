@@ -106,7 +106,7 @@ The trip for the fish was played in a grey-box street. The three steps of light 
 
 - Rule 18, the second stop, is built (`_stop_walked()` in `game/main.gd`): kept up with to the low wall, the old cat's look draws today's dogs true. The rounds of every dog of the day and of the pack stand on the town, and the leader's weak point and shrug are known without a death. A death that day takes none of it back. Not built: the terrier that goes for him, the leader's trait, and the first and third stops, which show nothing yet.
 - [ASSUMPTION] The old cat gets up the moment Tux reaches him, within 1.2 tiles and at a run or not, for his first two stops, with no light spent first (`TOUCH`, `ASK_STOPS` in `game/cats/cats.gd`). A cat that walked to the gate with him has to step away and come back, or push the gate: he would open it himself otherwise. Rule 18 has him walk only as the light is spent, so a player who went to him first found him asleep all day. The light still sends him, alone, as rule 18 says.
-- [ASSUMPTION] A ham costs a step and is loud, as a find is (see [the build](../build/design.md)). While a gate on the way to the leader is too heavy for Tux and the cats beside him, the goal line and the arrow lead to the ham and not to the leader.
+- [ASSUMPTION] The second and the third day begin with a ham: it opens the wall that today's leader stands behind, is loud and costs no step (see [the build](../build/design.md)). Until it is eaten the goal line and the arrow lead to the ham and not to the leader. The first of the day's three finds lies behind that wall too.
 - [ASSUMPTION] The old cat's first stop is the gate that wears a 2, on the home side. If it is still shut when he leaves for his second stop, he opens it himself.
 - [ASSUMPTION] The first stop costs no light, walked or lost (`FIRST_STOP_FREE` in `game/main.gd`), because it shows nothing until a gate wears its "?". Rule 4 says a stop spends a step: for the owner to keep or veto.
 
@@ -114,7 +114,7 @@ The trip for the fish was played in a grey-box street. The three steps of light 
 - [ASSUMPTION] The first time in a day that Tux comes within 10 tiles of the leader, the street stands still for 1.3 s and the view goes to it with its number (`_meet()`). It does not come back on the same morning after a death.
 
 - Built in `game/day/day.gd` and joined in `game/main.gd`: rules 3 to 13 for day 1. Catnip is not built.
-- [ASSUMPTION] Everything that lies in the street is taken on touch, a find and a ham too: running over a find in a chase spends its step. The owner: "all the powerups and animals like cats etc should interact just on the impact". What Tux laid down himself, and the big fish that falls beside him, he has to step away from first. A sleeping place whose cat is away takes the big fish as he steps on its tile.
+- [ASSUMPTION] Everything that lies in the street is taken on touch, a find and a ham too: running over a find in a chase spends its step, and a ham costs none. The owner: "all the powerups and animals like cats etc should interact just on the impact". What Tux laid down himself, and the big fish that falls beside him, he has to step away from first. A sleeping place whose cat is away takes the big fish as he steps on its tile.
 - [ASSUMPTION] The bait button also lays the big fish down. No note names a button for it.
 - [ASSUMPTION] Where a day begins, after the owner saw that "day one and day two both start at the same location like nothing has happened": the first day beside the old cat, where "A month back" leaves them, and the second and third where Tux lay down the night before. After the old cat's night it is his first stop, where the kitten walks his round. When Tux could not open the gates between that place and home with his Push, and on the last day, it is home. The dogs near him stay calm until he has walked 2.5 tiles.
 - [ASSUMPTION] The kitten's milk lies in the porch behind its gate all month, and only a Push of 6 opens that gate.
@@ -126,6 +126,7 @@ The trip for the fish was played in a grey-box street. The three steps of light 
 
 ## History
 
+- 2026-12-31: each later day opens a new part of the town with a ham, and its leader and first find are there.
 - 2026-12-31: finds, hams, empty sleeping places and the old cat all answer to a touch, after the owner played it. The second of standing still is gone.
 - 2026-12-31: the leader has an entrance, dusk and each film melt into the next picture, and the goal line is one short thing to do. The owner: "the seams make them feel like tech demo".
 - 2026-12-30: designed from the grey-box street, then rewritten around the original design's three steps of light, the old cat's round and the way home to one cat's place.

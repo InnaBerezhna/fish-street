@@ -10,10 +10,10 @@ const Rules := preload("res://game/rules/rules.gd")
 const M := preload("res://levels/metrics.gd")
 const PERCH := {"tux": 2.0, "tom": 0.0, "grey": 2.0}      # what each cat jumps off in a fight: a crate stands beside every leader, and a roof seldom does
 
-const HEALTH := [1.0, 0.9, 1.0, 1.0, 1.0]                 # by the day: this much of a round standing and a round lying is the leader's number,
-const HEALTH_OF := [1.0, 0.62, 0.48]                      # and by the cats, one, two or three
-const GUARD := [1.4, 1.2, 1.3, 1.4, 1.5]                  # so many rounds of breaking are its guard
-const GUARD_OF := [1.0, 0.7, 0.65]
+const HEALTH := [1.0, 1.1, 1.15, 1.2, 1.0]                # by the day: this much of a round standing and a round lying is the leader's number,
+const HEALTH_OF := [1.0, 0.65, 0.5]                       # and by the cats, one, two or three
+const GUARD := [1.4, 1.3, 1.5, 1.6, 1.6]                   # so many rounds of breaking are its guard
+const GUARD_OF := [1.0, 0.8, 0.7]
 const STRONG := 4                                         # two finds of one mark: from here one dog more stands at its side
 
 
@@ -24,10 +24,10 @@ static func kit(cat: Dictionary) -> Dictionary:
 	return {"pounce": Rules.move_amount(up, "pounce", {"top": on + M.JUMP_H}), "claw": Rules.move_amount(up, "claw")}
 
 
-## A Pounce comes from above and counts half. A leader turns to whoever hit it last, so of two cats one is always at its back, and that Claw
-## counts whole and 1 more. A cat alone claws its front.
+## A Pounce comes from above and counts half. A leader keeps looking the way its shown move goes, so a cat can always run round to its back, and
+## there a Claw counts whole and 1 more.
 static func standing(kits: Array) -> int:
-	return _sum(kits, func(k: Dictionary) -> int: return ((k.pounce + Rules.TIMED) >> 1) + (k.claw + Rules.TIMED + 1 if kits.size() > 1 else (k.claw + Rules.TIMED) >> 1))
+	return _sum(kits, func(k: Dictionary) -> int: return ((k.pounce + Rules.TIMED) >> 1) + k.claw + Rules.TIMED + 1)
 
 
 static func lying(kits: Array) -> int:
@@ -35,8 +35,7 @@ static func lying(kits: Array) -> int:
 
 
 static func pieces(kits: Array) -> int:
-	return _sum(kits, func(k: Dictionary) -> int:
-		return 1 + int(k.pounce >= Rules.BIG) + 1 + int(k.claw >= Rules.BIG) + int(kits.size() > 1))
+	return _sum(kits, func(k: Dictionary) -> int: return 3 + int(k.pounce >= Rules.BIG) + int(k.claw >= Rules.BIG))
 
 
 ## [ASSUMPTION] The leader of a day that is a match for these cats. Its number is a share of what they can deal, standing and lying together, and its

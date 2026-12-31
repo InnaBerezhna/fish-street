@@ -126,9 +126,11 @@ func _finds() -> void:
 	_ok(day.light == 2 and _count("find") == 1 and _first("find")[1].id == row.id and _first("find")[2] == at, "running into it takes it without a stop, and costs one step")
 	await _wait(1.5)
 	_ok(day.light == 2 and _count("find") == 1, "and only one")
-	var hams := _lying("ham")
-	await _run_into(day.ham(), "ham")
-	_ok(hams > 0 and _lying("ham") == hams - 1 and day.light == 1, "a ham is eaten the same way")
+	_ok(day.ham() == null, "no ham hangs in the town on the first day")
+	await _put(home)
+	day._lay("ham", at, {"which": "1"})
+	await _run_into(at, "ham")
+	_ok(_lying("ham") == 0 and day.light == 2, "a ham is eaten the same way, and costs no step")
 
 
 ## At a run from a tile beside it: nowhere does he stand still on it.

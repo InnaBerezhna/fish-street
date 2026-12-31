@@ -113,7 +113,7 @@ func check_places() -> Dictionary:
 						for p: Vector2i in e.round:
 							if not town.is_dog_ground(town.idx(p.x, p.y)):
 								notes["%s walks where no dog can stand, at %d,%d" % [th.name, p.x, p.y]] = true
-			for want: Array in [["finds", 3 if s.day < 3 else 0], ["pack", Deal.RULES.pack[s.day] if s.day < 3 else 0], ["hams", 2 if s.day < 3 else 0], ["fish", Deal.RULES.fish[s.day]], ["milk", clampi((s.milk as Array).size(), 3, 4)], ["catnip", 1]]:
+			for want: Array in [["finds", 3 if s.day < 3 else 0], ["pack", Deal.RULES.pack[s.day] if s.day < 3 else 0], ["hams", s.day if s.day < 3 else 0], ["fish", Deal.RULES.fish[s.day]], ["milk", clampi((s.milk as Array).size(), 3, 4)], ["catnip", 1]]:
 				if (s[want[0]] as Array).size() != int(want[1]):
 					notes["%s has %d %s and wants %d, on some seed (first seen: %d)" % [s.name, s[want[0]].size(), want[0], want[1], m.seed] if not notes.has(str(s.name) + want[0]) else ""] = true
 					notes[str(s.name) + want[0]] = true
@@ -180,17 +180,14 @@ func check_gated() -> Dictionary:
 				all.append_array(s[list].map(func(e: Dictionary) -> Array: return [e.type, e]))
 			if s.day < 3:
 				all.append(["the grey cat", s.grey_seat])
-				all.append_array(s.hams.filter(func(e: Dictionary) -> bool: return int(e.which) <= s.day + 1).map(func(e: Dictionary) -> Array: return ["ham " + e.which, e]))
+				all.append_array(s.hams.filter(func(e: Dictionary) -> bool: return true).map(func(e: Dictionary) -> Array: return ["ham " + e.which, e]))
 				all.append_array(town.things_of(["sleep"]).filter(func(e: Dictionary) -> bool: return e.tag != ("kitten" if s.day == 0 else "old")).map(func(e: Dictionary) -> Array: return ["the bed of " + e.tag, e]))
-			var ahead: Array = s.finds.filter(func(f: Dictionary) -> bool: return f.early)      # behind the gate that today's ham opens: tomorrow's town reaches it
-			if ahead.size() != (1 if s.day < 2 else 0):
-				notes["%s has %d finds behind its next gate" % [s.name, ahead.size()]] = true
+			var ahead: Array = s.finds.filter(func(f: Dictionary) -> bool: return f.early)
+			if ahead.size() != (1 if s.day in [1, 2] else 0):
+				notes["%s has %d first finds on its new ground" % [s.name, ahead.size()]] = true
 			for one: Array in all:
 				asked += 1
-				if one[1] in ahead:
-					if reach[Deal.doors(m.stages[i + 1])][map_for(m.stages[i + 1]).nav.node_at(one[1].x, one[1].z)] < 0:
-						notes["%s: the find behind the next gate, at %d,%d, cannot be reached" % [s.name, one[1].x, one[1].z]] = true
-				elif reach[Deal.doors(s)][mp.nav.node_at(one[1].x, one[1].z)] < 0:
+				if reach[Deal.doors(s)][mp.nav.node_at(one[1].x, one[1].z)] < 0:
 					notes["%s: %s at %d,%d cannot be reached with a Push of %d" % [s.name, one[0], one[1].x, one[1].z, Deal.STRENGTH[s.day]]] = true
 	return {"ok": notes.is_empty(), "notes": notes.keys(), "text": "things asked for=%d out of reach=%d" % [asked, notes.size()]}
 
@@ -241,7 +238,7 @@ func _build_maps() -> void:
 			Deal.apply(t, s)
 			t.things = town.things          # only the gates matter to the graph
 			var nv := NavScript.new()
-			nv.build(t, {"push": Deal.STRENGTH[s.day]})
+			nv.build(t, {"push": Deal.STRENGTH[s.day], "closed": Deal.NO_WAY})
 			var h: Dictionary = town.things_of(["home"])[0]
 			maps[g] = {"town": t, "nav": nv, "home": nv.node_at(h.x, h.z), "layers": [], "paths": {}}
 			for layer in 3:                 # a second of walking off this layer counts for much more than one on it
@@ -302,6 +299,12 @@ func post_node(mp: Dictionary, s: Dictionary) -> int:
 		var c: Dictionary = town.things_of(["corner"])[0]
 		return mp.nav.node_at(c.x, c.z)
 	return mp.nav.base[town.idx(s.leader.x, s.leader.z)]
+
+
+## Where a day leads from home: to its ham when it has one, and to its leader's post.
+func legs(mp: Dictionary, s: Dictionary) -> Array:
+	var ham := Deal.ham_of(s)
+	return ([mp.nav.node_at(ham.x, ham.z)] if not ham.is_empty() else []) + [post_node(mp, s)]
 
 
 func flat(nv: NavScript, path: PackedInt32Array) -> Array:
@@ -498,9 +501,13 @@ func check_fish() -> Dictionary:
 func trouble_of(m: Dictionary, i: int) -> Dictionary:
 	var s: Dictionary = m.stages[i]
 	var mp := map_for(s)
-	var to := post_node(mp, s)
-	var dogs: Array = Deal.met(s.dogs + s.last, flat(mp.nav, way(mp, mp.home, to, 0)), town)
-	var up: Array = Deal.met_up(s.troubles, flat(mp.nav, way(mp, mp.home, to, 2)))
+	var ground: Array = []
+	var roofs: Array = []
+	for to: int in legs(mp, s):
+		ground += flat(mp.nav, way(mp, mp.home, to, 0))
+		roofs += flat(mp.nav, way(mp, mp.home, to, 2))
+	var dogs: Array = Deal.met(s.dogs + s.last, ground, town)
+	var up: Array = Deal.met_up(s.troubles, roofs)
 	var out := {"ground": 0, "met": dogs.size(), "roofs": 0.0}
 	for g: Dictionary in dogs:
 		out.ground += int(g.n)
@@ -561,9 +568,8 @@ func check_quickest() -> Dictionary:
 			for a in nv.n:
 				if town.block_name(nv.n_cell[a]) == "tin":
 					cost[a] += int(WET_TIN * 1000.0)
-		var to := post_node(mp, s)
 		var r: Dictionary = nv.search([mp.home], {"cost": cost})
-		return {"i": i, "post": s.leader.post, "way": name_of(nv, nv.path(r.prev, to))}):
+		return {"i": i, "post": s.leader.post, "way": " | then ".join(legs(mp, s).map(func(to: int) -> String: return name_of(nv, nv.path(r.prev, to))))}):
 		for key: String in ["%s, all posts" % Deal.STAGES[r.i], "%s, the %s" % [Deal.STAGES[r.i], r.post]]:
 			if not by.has(key):
 				by[key] = {}

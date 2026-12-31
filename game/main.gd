@@ -53,13 +53,13 @@ const EAT := "EAT THE HAM"
 const HAM := "THE GATE ON THE WAY NEEDS %d, YOU PUSH %d. RUN INTO THE HAM"
 const DROP_IT := "BEAT IT, OR LURE IT OFF WITH A SMALL FISH"
 const GATE_SHUT := "GATE NEEDS %d, YOU PUSH %d · "         # and one of the next three
-const GATE_HAM := "A HAM MAKES YOU STRONGER, AND THE BIG TOMCAT HAS 6"
-const GATE_NOT_NOW := "COME BACK BEFORE DUSK: A HAM OPENS IT"
+const GATE_HAM := "EAT THE HAM: YOU PUSH 10 MORE"
+const GATE_NOT_NOW := "NOT TODAY. TOMORROW A HAM MAKES YOU STRONG ENOUGH"
 const GATE_HOLE := "ONLY THE BIG TOMCAT CAN: MILK IS BEHIND IT"
 # [ASSUMPTION] near a way out before the last day: what it is, and which of his three numbers opens it. The owner: "this 20 is nothing?"
 const LATER := {"road": "A WAY OUT, FOR THE LAST DAY: BEAT A LEADER OF %d. HIT HELPS",
 	"wall": "A WAY OUT, FOR THE LAST DAY: BOUNCE UP %d. LEAP HELPS",
-	"shutter": "A WAY OUT, FOR THE LAST DAY: IT NEEDS A PUSH OF %d"}
+	"shutter": "A WAY OUT, FOR THE LAST DAY: PUSH %d, FROM FINDS ALONE"}
 const GROWS := {"hit": "HIT %d: YOUR LANDINGS AND CLAWS HIT HARDER", "leap": "LEAP %d: AWNINGS THROW YOU HIGHER", "push": "PUSH %d: YOU OPEN HEAVIER GATES"}
 const WHILE := {"alone": "IT COUNTS WHILE NO CAT WALKS WITH YOU", "pack": "IT COUNTS WHILE A CAT WALKS WITH YOU", "wet": "IT COUNTS ON A WET DAY", "dry": "IT COUNTS ON A DRY DAY"}
 const GATE_OPENS := "THIS GATE NEEDS %d, YOU HAVE %d: WALK INTO IT"
@@ -284,7 +284,9 @@ func day(stage_index: int) -> void:
 	add_child(cat)
 	cat.look.set_scar(memory.scar)
 	veil.watch(cam, cat, dressed)
-	cat.sea.connect(func() -> void: _died.call_deferred("sea"))
+	cat.sea.connect(func() -> void:
+		if flow.fight == null:                         # in a fight he climbs out where his turn began (flow.gd)
+			_died.call_deferred("sea"))
 	cat.touched.connect(func(fallen: float) -> void:
 		if fallen > 0.5:
 			feel.land(cat.position, fallen)
@@ -674,6 +676,7 @@ func _numbers() -> void:
 	flow.tux.hit = build.number("hit", now) + int(memory.scar == "ear")
 	cat.leap = build.number("leap", now) + int(memory.scar == "limp")
 	flow.push_more = build.number("push", now) + int(memory.scar == "claw")
+	flow.batted = build.batted(now) + int(memory.scar == "claw")
 	street.build.set_build(flow.tux.hit, int(cat.leap), 2 + flow.push_more,
 		build.finds.map(func(f: Dictionary) -> String: return String(f.mark).to_lower() + ("" if build.counts(f, now) else "?")), "", {"ear": "hit", "limp": "leap", "claw": "push"}.get(memory.scar, ""))
 
@@ -1003,7 +1006,7 @@ func _process(dt: float) -> void:
 			_eat()
 	if not hinted.has("bat") and not last():           # the first playtest of the day: a gate's number explained nothing
 		for gate: Dictionary in stage.gates:
-			if not gate.open and Vector2(gate.x - cat.position.x, gate.z - cat.position.z).length() < 5.0:
+			if not gate.open and int(gate.weight) <= _push() and Vector2(gate.x - cat.position.x, gate.z - cat.position.z).length() < 5.0:
 				street.set_hint("bat", "A shut gate wears its weight: %d, and Tux's Push is %d. Walk into it" % [gate.weight, 2 + flow.push_more])
 	_goal()                                            # the cat, the way out or the gate he is nearest to changes as he goes, and a leader drops the fish
 	if (with_title or films) and not _met_leader and not last() and again == 0 and flow.fight == null and not today._taken and cat.control and cat.is_on_floor():
@@ -1052,7 +1055,7 @@ func _process(dt: float) -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	# A trigger sends an event for every small move: only the pull itself counts, or one pull lays down every fish.
-	if e.is_action_pressed("bait") and Input.is_action_just_pressed("bait") and cat.control:
+	if e.is_action_pressed("bait") and Input.is_action_just_pressed("bait") and cat.control and flow.fight == null:      # in a fight the button is the flow's
 		street.hint_done("bait")
 		if today.has_big:
 			today.put_down()                           # fight rule 22: it costs nothing. [ASSUMPTION] the bait button lays it down: no note names a button
@@ -1060,7 +1063,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			_holds = 0.0
 	if e.is_action_released("bait") and _holds >= 0.0:
 		_holds = -1.0
-		if not cat.control:                            # in a fight the button is the board's
+		if not cat.control or flow.fight != null:
 			pass
 		elif today.drop_bait() and not opening and cats.tom.position.distance_to(cat.position) <= 2.0:
 			cats.fed_tom()                             # shortcut: within 2 tiles of him, not checked to be in front

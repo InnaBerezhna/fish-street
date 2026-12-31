@@ -13,8 +13,8 @@ One continuous town on a hill by the sea, written as data. Nothing in `levels/` 
 
 | Place | What it holds | How it is crossed |
 |---|---|---|
-| Road End | the kitten's hole, the road out, the leader's posts `hill` by the top gate and `slip` at the end of the stone mole | the hill spur is passed on the quay, the sea spur is a wall with two gates that wear a 4 |
-| Laundry | home, the old cat's hollow | the west rock at the quay, the east rock at the quay; the wall to the Fish Market has two gates that wear a 2, the wall to Road End two that wear a 3 |
+| Road End | the kitten's hole, the road out, the leader's posts `hill` by the top gate and `slip` at the end of the stone mole | the hill spur is passed on the quay, the sea spur is a wall with two gates that wear a 22 |
+| Laundry | home, the old cat's hollow | the west rock at the quay, the east rock at the quay; the wall to the Fish Market has two gates that wear a 2, the wall to Road End two that wear a 12 |
 | Fish Market | the fish shop, the big tomcat's wall, the leader's post `arcade` | two spurs cut it into three yards |
 | Harbour Square | the grey cat's perch, the sea wall, the leader's post `quay` | a raised stage in the middle, and a road of boats in front |
 
@@ -204,7 +204,7 @@ Each is an assumption until the owner says otherwise.
 7. [ASSUMPTION] The way with the big fish from a leader's post to a sleeping place is made long by winding the ways or moving the post, never by moving a cat's place.
 8. [ASSUMPTION] The camera sees through a railing. A lamp post is treated the same way.
 9. [ASSUMPTION] With the fish, a way from a leader's post to a sleeping place passes if it takes 12 seconds or more, or crosses two different troubles: a dog's line of sight, a jump the fish makes harder, a gate that wears a number. A post is legal if at most one open sleeping place fails; that one is the day's near cat. From every legal post there must also be a way home out of every dog's sight, and it must cost at least a third more time than the quick way. The best place for a fight is never given up to meet a number.
-10. [ASSUMPTION] Each played day opens one more part of the town: a 2 on the first day, a 3 on the second, a 4 on the third. The owner ruled that a gate is the only way through and that the first one opens to Tux as he is.
+10. [ASSUMPTION] Each played day opens one more part of the town: a 2 on the first day, a 12 on the second, a 22 on the third. The owner ruled that a gate is the only way through and that the first one opens to Tux as he is. The place files say 3 and 4 for the last two, and `GATE` in `levels/metrics.gd` raises them.
 11. [ASSUMPTION] A wall has two ways through, the low gate and the high gate, and no third. A spur inside a part of the town has three ways that are not equal: a plain one on the ground that a dog holds, a hard one over the roofs or ledges, and a hidden or a wet one that costs more.
 
 ## The walls and their gates
@@ -212,8 +212,8 @@ Each is an assumption until the owner says otherwise.
 | Wall | Its two gates | What a strong enough cat finds behind it | The ham on this side |
 |---|---|---|---|
 | Between the Laundry and the Fish Market | 2, at the top and on the quay | the lower town: the old cat's round, the posts `arcade` and `quay`, the big tomcat, the grey cat | none is needed |
-| Between the Laundry and Road End | 3, at the top and on the quay | the kitten's hole, the post `hill` | on the ledge over the quay gate, on the market hall, or on the tall house under the terrace |
-| The sea spur, Road End | 4, at the top and on the quay | the mole, the post `slip`, the road out | on the ledge by the wall, on the roof by the sea spur, or on the boat in the bay |
+| Between the Laundry and Road End | 12, at the top and on the quay | the kitten's hole, the post `hill` | on the ledge over the quay gate, on the market hall, or on the tall house under the terrace |
+| The sea spur, Road End | 22, at the top and on the quay | the mole, the post `slip`, the road out | on the ledge by the wall, on the roof by the sea spur, or on the boat in the bay |
 
 A wall is `cliff` rows with no gap, 20 above the quay beside a yard and 16 beside a roof, so that no jump, bounce or claw catch clears it. The check `gates` proves it on the graph with a Leap of 8. The gate beside the kitten's hole wears a 6 and stands in no wall: it shuts a porch in the front of the house, under stone, with houses on its three other sides. [ASSUMPTION] The kitten's milk lies at the back of it. Until 30 December 2026 it was an alley open to the roofs and the top lane, and the owner walked round the gate.
 

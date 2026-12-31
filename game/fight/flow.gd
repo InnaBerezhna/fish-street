@@ -19,19 +19,21 @@ const THROWN_TIMED := 2.0
 const CLAW_PUSH := {"tux": 1.0, "tom": 3.0, "grey": 1.0}      # tiles a Claw slides a dog; the big tomcat's shoulder 3 (cats note)
 const NAMES := {"tux": "Tux", "tom": "The big tomcat", "grey": "The grey cat"}
 const TIMED_PRESS := 0.13        # fight rule 12: the last part of the ring's way
-const BEAT := 0.12               # the pause after each dog's move on the dogs' side: 0.3 felt too slow in the first playtest
-const CROUCH := {"terrier": [0.35, 0.35], "whippet": [0.25, 0.25], "hound": [0.15, 0.15], "bulldog": [0.5, 0.5], "leader": [0.25, 0.6]}      # [ASSUMPTION] seconds a dog gathers itself before it springs: a leader never twice the same
-const SPRINGS := 0.55            # [ASSUMPTION] seconds from its spring to its teeth, while the ring closes on the cat
-const BLOCK := 0.24              # [ASSUMPTION] a press in the last part of that blocks the bite; a cat that kept its Pounce has the whole of it, and leaps clear
+const BEAT := 0.1                # the pause after a dog's move on the dogs' side: 0.3 felt too slow in the first playtest
+const NEXT := 0.12               # [ASSUMPTION] a dog that will bite nobody does not keep the next one waiting: they go this soon after each other
+const CROUCH := 0.35             # [ASSUMPTION] seconds a dog gathers itself before it springs at a cat, always the same: the player can learn it
+const SPRINGS := 0.5             # [ASSUMPTION] seconds from its spring to its teeth, while the ring closes on the cat
+const BLOCK := 0.3               # [ASSUMPTION] a press in the last part of that springs clear. It was 0.24 after a wait of any length, and nobody could learn it
+const LANDS := 1.5               # [ASSUMPTION] a turn that ends in the air waits this long at the most for the ground
 const FIGHT_NEAR := 0.62         # [ASSUMPTION] the camera's nearest in a fight, as a share of the note's distance: it was 15 percent closer, and the animals were specks
-const HIT_NEAR := 0.5            # [ASSUMPTION] and nearer still while a move is aimed or a dog springs
-const TILT := 22.0               # [ASSUMPTION] degrees a fight is looked down on more than the street: the rows of tiles lay on each other (the owner: "too small and crowded")
+const TILT := 14.0               # [ASSUMPTION] degrees a fight is looked down on more than the street: the rows of tiles lay on each other, and at 22 a jump could not be judged
 const PIECE := 0.75              # [ASSUMPTION] a dog is drawn this large on the board: at its full size a leader covers eight tiles
 const OPEN_FAR := 12.0           # [ASSUMPTION] a leader that is hit flies to the widest ground this near, and all of them after it
 const HOWLS := 2                 # [ASSUMPTION] dogs that a howl brings
 const RUNS := 0.8                # [ASSUMPTION] seconds a dog that gives up is seen running off over the walls
 const GATHER := 4.0              # [ASSUMPTION] a cat beside Tux further than this from the dog leaps in as the fight begins
 const CALL_FAR := 60.0           # [ASSUMPTION] from how far they come: about a place
+const WET := -1.5                # so far under the quay a cat of the fight is in the water
 const UP_AGAIN := 3.0            # a dog left on its back when a fight ends gets up after this long
 const LEADER_AMBUSH := false     # [ASSUMPTION] a leader is never ambushed: with it a 12 folds to a drop of 2 and an Again (fight note, history)
 const BUTTON := {"pounce": "jump", "claw": "claw", "bat": "bat", "yowl": "yowl"}      # the action of each move
@@ -53,11 +55,12 @@ var facts := {}                  # a dog's body -> the rules' dog
 var tags := {}                   # a dog's body -> its number tag
 var learned := {}                # kind -> {move: "weak" | "shrug" | "none"}; kept through every death
 var busy := false                # something is playing, a move or the dogs' side: no button is read
-var board: Board                 # the cats' side: where the cat in hand stands and what it aims at
+var board: Board                 # the cats' side: where the cat in hand may go and what its moves would do
 var killer := ""                 # the kind of the dog that bit last, for the receipt
 var fell := ""                   # what took his last heart, in words for the morning card
 var was_loud := false            # the fight that just ended had got loud
-var push_more := 0               # what Tux's finds add to his Push
+var push_more := 0               # what his finds, his scar and his hams add to his Push, and
+var batted := 0                  # what of it is in a batted thing's hit
 
 var _marks := {}                 # a dog's body -> the arrow of its shown charge on the ground
 var _backs := {}                 # a dog's body -> the teal mark behind it
@@ -67,7 +70,7 @@ var _coral: MeshInstance3D       # where a dog will bite
 var _stand: MeshInstance3D       # the ring under the cat in hand: teal, or coral with teeth on a coral tile
 var _blue: Tween                 # the street on its way into the fight's blue, or out of it
 var _mouthful := false           # he had the big fish as the fight began, and takes it up again after it
-var _waits := false              # a dog is at a cat with its jump kept: the jump button is the dodge now
+var _waits := false              # a dog springs at a cat: the jump button is the dodge now
 var _leap_at := -1.0             # when it was pressed, or -1
 var _pounce: Ui.PounceChip
 var _kept_round := 0             # hole 2: a fight left and begun again keeps its count of rounds
@@ -78,14 +81,17 @@ var _swing := ""                 # the move that is on its way to a dog: its but
 var _hit_at := 0.0               # when it gets there
 var _flights := {}               # an animal's body -> the tween that brings its look to where the body already stands
 var _acts := {}                  # the dog that moves now
+var _moving: Array = []          # the bodies of the dogs that are on their way at the same time
+var _kept := {}                  # a cat's body -> the shields over it: the moves it has not used
 var _outside: Array = []         # the bodies of dogs that stood near a leader and are not needed: out of the picture until the fight is over
 var _wide := AABB()              # the board that the camera holds
+var _framed := []                # for whose go that was worked out: the camera stands still while a cat acts
 var _focus: Array = []           # the bodies the camera goes in on, or none
 var _sized := []                 # what the leaders were last sized for: Tux's three numbers and the cats beside him
 var _clock := 0.0                # game time, so that a hit-stop or a pause does not eat the timed press
 var _press_at := 0.0             # when the move's button was pressed again, and
 var _presses := 0                # how often: more than once is mashing, and earns nothing
-var _move: Tween                 # the dogs' side is moving an animal: a fight that closes stops it there
+var _moves: Array[Tween] = []    # the dogs' side is moving animals: a fight that closes stops them there
 var _flying := 0                 # batted things still on their way
 var _struck: Array = []          # what the thing batted in this fight has hit: [dog, amount]
 var _tag_down := false           # Tag was pressed in this fight: the same button is Sneak in the street, and its release must not hand the go over
@@ -144,7 +150,7 @@ func know(dog: Node3D) -> Dictionary:
 ## A leader is a match for who comes: its number and its guard are worked out from what Tux and the cats beside him can do in a round
 ## (game/rules/budget.gd). It wears that number in the street already, so the player reads it before he jumps. One he has fought keeps what it had.
 func size_up() -> void:
-	tux.merge({"leap": int(game.cat.leap), "push": push_more}, true)
+	tux.merge({"leap": int(game.cat.leap), "push": batted}, true)
 	var now := [game.index, tux.hit, tux.leap, tux.push, game.beside.size()]
 	if now == _sized:
 		return
@@ -181,26 +187,39 @@ func _near(at: Vector3, far: float) -> Array:
 
 # ---------------------------------------------------------------- hits
 
-## A fall came down on a dog (the cat's signal).
+## A fall came down on a dog (the cat's signal), in the street or in a fight.
 func landed(dog: Node3D, top: float, street: bool, timed_press: bool) -> void:
-	if fight != null or busy:
+	if busy or (fight == null and hand != game.cat):
 		return
 	_sync()
 	var d := know(dog)
+	var up: float = THROWN.get(d.kind, M.THROWN) + (THROWN_TIMED if timed_press else 0.0)
+	if fight != null:
+		if not Rules._has(fight.active(), d) or not fight.spend(me, "jump"):      # he bounces off it, and it counts for nothing
+			hud.chips.refuse("pounce")
+			hand.throw(M.JUMP_H, dog)
+			return
+		var hit := fight.strike(me, d, "pounce", Rules.move_amount(me, "pounce", {"ground": dog.home_y, "top": top, "street": street}), {"timed": timed_press, "street": street})
+		show_hit(dog, hit, "pounce")
+		hand.throw(up if hit.again else minf(up, M.THROWN), dog)
+		if hit.again:
+			me.start = Vector3(dog.position.x, dog.home_y, dog.position.z)      # his go begins anew from here, and not from the air
+		after()
+		return
 	var amount := Rules.move_amount(tux.merged({"leap": 0}, true), "pounce", {"ground": dog.home_y, "top": top, "street": street})      # the street's cloth has thrown him by his Leap already
 	var opts := {"timed": timed_press, "street": street}
 	var start := Rules.start_of(d, _near(dog.position, M.JOIN_R), "pounce")
 	opts["ambush"] = start == "ambush"
 	if Rules.preview(d, "pounce", amount, opts).result == "flat" or (game.opening and game.hunted):
 		show_hit(dog, Rules.apply(d, "pounce", amount, opts), "pounce")      # the stomp: nothing stops, and the hunt of the opening does not either
-		hand.throw(THROWN.get(d.kind, M.THROWN) + (THROWN_TIMED if timed_press else 0.0), dog)
+		hand.throw(up, dog)
 		return
 	_open(dog, start)
 	var on := fight
 	busy = true
-	fight.spend(me, "jump")                            # the fall was his Pounce of this turn. He may still walk, and has his paw
+	still(hand, true)
+	fight.spend(me, "jump")                            # the fall was his Pounce of this turn. He may still run, and has his paw
 	var out := fight.strike(me, d, "pounce", amount, opts)
-	me.planted = false
 	show_hit(dog, out, "pounce")
 	await wait(0.4)
 	if fight == on:
@@ -211,6 +230,22 @@ func landed(dog: Node3D, top: float, street: bool, timed_press: bool) -> void:
 func _again_pressed() -> void:
 	_presses += 1
 	_press_at = _clock
+
+
+## A move is on its way: a ring closes on the dog, and the same button as it shuts is worth 1 more.
+func wind(move: String, dog: Node3D, seconds: float) -> void:
+	_swing = move
+	_presses = 0
+	_pounce.set_shown(false)
+	if dog != null:
+		hud.ring.close_on(game.cam, dog, seconds, TIMED_PRESS)
+
+
+## A cat that is not in the player's hands stands where it is: no running, no falling.
+func still(body: CharacterBody3D, on: bool) -> void:
+	body.halt()
+	body.set_physics_process(not on)
+	body.control = not on
 
 
 func timed() -> bool:
@@ -276,7 +311,7 @@ func paw(move: String) -> void:
 
 ## Rule 20, on the bait button: Tux lays a small fish where he stands, for the nearest dog that sees it.
 func bait() -> void:
-	if fight == null or busy:
+	if fight == null or busy or not hand.is_on_floor():
 		return
 	var why := _no_bait()
 	if why != "":
@@ -328,7 +363,6 @@ func struck(_thing: Node3D, dog: Node3D, amount: int, _fell: bool) -> void:
 	_open(dog, "faceoff")
 	fight.spend(me, "paw")
 	var out := fight.strike(me, d, "bat", amount)
-	me.planted = false
 	show_hit(dog, out, "bat")
 	after()
 
@@ -515,24 +549,6 @@ func worth(out: Dictionary) -> int:
 	return int(out.result == "flat") * 100 + int(out.result == "back") * 50 + int(out.pieces) * 3 + int(out.dealt)
 
 
-## The dog he clawed snaps back at him: he has the moment to block it, or with his Pounce kept to spring clear, as on the dogs' side.
-func answered(d: Dictionary, out: Dictionary) -> void:
-	var e := fight.answer(me, d, out, _geo())
-	if e.is_empty():
-		return
-	var on := fight
-	await _play(e)
-	if fight != on:
-		return
-	if e.get("broke", false):
-		_after_break()
-
-
-func _after_break() -> void:
-	hud.banner.set_banner("Guard broken", "", "", 0.9)
-	Sound.play("dog_on_back")
-
-
 ## A Claw pushes a dog. A fall of 2 tiles or more puts it on its back, the sea flattens it, a leader stops at the edge.
 func push(d: Dictionary, dir: Vector3) -> void:
 	var dog: CharacterBody3D = d.body
@@ -610,11 +626,13 @@ func _open(dog: Node3D, start: String) -> void:
 		dogs.append_array(_called(dogs, side, int(leaders[0].get("dogs", 0)) + 1 - dogs.size()))
 		_clear_board(dogs, leaders[0].pos)
 	fight = Rules.Fight.new(side, dogs, start)
-	for c: Dictionary in side:                        # from here the cats are pieces on the board: no falling, no running
-		c.body.set_physics_process(false)
-		c.body.velocity = Vector3.ZERO
-		c.body.control = false
+	_moving.clear()
+	for c: Dictionary in side:                        # from here only the cat in hand runs, and the others stand
+		still(c.body, true)
 		c.body.sneak = false
+		c.body.dogs = game.cat.dogs
+		if not c.body.landed_on.is_connected(landed):
+			c.body.landed_on.connect(landed)
 	for d: Dictionary in dogs:
 		if not d.body.has_meta("post"):               # the ones it called stand on their tiles already
 			var was: Vector3 = d.body.position
@@ -644,7 +662,7 @@ func _open(dog: Node3D, start: String) -> void:
 
 func _cats_side() -> void:
 	_sync()
-	var shown: Array = fight.begin_cats_side()
+	var shown: Array = fight.begin_cats_side(_geo())
 	_stats.turns += 1
 	_clear_marks()
 	_hold()
@@ -673,11 +691,14 @@ func _hold() -> void:
 			_pose(d)
 
 
-## Gives the player this cat of the fight.
+## Gives the player this cat of the fight. The one before it stands.
 func _take(c: Dictionary) -> void:
+	if hand != c.body:
+		still(hand, true)
 	hand = c.body
 	me = c
 	hand.drive = {}
+	still(hand, false)
 	_chips.clear()
 	hud.order.pop()                                    # the strip says whose turn it is: a banner every turn hid the board
 	_turn_ring()
@@ -696,7 +717,7 @@ func _next() -> Dictionary:
 	return {}
 
 
-## The board of the cat in hand: teal where it may stand, coral where a dog bites on its side.
+## The ground of the cat in hand: teal where it may go, coral where a dog bites on its side.
 func _turn_ring() -> void:
 	_bites.clear()
 	var coral := {}
@@ -708,33 +729,44 @@ func _turn_ring() -> void:
 	_coral = Marks.tiles(game, coral, false, _coral)
 	_coral.visible = true
 	board.lay()
-	var safe := board.tiles()
+	var safe: Dictionary = hand.field.duplicate()
 	for t: Vector2i in coral:
 		if safe.has(t) and absf(float(safe[t]) - float(coral[t])) < Grid.SAME:
 			safe.erase(t)
 	_safe = Marks.tiles(game, safe, true, _safe)
 	_safe.visible = true
-	_wide = AABB(me.body.position, Vector3.ZERO)
+	var go := [hand, me.start, fight.round]
+	if go == _framed:
+		return
+	_framed = go
+	_wide = AABB(me.start, Vector3.ZERO)
+	for a: Dictionary in fight.standing_cats() + fight.active():
+		_wide = _wide.expand(a.body.position)
 	for t: Vector2i in safe.merged(coral):
 		var p := Grid.middle(t, safe.get(t, coral.get(t, 0.0)))
 		if absf(p.y - me.start.y) < 3.0:                # a stair or a roof he could climb to does not push the camera away
 			_wide = _wide.expand(p)
 
 
-## The tiles this dog bites on its side, for the move it shows.
+## The tiles this dog bites on its side, for the move it shows. An angry leader's own place is one of them.
 func _teeth_of(d: Dictionary) -> Dictionary:
-	var up: float = M.DOG[d.kind].bite_up
+	var out := {}
 	if d.plan.shape == "patch":
-		return Grid.patch(game.town, d.plan.to)
-	if d.plan.shape != "line":
-		return Grid.ring(game.pack.ground, game.town, d.pos, M.DOG[d.kind].move, Rules.RAM_UP if d.kind == "leader" else up)
-	var stop: Dictionary = _geo().line.call(d.pos, d.pos + d.plan.dir * M.CHARGE_LEN)
-	var far: float = minf(M.CHARGE_LEN, stop.get("at", INF))
-	for other: Dictionary in fight.active():
-		var on: float = fight._along(d.pos, d.plan.dir, other.pos, M.DOG.hound.bite)
-		if not is_same(other, d) and on > 0.0:
-			far = minf(far, on)
-	return Grid.line(game.town, d.pos, d.plan.dir, far + (1.0 if stop.get("what", "") == "wall" and far < M.CHARGE_LEN else 0.0), up)
+		if not fight.falls_short(d):
+			out = Grid.patch(game.town, d.plan.to, int(fight.round_of(d)))
+	else:
+		var ram: bool = d.plan.word == "ram"
+		var stop: Dictionary = _geo().line.call(d.pos, d.pos + d.plan.dir * M.CHARGE_LEN)
+		var far: float = minf(M.CHARGE_LEN, stop.get("at", INF))
+		for other: Dictionary in fight.active():
+			var on: float = fight._along(d.pos, d.plan.dir, other.pos, d.plan.wide)
+			if not is_same(other, d) and on > 0.0:
+				far = minf(far, on)
+		out = Grid.line(game.town, d.pos, d.plan.dir, far + (1.0 if stop.get("what", "") == "wall" and far < M.CHARGE_LEN else 0.0),
+			Rules.RAM_UP if ram else float(M.DOG[d.kind].bite_up), Grid.LANE * (1.75 if d.plan.wide > 1.5 else 1.0))
+	if d.angry:
+		out.merge(Grid.patch(game.town, d.pos))
+	return out
 
 
 ## Would ending the turn where the cat in hand stands cost a heart?
@@ -885,33 +917,27 @@ func _gather(side: Array, d: Dictionary) -> void:
 		c.start = to
 
 
-## After every move of a cat: the board follows an Again, and the fight may be over. A cat with nothing left to do ends its turn by itself.
+## After every move of a cat: the ground follows an Again, and the fight may be over.
 func after() -> void:
 	if fight == null:
 		return
-	_focus.clear()
 	_sync()
 	if fight.over() != "":
 		busy = true
+		still(hand, true)
 		var on := fight
-		if fight.over() == "lost":
-			await _falls()
-		else:
-			await wait(0.5)                            # the last hit is seen before the street comes back
+		await wait(0.5)                                # the last hit is seen before the street comes back
 		if fight == on:
 			_close(fight.over())
 		return
-	if me.out:                                         # a bite back took its last heart: the next cat goes
-		_end_turn()
-		return
 	_hold()
-	_turn_ring()
 	busy = false
+	if not hand.is_physics_processing():               # his paw move is done. A cat that a dog threw up is in the air, and in the player's hands
+		still(hand, false)
+	_turn_ring()
 	if fight.pile_offered():
 		var under: Dictionary = fight.pile_dogs()[0]
 		hud.banner.set_banner("Pile-on", "%d on the leader, and the turn ends" % fight.pile_sum(under) if under.kind == "leader" else "", "pile")
-	elif me.planted and board.can.values().all(func(aims: Array) -> bool: return aims.is_empty()):
-		_end_turn()
 
 
 ## The street turns blue for the fight and gets its colours back after it.
@@ -925,22 +951,18 @@ func _freeze_to(amount: float, seconds: float) -> void:
 	_blue.tween_method(Look.set_freeze, 1.0 - amount, amount, seconds)
 
 
-## Where the camera looks in a fight: every animal in it, and near in on the two that matter while a move is aimed or a dog springs.
+## Where the camera looks in a fight: the ground of this go and every animal on it. It stands still while a cat acts, and goes in only for a pile-on
+## and for his last heart.
 func frame() -> Dictionary:
 	if fight == null:
 		return {}
-	var all: Array = _focus.filter(func(b: Variant) -> bool: return is_instance_valid(b))
-	var near := HIT_NEAR if not all.is_empty() else FIGHT_NEAR
-	if all.is_empty():
-		all = (fight.standing_cats() + fight.active()).map(func(a: Dictionary) -> Node3D: return a.body)
-	if all.is_empty():
-		all = [game.cat]
-	var box := _wide if _focus.is_empty() and _wide.size != Vector3.ZERO else AABB(all[0].position, Vector3.ZERO)
-	for b: Node3D in all:
+	var close: Array = _focus.filter(func(b: Variant) -> bool: return is_instance_valid(b))
+	var box := _wide if close.is_empty() else AABB(close[0].position, Vector3.ZERO)
+	for b: Node3D in close:
 		box = box.expand(b.position)
 	# the plates of the fight lie over the top and the bottom of the screen: the board has the middle of it
-	var wide := maxf(box.size.x, box.size.z * 2.4 + box.size.y * 1.6) + (4.0 if _focus.is_empty() else 6.0)
-	return {"at": box.get_center(), "zoom": clampf(wide / M.SCREEN_W, near, 1.2), "tilt": TILT}      # Look.aim's zoom is the camera's distance
+	var wide := maxf(box.size.x, box.size.z * 2.4 + box.size.y * 1.6) + (4.0 if close.is_empty() else 6.0)
+	return {"at": box.get_center(), "zoom": clampf(wide / M.SCREEN_W, FIGHT_NEAR, 1.2), "tilt": TILT}      # Look.aim's zoom is the camera's distance
 
 
 func _process(dt: float) -> void:
@@ -953,33 +975,35 @@ func _process(dt: float) -> void:
 			if Input.is_action_just_pressed(move):
 				paw(move)
 		return
-	for c: Dictionary in fight.cats:                  # their bodies stand still for the physics: the look is told so, or it would think they fall
-		if is_instance_valid(c.body) and not _flights.has(c.body):
-			c.body.look.feel.feed(Vector3.ZERO, true)
+	for c: Dictionary in fight.cats:
+		if not is_instance_valid(c.body):
+			continue
+		if c.body.position.y < WET:                    # [ASSUMPTION] in a fight the sea takes nobody: he climbs out where his go began
+			Fx.splash(game, c.body.position)
+			c.body.put(c.start)
+		if not c.body.is_physics_processing() and not _flights.has(c.body):
+			c.body.look.feel.feed(Vector3.ZERO, true)      # the look is told that it stands, or it would think it falls
 	if _waits and _leap_at < 0.0 and Input.is_action_just_pressed("jump"):
 		_leap_at = _clock
 	if _swing != "" and Input.is_action_just_pressed(BUTTON[_swing]):
 		_again_pressed()
-		return                                         # the same press aims no move of the next go
-	hud.chips.visible = not busy                       # the dogs' side offers the cat nothing
-	hud.ring.visible = hud.ring.visible and busy
-	if busy:
+		return                                         # the same press is no new move
+	var ours := fight.side == "cats"
+	hud.chips.visible = ours                           # the dogs' side offers the cat nothing
+	if not ours:
 		hud.set_board({})
-		for m: MeshInstance3D in [_stand, board._land, board._way]:
-			if m != null:
-				m.visible = false
+	if busy:
+		if _stand != null:
+			_stand.visible = false
 		return
+	hud.ring.visible = hud.ring.visible and not hand.is_on_floor()
+	_aim_label()
+	_under_him()
 	for move: String in BUTTON:
 		if Input.is_action_just_pressed(BUTTON[move]):
 			board.press(move)
-			return
-	if board.move != "":
-		if Input.is_action_just_pressed("pile"):       # Enter on the keyboard does what is aimed, whatever its button
-			board.press(board.move)
-		elif Input.is_action_just_pressed("tag"):
-			_tag_down = false
-			board.back()
-		return
+			if busy:
+				return
 	if Input.is_action_just_pressed("bait"):
 		_bait_button()
 	if Input.is_action_just_pressed("tag"):
@@ -1009,41 +1033,41 @@ func _bait_button() -> void:
 		bait()
 
 
-## The board as it stands: the ring under the cat, the four moves with what each would do, and the words over the chips.
+## What the four moves would do now, at the dog that is lit, and the words over the chips.
 func show_board() -> void:
 	if fight == null:
 		return
-	_focus.clear()
-	_pounce.set_shown(false)
-	var cat := hand
-	var bitten_here := _bitten_here(cat.position)
+	_show_backs()
+	var best := ""
+	for move: String in board.can:
+		if not board.can[move].is_empty() and worth(board.can[move].out) > (worth(board.can[best].out) if best != "" else 0):
+			best = move
+	for move: String in board.can:
+		var a: Dictionary = board.can[move]
+		_chip(move, a.words if not a.is_empty() else board.why(move), not a.is_empty(), move == best)
+	_aim_at(board.lit.get("body"))
+	_party()
+	hud.boss.set_hit(board.can[best].out if best != "" and board.can[best].dog.kind == "leader" else {})
+	_offers()
+
+
+## The prompts over the chips: the end of the turn and what waits for him there, another cat, a small fish.
+func _offers() -> void:
+	var other := _next()
+	var guards := int(me.jump) + int(me.paw)
+	hud.set_board({"risk": "" if not _bitten_here(hand.position) else ("a dog bites here" if guards == 0 else "a shield goes"), "tag": NAMES[other.kind] if not other.is_empty() else "",
+		"fish": game.today.small_fish, "eat": me == tux and tux.paw and not tux.done and game.can_eat(), "lure": _no_bait() == ""})
+
+
+## The ring under the cat in hand: teal, or coral with teeth where a dog will bite.
+func _under_him() -> void:
+	var bitten_here := _bitten_here(hand.position)
 	if _stand == null or _stand.get_meta("bitten") != bitten_here:
 		_stand = Marks.stand(game, not bitten_here, 0.62, _stand)
 		_stand.set_meta("bitten", bitten_here)
-	_stand.visible = true
-	_stand.position = cat.position + Vector3.UP * 0.07
-	for m: MeshInstance3D in [board._land, board._way]:
-		if m != null:
-			m.visible = false
-	_show_backs()
-	var best := ""
-	var most := 0
-	var first := {}                                    # what each move would do to the dog it does most to
-	for move: String in board.can:
-		for a: Dictionary in board.can[move]:
-			if not first.has(move) or worth(a.out) > worth(first[move].out):
-				first[move] = a
-		if first.has(move) and worth(first[move].out) - 5 * int(first[move].teeth) > most:
-			best = move
-			most = worth(first[move].out) - 5 * int(first[move].teeth)
-	for move: String in board.can:
-		_chip(move, first[move].words if first.has(move) else board.why(move), first.has(move), move == best, first.has(move) and first[move].teeth)
-	_aim_at(null)
-	_party()
-	hud.boss.set_hit({})
-	var other := _next()
-	hud.set_board({"risk": "a dog bites here" if bitten_here else "", "tag": NAMES[other.kind] if not other.is_empty() else "",
-		"fish": game.today.small_fish, "eat": me == tux and tux.paw and not tux.done and game.can_eat(), "lure": _no_bait() == ""})
+		_offers()
+	_stand.visible = hand.is_on_floor()
+	_stand.position = hand.position + Vector3.UP * 0.07
 
 
 func _aim_at(body: Node3D) -> void:
@@ -1054,56 +1078,10 @@ func _aim_at(body: Node3D) -> void:
 		tags[body].set_aimed(true)
 
 
-## A move is aimed: the dog it goes to, the way there, where the cat ends, and what it does, before anything is spent.
-func show_aim() -> void:
-	var a := board.aim()
-	var body: Node3D = a.dog.body
-	_focus = [hand, body]
-	_aim_at(body)
-	for move: String in board.can:
-		var c: Array = board.can[move]
-		if move == board.move:
-			_chip(move, a.words, true, true, a.teeth)
-		else:
-			_chip(move, c[0].words if not c.is_empty() else board.why(move), not c.is_empty(), false)
-	var flies: bool = board.move == "pounce" and me.kind != "tom"
-	board._way = Marks.flight(game, hand.position, body.position + Vector3.UP * 0.8, 2.2 if flies else 0.05, board._way)
-	board._way.visible = board.move in ["pounce", "claw"]
-	var ends: Vector3 = a.to if board.move == "pounce" else a.from
-	var bitten_there := _bitten_here(ends)
-	board._land = Marks.stand(game, not bitten_there, 0.5, board._land)
-	board._land.position = ends + Vector3.UP * 0.08
-	board._land.visible = true
-	_pounce.set_pounce(a.out.dealt, a.dog.n, _outcome(a))
-	_pounce.pin(game.cam, body, Vector3(0, 0.4, 0))
-	_pounce.set_shown(true)
-	hud.boss.set_hit(a.out if a.dog.kind == "leader" else {})
-	hud.set_board({"aim": board.move, "more": board.can[board.move].size() > 1, "ends": "a dog bites where he ends" if bitten_there else ""})
-
-
-func _outcome(a: Dictionary) -> String:
-	if not learned.get(a.dog.kind, {}).has(board.move):
-		return "?" if a.out.result == "hit" else {"flat": "flat", "back": "on its back"}.get(a.out.result, "?")
-	if a.out.pieces > 0 and a.out.result == "hit":
-		return "breaks %d" % a.out.pieces
-	return {"flat": "flat", "back": "on its back"}.get(a.out.result, "%d left" % a.out.left)
-
-
-## A move begins: the camera is in on it, and a ring closes on the dog. The same button as it shuts is worth 1 more.
-func act(move: String, a: Dictionary) -> void:
-	_focus = [hand, a.dog.body]
-	_swing = move
-	_presses = 0
-	_pounce.set_shown(false)
-	hud.chips.visible = false
-	hud.set_board({})
-	if move in ["pounce", "claw"]:
-		hud.ring.close_on(game.cam, a.dog.body, Board.WIND, TIMED_PRESS)
-
-
 func _party() -> void:
 	hud.party.set_party([] if fight == null else fight.cats.map(func(c: Dictionary) -> Dictionary:
 		return {"name": NAMES[c.kind].trim_prefix("The "), "hearts": c.hearts, "whole": c.max_hearts, "now": is_same(c, me) and not busy, "jump": c.jump and not c.done, "paw": c.paw and not c.done}))
+	_shields()
 	if fight == null:
 		return
 	var rows: Array = fight.standing_cats().map(func(c: Dictionary) -> Dictionary:
@@ -1118,9 +1096,22 @@ func _party() -> void:
 		hud.boss.set_boss(boss[0].n, boss[0].full, boss[0].guard if boss[0].state == "up" else 0, boss[0].guard_full, boss[0].angry)
 
 
+## The moves a cat has not used stand over it as shields: each takes one bite on the dogs' side.
+func _shields() -> void:
+	for body: Variant in _kept.keys():
+		if fight == null or not is_instance_valid(body) or not fight.standing_cats().any(func(c: Dictionary) -> bool: return c.body == body):
+			_kept[body].queue_free()
+			_kept.erase(body)
+	for c: Dictionary in fight.standing_cats() if fight != null else []:
+		if not _kept.has(c.body):
+			_kept[c.body] = Ui.KeptTag.new()
+			game.labels.add_child(_kept[c.body])
+			_kept[c.body].pin(game.cam, c.body, Vector3(0, 1.25, 0))
+		_kept[c.body].set_kept(int(c.kept) if fight.side == "dogs" else int(c.jump) + int(c.paw))
+
+
 ## Every dog's body looks where its teeth are, and the soft side behind it is marked on the ground.
 func _show_backs() -> void:
-	fight.watch()
 	for d: Dictionary in fight.active():
 		var dog: Node3D = d.body
 		if not _backs.has(dog):
@@ -1136,22 +1127,40 @@ func _show_backs() -> void:
 ## Tag hands an Again to another cat. [ASSUMPTION] With no Again to hand on, the same button only changes which cat the player moves (rule 4 names no button for it).
 func _tag() -> void:
 	var other := _next()
-	if other.is_empty() or busy:
+	if other.is_empty() or busy or not await _lands():
 		return
 	if fight.tag(me, other):
 		hud.banner.set_banner("Tag", "", "", 0.6)
 		Sound.play("tag", hand.position)
+	busy = false
 	_take(other)
 
 
-func _chip(move: String, words: String, usable: bool, hot: bool, teeth := false) -> void:
-	var now := [words, usable, hot, teeth]
+## The cat in hand comes to the ground and stands. False when the fight closed meanwhile.
+func _lands() -> bool:
+	var on := fight
+	busy = true
+	hand.control = false
+	var by := _clock + LANDS
+	while fight == on and hand.is_physics_processing() and not hand.is_on_floor() and _clock < by:
+		await get_tree().physics_frame
+	if fight != on:
+		return false
+	if hand.is_physics_processing() and not hand.is_on_floor():
+		hand.put(me.start)
+	still(hand, true)
+	_sync()
+	return true
+
+
+func _chip(move: String, words: String, usable: bool, hot: bool) -> void:
+	var now := [words, usable, hot]
 	if _chips.get(move) != now:
 		_chips[move] = now
-		hud.chips.set_chip(move, words, usable, hot, teeth)
+		hud.chips.set_chip(move, words, usable, hot)
 
 
-## In the air over a dog in the street: what this fall will do to it.
+## In the air over a dog: what this fall will do to it.
 func _aim_label() -> void:
 	var cat := hand
 	var dog: Node3D = cat.aim()
@@ -1161,8 +1170,18 @@ func _aim_label() -> void:
 	var d: Dictionary = facts[dog]
 	var street: bool = cat._launch - dog.home_y < M.STOMP_MIN
 	_sync()
-	var opts := {"street": street, "ambush": Rules.start_of(d, _near(dog.position, M.JOIN_R), "pounce") == "ambush"}
-	var out := Rules.preview(_seen(d, "pounce"), "pounce", Rules.move_amount(tux.merged({"leap": 0}, true), "pounce", {"ground": dog.home_y, "top": cat.top, "street": street}), opts)
+	var opts := {"street": street, "ambush": fight == null and Rules.start_of(d, _near(dog.position, M.JOIN_R), "pounce") == "ambush"}
+	var who: Dictionary = me if fight != null else tux.merged({"leap": 0}, true)
+	if fight != null:
+		if not fight.can(me, "jump"):
+			_pounce.set_shown(false)
+			return
+		opts.tag = me.tag
+		if cat.velocity.y < 0.0 and not hud.ring.visible:      # the ring shuts as he lands
+			var left: float = maxf(0.0, cat.position.y - dog.position.y - cat.BACK)
+			var g: float = M.G * M.FALL
+			hud.ring.close_on(game.cam, dog, maxf(0.05, (cat.velocity.y + sqrt(cat.velocity.y * cat.velocity.y + 2.0 * g * left)) / g), M.BUFFER)
+	var out := Rules.preview(_seen(d, "pounce"), "pounce", Rules.move_amount(who, "pounce", {"ground": dog.home_y, "top": cat.top, "street": street}), opts)
 	var untried: bool = not learned.get(d.kind, {}).has("pounce")
 	_pounce.set_pounce(out.dealt, d.n, {"flat": "flat", "back": "on its back"}.get(out.result, "?" if untried else "not enough"))
 	_pounce.pin(game.cam, dog, Vector3(0, 0.4, 0))
@@ -1171,10 +1190,8 @@ func _aim_label() -> void:
 
 ## Every cat leaps on what lies there at once.
 func _pile() -> void:
-	if busy or not fight.pile_offered():
+	if busy or not fight.pile_offered() or not await _lands():
 		return
-	busy = true
-	_sync()
 	hud.banner.clear()
 	hud.banner.set_banner("Pile-on", "", "", 0.8)
 	Sound.play("pile_on")
@@ -1210,15 +1227,12 @@ func _pile() -> void:
 
 
 func _end_turn() -> void:
-	if fight == null or (busy and not me.out):
+	if fight == null or busy or not await _lands():
 		return
-	busy = true
-	board.move = ""
 	_focus.clear()
-	_sync()
 	fight.end_turn(me)
-	var next := me if not me.done and not me.out else _next()      # a cat that was handed a go still has its own turn
-	if not next.is_empty() and fight.over() == "":
+	var next := me if not me.done else _next()         # a cat that was handed a go still has its own turn
+	if not next.is_empty():
 		busy = false
 		_take(next)
 		return
@@ -1247,17 +1261,28 @@ func _dogs_side(events: Array) -> void:
 		await _play(e)
 		if fight != on:                           # a new morning closed it, and another may have begun
 			return
-	while true:                                    # one dog at a time: what the player does as it springs decides where the next one finds him
+	while true:
 		var e := fight.next_dog(geo)
 		if e.is_empty():
 			break
-		await _play(e)
+		if e.chances.is_empty() and e.shaken.is_empty() and not e.word in ["howl", "chokes"]:
+			_alone(e)                             # it bites nobody, so nobody waits for it
+			await wait(NEXT)
+		else:                                      # one bite at a time: what the player does as it springs decides where the next one finds him
+			await _all_there()
+			if fight == on:
+				await _play(e)
 		if fight != on:
 			return
+	await _all_there()
+	if fight != on:
+		return
 	for e: Dictionary in fight.callers(geo):
 		await _play(e)
 		if fight != on:
 			return
+	for d: Dictionary in fight.active():           # they moved at the same time: no two on one tile
+		_seat(d)
 	_coral.visible = false
 	_acts = {}
 	_focus.clear()
@@ -1271,6 +1296,19 @@ func _dogs_side(events: Array) -> void:
 		_close(fight.over())
 	else:
 		_cats_side()
+
+
+## A dog that moves while others do.
+func _alone(e: Dictionary) -> void:
+	_moving.append(e.dog.body)
+	await _play(e)
+	_moving.erase(e.dog.body)
+
+
+func _all_there() -> void:
+	var on := fight
+	while fight == on and not _moving.is_empty():
+		await get_tree().process_frame
 
 
 ## The last heart. The street holds on him and on the dog that did it, before the morning: the owner's run ended and nothing said why.
@@ -1306,29 +1344,47 @@ func _play(e: Dictionary) -> void:
 	d.pos = to
 	if e.get("got_up", false):
 		dog.set_down("")
-	if Rules.flat_dist(to, dog.position) > 0.05:
+	if e.word == "snap":                               # it jumps at the place it showed
+		await _hop(dog, to, 0.26, 1.1)
+		dog.home_y = dog.position.y
+	elif Rules.flat_dist(to, dog.position) > 0.05:
 		dog.look.feel.face_toward(to - dog.position)
-		dog.look.feel.state = "charge" if e.word == "charge" else "chase"
-		_move = create_tween()
-		_move.tween_property(dog, "position", to, clampf(Rules.flat_dist(to, dog.position) / 20.0, 0.08, 0.3))
-		await _move.finished
+		dog.look.feel.state = "charge" if e.get("missed", false) or not e.get("chances", []).is_empty() else "chase"
+		var run := create_tween()
+		_moves.append(run)
+		run.tween_property(dog, "position", to, clampf(Rules.flat_dist(to, dog.position) / 20.0, 0.08, 0.3))
+		await run.finished
 		dog.home_y = dog.position.y
 		dog.look.feel.state = ""
 	var stood := dog.position
 	if e.has("leap"):
 		await _hop(dog, e.leap, 0.32)
+	if e.get("missed", false):                         # its teeth shut on nothing, where the player can see it
+		dog.look.feel.act("bite")
+		tags[dog].set_dog(d.n, "bites air")
+		if d.kind == "leader" and not e.broke:
+			hud.banner.set_banner("It bites air", "a shield gone", "", 0.7)
 	if not e.get("chances", []).is_empty():
 		var on := fight
-		var in_time: bool = await _dodge(dog, d.kind, e.chances[0])
+		var in_time: bool = await _dodge(dog, e.chances[0])
 		if fight != on:
 			return
+		var guards: int = e.chances[0].cat.kept
 		fight.settle(e, in_time)
-		if e.get("broke", false) and fight.side == "dogs":
-			_after_break()
+		var c: Dictionary = e.chances[0].cat
+		if not e.blocked.is_empty():
+			c.body.look.feel.act("claw")
+			Fx.hit(game, c.body.position, false)
+			Sound.play("again", null, 0)
+		hud.banner.set_banner("Clear" if in_time else ("Shield" if c.kept < guards else "Bitten"), "", "", 0.5)
+	if e.get("broke", false):
+		hud.banner.set_banner("Guard broken", "", "", 0.9)
+		Sound.play("dog_on_back")
+	_shields()
 	for c: Dictionary in e.get("bit", []):
 		dog.look.feel.act("bite")
 		killer = d.kind
-		fell = "The %s's %s took the last heart. Press %s as the ring shuts, and it bites nothing." % [d.kind, "bite" if e.word in ["chase", "bites back"] else e.word, Style.button("pounce")]
+		fell = "The %s's %s took the last heart. End your turn off the coral, or keep a move: it takes the bite." % [d.kind, "bite" if e.word == "snap" else e.word]
 		_hurt(c)
 	for c: Dictionary in e.get("dodged", []) + e.get("shaken", []):
 		c.pos = board.free_near(c.pos, c)
@@ -1356,44 +1412,40 @@ func _play(e: Dictionary) -> void:
 	if e.get("gave_up", false):
 		hud.banner.set_banner("The %s runs off" % d.kind, "", "", 0.8)
 		_run_off(d)
-	await get_tree().create_timer(BEAT, false).timeout   # false: the pause card stops the dogs' side too
+	await get_tree().create_timer(BEAT if not e.get("missed", false) or d.kind != "leader" else 3.0 * BEAT, false).timeout   # false: the pause card stops the dogs' side too
 
 
-## A leader through the air: on a roof, or back from it.
-func _hop(dog: Node3D, to: Vector3, seconds: float) -> void:
+## A dog through the air: at a cat's place, on a roof, or back from it.
+func _hop(dog: Node3D, to: Vector3, seconds: float, high := 2.0) -> void:
 	var from := dog.position
-	var top := maxf(from.y, to.y) + 2.0
+	var top := maxf(from.y, to.y) + high
 	dog.look.feel.face_toward(to - from)
 	dog.look.feel.state = "chase"
-	_move = create_tween()
-	_move.tween_method(func(u: float) -> void:
+	var leap := create_tween()
+	_moves.append(leap)
+	leap.tween_method(func(u: float) -> void:
 		dog.position = from.lerp(to, u) + Vector3.UP * (4.0 * u * (1.0 - u) * (top - (from.y + to.y) * 0.5)), 0.0, 1.0, seconds)
-	await _move.finished
+	await leap.finished
 	dog.look.feel.state = ""
 	Sound.play("land_dog", dog.position)
 
 
-## A dog springs at a cat. It gathers itself, then the ring closes on the cat: a press as it shuts blocks the bite, and no heart is lost. A cat that kept
-## its Pounce has the whole way of the ring for it, and leaps clear. A press before the spring is wasted. True when it was in time.
-func _dodge(dog: Node3D, kind: String, one: Dictionary) -> bool:
+## A dog springs at a cat. It gathers itself, then the ring closes on the cat: a press as it shuts, and he springs clear. A press before the spring is
+## wasted. True when it was in time. Without it a move he kept takes the bite.
+func _dodge(dog: Node3D, one: Dictionary) -> bool:
 	var c: Dictionary = one.cat
-	var gather: float = randf_range(CROUCH[kind][0], CROUCH[kind][1])
-	var open: float = SPRINGS if one.clear else BLOCK
-	_focus = [dog, c.body]
-	_waits = true
 	_leap_at = -1.0
 	dog.look.feel.face_toward(c.body.position - dog.position)
 	c.body.look.feel.face_toward(dog.position - c.body.position)
-	dog.look.crouch(gather)
-	hud.banner.set_banner("Wait", "", "", gather)
-	await wait(gather)
+	dog.look.crouch(CROUCH)
+	await wait(CROUCH)
 	if not is_instance_valid(dog) or fight == null:   # a new day began meanwhile
-		_waits = false
 		return false
+	_waits = true
 	var sprang := _clock
+	hud.ring.close_on(game.cam, c.body, SPRINGS, BLOCK, true)
 	hud.banner.clear()
-	hud.banner.set_banner("Leap clear" if one.clear else "Block", "", "pounce")
-	hud.ring.close_on(game.cam, c.body, SPRINGS, open, true)
+	hud.banner.set_banner("Spring clear" if c.kind != "tom" else "Block", "", "pounce")
 	game.feel.flash(dog.look, SPRINGS)
 	Sound.play("dog_notices", dog.position)
 	dog.look.feel.act("bite", SPRINGS * 1.2)
@@ -1404,17 +1456,7 @@ func _dodge(dog: Node3D, kind: String, one: Dictionary) -> bool:
 	_waits = false
 	hud.ring.visible = false
 	hud.banner.clear()
-	var ok := _leap_at >= sprang + SPRINGS - open
-	var words := "Too late" if _leap_at < 0.0 else "Too early"
-	if ok:
-		words = "Clear" if one.clear else "Blocked"
-		c.body.look.feel.bump(0.22 if one.clear else -0.3)
-		if not one.clear:
-			c.body.look.feel.act("claw")
-			Fx.hit(game, c.body.position, false)
-		Sound.play("again", null, 0)
-	hud.banner.set_banner(words, "", "", 0.6)
-	return ok
+	return _leap_at >= sprang + SPRINGS - BLOCK
 
 
 func _sea(at: Vector3) -> bool:
@@ -1539,14 +1581,16 @@ func _close(how := "") -> void:
 	var old := fight
 	fight = null
 	_swing = ""
-	if _move != null:
-		_move.kill()                              # it never finishes, so the move that waits for it goes no further
+	for t: Tween in _moves:
+		t.kill()                                  # it never finishes, so the move that waits for it goes no further
+	_moves.clear()
+	_moving.clear()
+	_framed = []
 	was_loud = old.loud
 	busy = false
 	_kept_round = old.round if how == "left" else 0
 	_acts = {}
 	_focus.clear()
-	board.move = ""
 	for body: Variant in _outside.duplicate():
 		if is_instance_valid(body):
 			_inside(body)
@@ -1583,7 +1627,8 @@ func _close(how := "") -> void:
 	hud.boss.visible = false
 	hud.set_board({})
 	_pounce.set_shown(false)
-	for mark: MeshInstance3D in [_safe, _coral, _stand, board._land, board._way]:
+	_shields()
+	for mark: MeshInstance3D in [_safe, _coral, _stand]:
 		if mark != null:
 			mark.visible = false
 	_freeze_to(0.0, 0.35 if how != "" else 0.0)
@@ -1596,9 +1641,15 @@ func _close(how := "") -> void:
 		body.look.feel.clear_facing()
 		body.look.feel.pose_override = ""
 		body.look.set_kept(false)
-		body.put(body.position)
-		body.set_physics_process(true)
+		if how != "won" or body != game.cat:
+			body.put(body.position)
+		still(body, false)
 		body.control = body == game.cat
+		body.leash = Vector3.INF
+		body.field = {}
+		body.can_jump = true
+		if body != game.cat:
+			body.dogs = []
 	hand = game.cat
 	me = tux
 	game.street.set_fight(false)

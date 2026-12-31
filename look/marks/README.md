@@ -8,7 +8,6 @@
 | `Marks.reach(parent, 6.0)` | thin teal ring | how far the cat can walk this turn |
 | `Marks.stand(parent, safe)` | teal ring under the cat; coral with teeth when not safe | whether ending the turn here costs a heart |
 | `Marks.tiles(parent, {Vector2i: height}, safe)` | squares: teal, or coral with teeth on the rim | the board of a fight: where a cat may stand, where a dog bites |
-| `Marks.flight(parent, from, to, over)` | teal band through the air with an arrow | where an aimed move takes the cat |
 | `Marks.landing(parent)` | teal ring with four ticks, on a dog | where the pounce lands |
 | `Marks.bite(parent, radius)` | coral ring with teeth | how far the bite reaches |
 | `Marks.back(parent, radius)` | teal wedge behind a dog | the side its teeth do not reach |

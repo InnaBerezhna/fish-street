@@ -860,7 +860,7 @@ func legal_why(day: int, tag: String) -> String:
 	return floor_why(day, tag)
 
 
-## Every played day has at least two posts where its leader may stand, and the seed's own list says the same.
+## Every post on the seed's own list is one where that day's leader may stand. The first day has two, and each later day the one behind its new gate.
 func check_leaders() -> Dictionary:
 	var notes: Array = []
 	var bad := 0
@@ -881,13 +881,13 @@ func check_leaders() -> Dictionary:
 			else:
 				notes.append("day %d (a %d, on its back at %s): %s is not legal: %s" % [day + 1, M.LEADERS[day], str(M.LEADERS[day] / 2.0), tag, why])
 		text += " | day %d (a %d, tops up to %d): %s" % [day + 1, M.LEADERS[day], M.PERCH_CAP[day], ", ".join(legal)]
-		if legal.size() < 2:
+		if legal.size() < Deal.POSTS[day].size():
 			bad += 1
-			notes.append("day %d has %d legal posts; it needs 2" % [day + 1, legal.size()])
+			notes.append("day %d has %d legal posts; it needs %d" % [day + 1, legal.size(), Deal.POSTS[day].size()])
 		var listed: Array = Deal.POSTS[day].duplicate()
 		listed.sort()
 		legal.sort()
-		if listed.size() < 2 or not listed.all(func(tag: String) -> bool: return tag in legal):
+		if listed.is_empty() or not listed.all(func(tag: String) -> bool: return tag in legal):
 			bad += 1
 			notes.append("the seed's list for day %d is %s, and the map allows %s" % [day + 1, str(listed), str(legal)])
 	if legal_why(0, "quay") != "" or legal_why(1, "arcade") != "":
@@ -1066,7 +1066,7 @@ func check_gates() -> Dictionary:
 					bad += 1
 					notes.append("the %d at town %d,%d: a cat goes round its end over the sea" % [w, g.x, g.z])
 		text += " %d: %d gates, %d tops past it with a Push of %d |" % [w, walls[w].size(), over.size(), w - 1]
-	for k in [1, 2]:                                   # ham 1 makes him a 3 and ham 2 a 4
+	for k in [1, 2]:                                   # ham 1 opens the second wall and ham 2 the third
 		var before := nav_for(0, Deal.STRENGTH[k - 1])
 		var got: PackedInt32Array = before.search([before.node_at(h.x, h.z)], {"forbid": NavScript.CLAW | NavScript.BOUNCE}).dist
 		var spots: Array = tagged("ham", str(k))
@@ -1079,7 +1079,7 @@ func check_gates() -> Dictionary:
 				notes.append("ham %d at %s cannot be reached with a Push of %d and a plain jump" % [k, where(nav.node_at(th.x, th.z)), Deal.STRENGTH[k - 1]])
 		text += " ham %d: %s |" % [k, ", ".join(spots.map(func(th: Dictionary) -> String: return secs(got[before.node_at(th.x, th.z)]) + " s"))]
 	var wall := tagged("sleep", "tomcat")
-	var tom := _tom_walk(Vector2i(wall[0].x, wall[0].z), 6)
+	var tom := _tom_walk(Vector2i(wall[0].x, wall[0].z), Deal.STRENGTH[3])      # beside a Tux who has opened them
 	for at: Array in gates.map(func(g: Dictionary) -> Array: return [int(g.tiles[0]), "the gate that wears a %d" % g.weight]) + (tagged("leader") + tagged("last", "road-leader")).map(func(th: Dictionary) -> Array: return [town.idx(th.x, th.z), "a leader's post"]):
 		if tom[at[0]] < 0:
 			bad += 1

@@ -5,6 +5,7 @@ extends RefCounted
 ## Axes: x runs east along the shore, z runs south toward the sea and the camera, y is up.
 ## One tile is one metre. Tile (x, z) covers x..x+1 and z..z+1.
 
+const M := preload("res://levels/metrics.gd")
 const PLACES := ["road_end", "laundry", "fish_market", "harbour_square", "hill_wall"]
 
 # what a tile is
@@ -193,7 +194,7 @@ func _paint(data: Dictionary, ox: int, oz: int) -> void:
 						if not is_dog_ground(i):
 							errors.append("%s: gate %s must stand on a lane or on stairs at %d,%d" % [data.id, str(row), x, z])
 						cell[i] = GATE
-						btype[i] = int(row[5])
+						btype[i] = M.GATE.get(int(row[5]), int(row[5]))
 						if row.size() > 6:                     # ["gate", x, z, w, d, weight, high]: the stone starts over the leaf, so nobody goes over it
 							arch[i] = int(row[6])
 					"sea":

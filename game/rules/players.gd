@@ -17,13 +17,13 @@ static func leader_of(day: int, tux := {}, mates := []) -> Array:
 	return out
 
 
-## press: how often he presses in time, for a block or a leap clear. leaps: how often he spends his Pounce and does not keep it for the leap clear.
-## crate: he pounces from the crate and not from the street. back: how often he walks round to a dog's back for a Claw. steps: with nothing done
-## he ends his turn off the coral. The cats beside him play as he does.
+## press: how often he presses in time, for 1 more on a hit or to spring clear of a bite. leaps: how often he spends his Pounce; a kept one takes a bite.
+## crate: he pounces from the crate and not from the street. back: how often he runs round to a dog's back for a Claw. steps: how often he ends his
+## turn off the coral. The cats beside him play as he does.
 const SKILL := {
 	"careless": {"press": 0.0, "leaps": 1.0, "crate": false, "steps": 0.0, "back": 0.0},
-	"new": {"press": 0.45, "leaps": 0.6, "crate": false, "steps": 0.3, "back": 0.4},
-	"practised": {"press": 0.8, "leaps": 0.7, "crate": true, "steps": 0.5, "back": 0.9},
+	"new": {"press": 0.35, "leaps": 0.9, "crate": false, "steps": 0.6, "back": 0.4},
+	"practised": {"press": 0.8, "leaps": 1.0, "crate": true, "steps": 0.95, "back": 0.9},
 }
 
 
@@ -61,7 +61,7 @@ static func _fight(skill: Dictionary, foes: Array, facts: Dictionary, mates: Arr
 	return {"won": int(f.over() == "won"), "lost": full - cat.hearts, "rounds": f.round}
 
 
-## Walk, then act. A Pounce carries him over the dog, so his Claw comes from behind; the grey cat springs back to where she stood.
+## He runs up to a dog, hits it, runs round it, hits it again, and runs off the coral.
 static func _turn(f: Rules.Fight, cat: Dictionary, skill: Dictionary) -> void:
 	for go in 12:                                          # each Again is one more
 		var up := f.active()
@@ -72,33 +72,25 @@ static func _turn(f: Rules.Fight, cat: Dictionary, skill: Dictionary) -> void:
 		var front: Vector3 = d.face if d.face != Vector3.ZERO else Vector3.RIGHT
 		if f.can(cat, "jump") and (d.open or d.state == "back" or randf() < skill.leaps):
 			f.spend(cat, "jump")
-			if not cat.planted or go == 0:
-				cat.pos = d.pos + front * 2.0
+			cat.pos = d.pos + front
 			f.strike(cat, d, "pounce", Rules.move_amount(cat, "pounce", {"top": TOP} if skill.crate else {"street": true}),
 				{"timed": randf() < skill.press * 0.7, "street": not skill.crate and cat.kind != "tom"})
-			if cat.kind == "tux":
-				cat.pos = d.pos - front * 1.0
 		elif f.can(cat, "paw"):
-			if not cat.planted:
-				cat.pos = d.pos + front * (-1.0 if randf() < skill.back else 1.0)
-			f.watch()                                      # a leader that watches him turns with him
+			cat.pos = d.pos + front * (-1.0 if randf() < skill.back else 1.0)
 			f.spend(cat, "paw")
 			if not Rules.claw_reaches(cat, d):
 				f.yowl(cat)
 				continue
-			var out := f.strike(cat, d, "claw", Rules.move_amount(cat, "claw"), {"timed": randf() < skill.press * 0.7})
-			var e := f.answer(cat, d, out)
-			if not e.is_empty():
-				f.settle(e, randf() < skill.press)
-			if cat.out:
-				return
+			f.strike(cat, d, "claw", Rules.move_amount(cat, "claw"), {"timed": randf() < skill.press * 0.7})
 		else:
 			break
-	if not cat.planted and randf() < skill.steps:          # he walks off every shown move: far from the rings and across the lines
-		var away := Vector3.ZERO
-		for d: Dictionary in f.active():
-			away -= d.pos - cat.pos
-		cat.pos += (away.normalized() if away.length() > 0.1 else Vector3.RIGHT) * 5.0
+	if randf() < skill.steps:
+		var from: Vector3 = cat.pos
+		for k in 40:                                       # the nearest ground that no dog was shown to bite on, as far as a turn takes him
+			cat.pos = from + Vector3(k * 0.2, 0, 0).rotated(Vector3.UP, k * 2.4)
+			if not f.active().any(func(d: Dictionary) -> bool: return f.covers(d, cat)):
+				return
+		cat.pos = from
 
 
 ## The dog he goes for: one that is open or down, else the one with the least left.

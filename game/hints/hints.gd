@@ -18,10 +18,10 @@ const WATCHED := 10.0    # a dog this near counts as met, as in main.gd
 ## id: [action in Style.NAMES or "" for words alone, words, seconds from the first meeting, in a fight]. The first that is due shows.
 ## [ASSUMPTION] What would be gone in 5 seconds (a dog below, an Again) does not wait.
 ## The lines of EARLY do not wait for the first minute: two playtests stood on the first morning with an empty screen.
-const EARLY: Array[String] = ["leader", "push", "move", "jump", "step", "aim"]
+const EARLY: Array[String] = ["leader", "push", "move", "jump", "step", "land"]
 const LINES := {
 	"leader": ["", "The yellow arrow shows the way", 0.0, false],
-	"push": ["", "Eat ham, or feed the big tomcat", 0.0, false],
+	"push": ["", "A ham makes him strong enough", 0.0, false],
 	"old": ["", "Touch the old cat, follow him", 0.0, false],
 	"drop": ["pounce", "Jump and land on the dog", 0.0, false],
 	"put": ["bat", "Put the fish down, or just fight", 0.0, false],
@@ -33,14 +33,13 @@ const LINES := {
 	"gate": ["bat", "Walk into the gate, or push it", 0.0, false],
 	"move": ["", "", WAIT, false],                    # its words name the stick or the keys: see _words
 	"jump": ["pounce", "Hold it to jump higher", WAIT, false],
-	"step": ["", "", 0.0, true],                      # its words name the stick or the keys: see _words
-	"aim": ["", "A move button aims. Again: do it", 0.0, true],
-	"ring": ["", "Once more as the ring shuts: +1", 0.0, true],
-	"block": ["pounce", "Bitten? Press as the ring shuts", 0.0, true],
+	"step": ["", "Run and jump: the dogs wait", 0.0, true],
+	"land": ["pounce", "Land on a dog, or use a paw", 0.0, true],
+	"coral": ["", "Teeth land on the red: leave it", 0.0, true],
+	"ring": ["", "Once more as a hit lands: +1", 0.0, true],
+	"keep": ["", "A move you keep takes one bite", 0.0, true],
 	"again": ["", "Again! Jump and paw are back", 0.0, true],
-	"teeth": ["", "Stand behind it: no bite back", 0.3, true],
-	"eyes": ["", "It watches you: drop on it", 0.3, true],
-	"mate": ["", "It watches you: use another cat", 0.3, true],
+	"back": ["claw", "From behind a Claw does more", 0.3, true],
 	"howl": ["", "Break its shields: no howl", 0.0, true],
 	"guard": ["", "Every hit breaks a shield", 0.5, true],
 	"end": ["end", "Nothing left: end your turn", 0.0, true],
@@ -135,7 +134,7 @@ func _due(id: String) -> bool:
 		"leader":
 			return game.index == 1 and not game.opening and not today.has_big
 		"push":
-			return _refused
+			return _refused and today.ham() != null
 		"old":
 			return today.light > 0 and not today.has_big and not game.opening and game.cats.old.visible and cat.position.distance_to(game.cats.old.position) <= NEAR
 		"move":
@@ -166,20 +165,18 @@ func _due(id: String) -> bool:
 			return _leader_up(func(_d: Dictionary) -> bool: return true)
 		"howl":
 			return _leader_up(func(d: Dictionary) -> bool: return d.plan.get("word", "") == "howl")
-		"teeth":
-			return flow._chips.get("claw", [false]).back() and not _leader_up(func(d: Dictionary) -> bool: return is_same(d.eyes, flow.me))
-		"eyes":
-			return flow._chips.get("claw", [false]).back() and flow.fight.standing_cats().size() == 1 and _leader_up(func(d: Dictionary) -> bool: return is_same(d.eyes, flow.me))
-		"mate":
-			return flow._chips.get("claw", [false]).back() and flow.fight.standing_cats().size() > 1 and _leader_up(func(d: Dictionary) -> bool: return is_same(d.eyes, flow.me))
+		"back":
+			return over.has("ring") and _chip("claw") and _leader_up(func(_d: Dictionary) -> bool: return true)
 		"step":
-			return flow.board.move == "" and not flow.me.planted
-		"aim":
-			return over.has("step") and flow.board.move == "" and ["pounce", "claw", "bat", "yowl"].any(_chip)
+			return true
+		"land":
+			return over.has("step")
+		"coral":
+			return flow._bitten_here(flow.hand.position)
 		"ring":
-			return flow.board.move in ["pounce", "claw"]
-		"block":
-			return over.has("aim") and flow.board.move == "" and flow._bitten_here(flow.hand.position)
+			return not (flow.me.jump and flow.me.paw)
+		"keep":
+			return over.has("ring") and flow.me.jump != flow.me.paw
 		"end":
 			return not flow._chips.is_empty() and not ["pounce", "claw", "bat", "yowl"].any(_chip)
 		"again":
@@ -232,10 +229,12 @@ func _watch(fighting: bool) -> void:
 	if Input.is_action_just_pressed("bat") and not game.gates.near(cat.position).is_empty():
 		_done("gate")
 	if fighting:
+		if now == "coral" and not game.flow._bitten_here(game.flow.hand.position):
+			_hide()
 		if Input.get_vector("left", "right", "up", "down").length() > 0.05:
 			_done("step")
-		if game.flow.me.planted:
-			_done("aim")
+		if not (game.flow.me.jump and game.flow.me.paw):
+			_done("land")
 		if Input.is_action_just_pressed("end_turn"):
 			_done("end")
 
@@ -251,8 +250,6 @@ func _done(id: String) -> void:
 func _words(id: String) -> String:
 	if id == "move":                                 # shortcut: the kit has no sign for the stick, give it one in Style.NAMES
 		return "The left stick moves Tux" if Style.pad else "The arrow keys move Tux"
-	if id == "step":
-		return "The stick moves one tile" if Style.pad else "The arrow keys move one tile"
 	return LINES[id][1]
 
 

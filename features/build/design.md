@@ -48,11 +48,13 @@ The scar, the finds, their marks and the mark of the month come from the origina
 
 ### The ham
 
-- [ASSUMPTION] The owner asked for "a power up of some sorts to make him stronger and raise the gate". It is a ham, and there are two in a month: one in the lower town for the gates that wear a 3, and one at the kitten's end for the gates that wear a 4. The seed deals each to one of three spots, at the end of a climb.
-- [ASSUMPTION] A ham is eaten by touching it. It adds 1 to Push, for good, and it takes no slot. It costs a step of the day's light and is as loud as a find, so it is eaten in place of a find, a cat's act or a stop of the old cat's round. A Push find or the big tomcat opens the same gate and leaves the ham for another day, or for never.
-- [ASSUMPTION] A ham goes with the finds at dusk, and hangs there again the next morning. One stays at dusk and then costs nothing: the ham without which today's leader cannot be reached.
+- [ASSUMPTION] The owner asked for "a power up of some sorts to make him stronger and raise the gate", and then: "it is better to have them raised higher and open on next days as a progression? with new powerups gradually achieved by the Tux". The power-up is a ham, one on the second day and one on the third. Each adds 10 to Push, and the two western walls wear 12 and 22.
+- [ASSUMPTION] The first day has no ham, and no find and scar of that day reach a 12, so the gate says "not today". The second day's ham hangs in the lower town and opens the wall to the kitten's end, where that day's leader stands. The third day's hangs at the kitten's end and opens the way to the mole, with that day's leader. The seed deals each to one of three spots, at the end of a climb.
+- [ASSUMPTION] A ham is eaten by touching it and is as loud as a find. It takes no slot and costs no step of light, because the day cannot be won without it. One that was left hangs there the next day too.
 - [ASSUMPTION] An eaten ham stays eaten through a death. The owner lost a 4 that way and asked why it did not save. A find is still lost with the death that follows it.
-- [ASSUMPTION] On the last day a ham counts for nothing: the food is long gone and he is hungry again. So the table in rule 20 stays as it is, and no way out gets easier.
+- [ASSUMPTION] With a Push of 12 he bats crates and barrels, which weigh 4. In the hit of a batted thing a ham counts only 1.
+- [ASSUMPTION] On the last day a ham counts for nothing: the food is long gone and he is hungry again. So the table in rule 20 stays as it is, and no way out gets easier. The morning says so in words.
+- For the owner: after his first ham Tux is stronger than the big tomcat's 6, so the porch at the kitten's hole opens to Tux alone. The story has the tomcat open it. The story also has the second day's leader under the arcade, and it now always stands behind the western wall.
 
 ### The mark of the month
 
@@ -82,6 +84,8 @@ The scar, the finds, their marks and the mark of the month come from the origina
 | Worth of one, two, three of a mark | 1, 4, 7 | | Does a mixed row ever beat a set? It should not at the end, and it may on the days before. |
 | Scar | 1 | | |
 | Tux at the start | Hit 0, Leap 0, Push 2 | | |
+| A ham | 10 on a gate or a crate, 1 in a hit | Push | Does eating it feel like a power-up? |
+| The three walls | 2, 12, 22 | Push | Does a 12 on the first day read as "later"? |
 | Cloth bounce | 4.5 plus Leap | tiles | Does Leap 4 make the roofs too easy? |
 | The ways out | leader 20, wall 9, shutter 7 | | |
 | The marked way | leader 24, wall 11, shutter 9 | | The leader's 24 is a first guess for the balance work. |
@@ -117,6 +121,7 @@ The twelve finds, with their marks and conditions, are listed in [the balance](.
 
 ## History
 
+- 2026-12-31: the hams became the power-ups of the second and third day, 10 each, and the western gates wear 12 and 22 (they were 3 and 4, and the first day found nothing behind them).
 - 2026-12-31: a find and a ham are taken on touch, with no second of standing still.
 - 2026-12-30: designed, from the original design's build. The three numbers were fitted onto the current movement and fight.
 - 2026-12-30: after a cold read. Leap counts on cloth only, so that a row of Leap finds cannot open the road as well as the wall. A lesson is kept once its day reaches dusk. A death away from the three ways takes the nearest one for its scar.

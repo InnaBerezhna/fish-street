@@ -256,6 +256,27 @@ class PounceChip extends Pinned:
 		Style.draw_words(self, Vector2(34 + Style.width(_line, 30) + 18, 36), _outcome, 30, Style.GREY if weak else Look.MARIGOLD)
 
 
+## The shields over a cat in a fight, one for each move it has not used. The player reads how many bites it can still take without losing a heart.
+class KeptTag extends Pinned:
+	var kept := 0
+
+	func set_kept(n: int) -> void:
+		if n == kept:
+			return
+		kept = n
+		size = Vector2(maxi(1, kept) * 34.0, 38.0)
+		custom_minimum_size = size
+		queue_redraw()
+
+	func _draw() -> void:
+		for i in kept:
+			var c := Vector2(17.0 + i * 34.0, 18.0)
+			var shield := PackedVector2Array([c + Vector2(-12, -14), c + Vector2(12, -14), c + Vector2(12, 3), c + Vector2(0, 16), c + Vector2(-12, 3)])
+			draw_colored_polygon(shield, Look.TEAL)
+			shield.append(shield[0])
+			draw_polyline(shield, Look.INK, 4.0, true)
+
+
 ## One of the four move chips: the button, the move and what it would do right now.
 class MoveChip extends Control:
 	signal pressed
@@ -263,7 +284,6 @@ class MoveChip extends Control:
 	var result := ""
 	var usable := true
 	var hot := false
-	var teeth := false             # the dog bites back at this move: a coral plate beside its name
 	var button_name := ""
 	var _shake := 0.0
 	var _refusing := false
@@ -321,11 +341,6 @@ class MoveChip extends Control:
 		var title: Color = Look.INK if hot else (Look.PAPER if usable else Style.GREY)
 		Style.draw_move(self, Vector2(r.position.x + 24 + bw + 27, r.position.y + 27), 30.0, move, Look.INK if hot else (Look.MARIGOLD if usable else Style.GREY))
 		Style.draw_words(self, Vector2(r.position.x + 24 + bw + 52, r.position.y + 38), move.to_upper(), 28, title)
-		if teeth and usable:
-			var at := Vector2(r.position.x + 24 + bw + 66 + Style.width(move.to_upper(), 28), r.position.y + 9)
-			Style.draw_plate(self, Rect2(at, Vector2(Style.width("BITES", 26) + 46, 36)), Look.CORAL, Look.INK, 3, CLEAR)
-			draw_colored_polygon(PackedVector2Array([at + Vector2(12, 9), at + Vector2(24, 9), at + Vector2(18, 25)]), Look.INK)
-			Style.draw_words(self, at + Vector2(32, 27), "BITES", 26, Look.INK)
 		var line: Color = Look.INK if hot else (Look.MARIGOLD if usable else Look.PAPER)
 		if says():
 			var f := Style.text_font()
@@ -374,12 +389,11 @@ class FightChips extends Control:
 		size = custom_minimum_size
 
 	## What one move would do now. A move that cannot be used stays in its place, dim, with `result` as why.
-	func set_chip(move: String, result: String, usable := true, hot := false, teeth := false) -> void:
+	func set_chip(move: String, result: String, usable := true, hot := false) -> void:
 		var c: MoveChip = chips[move]
 		c.result = result
 		c.usable = usable
 		c.hot = hot
-		c.teeth = teeth
 		c.visible = true
 		_layout()
 
@@ -442,6 +456,7 @@ class Banner extends Control:
 	func _init() -> void:
 		add_to_group("button_names")
 		visible = false
+		z_index = 1                    # in front of the numbers over the animals
 
 	## `line` is a few words under the big one. `which` ("pile") shows that action's button and keeps the banner
 	## up until hide() is called; without it the banner leaves after `seconds`. One banner shows at a time: a new
@@ -883,20 +898,13 @@ class Hud extends Control:
 	func clear_rect() -> Rect2:
 		return _low.get_global_rect()
 
-	## What the player can do now besides the four moves. Walking: {"risk": why ending here would hurt, or "", "tag": the cat Tag goes to, "fish": how
-	## many small fish, "eat", "lure"}. Aiming: {"aim": the move, "more": other dogs in reach, "ends": why it would hurt where the cat ends}. {} takes it all away.
+	## What the player can do now besides the four moves: {"risk": why ending here would cost him, or "", "tag": the cat Tag goes to, "fish": how many small
+	## fish, "eat", "lure"}. {} takes it all away.
 	func set_board(now: Dictionary) -> void:
-		var aims: bool = now.has("aim")
 		var fish: int = now.get("fish", 0) if now.get("eat", false) or now.get("lure", false) else 0
-		bait.visible = fish > 0 or (aims and now.more)
-		tag.visible = aims or now.get("tag", "") != ""
+		bait.visible = fish > 0
+		tag.visible = now.get("tag", "") != ""
 		end.visible = not now.is_empty() and not card.visible
-		if aims:
-			bait.set_prompt("", "left or right: another dog")
-			tag.set_prompt("tag", "back")
-			end.set_prompt(now.aim, "do it" if now.ends == "" else "do it: " + now.ends)
-			end.danger = now.ends != ""
-			return
 		if fish > 0:
 			bait.set_prompt("bait", ("eat a fish: a heart (%d)" if now.get("eat", false) else "lay a fish for a dog (%d)") % fish)
 		if tag.visible:

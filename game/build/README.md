@@ -31,6 +31,7 @@ var build := Build.new()                       # one for each month
 
 - Ask for the numbers again after a find, a death, a new day, a cat that joins or leaves, and whenever catnip starts or ends: `flow.tux.hit`, `cat.leap` and `flow.push_more` are set to `number(...)`, not added to.
 - Add the scar (1) yourself. Push's own 2 is in `flow.gd`.
+- `HAM` is what a ham adds to Push: 10 on a gate or a crate. `batted()` is what a thing he bats gets of his Push, and there a ham counts 1.
 - Catnip also clears fear: the grey hearts are the month's.
 - Call `died()` before the morning is set up, and not for the opening's death: that month has no finds yet.
 

@@ -13,7 +13,7 @@ day.start(town, stage, cat, pack, dressed)  # a new morning, or the same one aga
 | Call | What it does |
 |---|---|
 | `day.light`, `day.small_fish`, `day.has_big` | read them; change them only through the calls below |
-| `day.spend(why) -> bool` | one step for "act", "stop" or "loud". False when none is left. A find spends its own |
+| `day.spend(why) -> bool` | one step for "act", "stop" or "loud". False when none is left. A find spends its own, and a ham costs none |
 | `day.offer_milk(hurt)` | whether Tux is missing a heart; milk waits until he is |
 | `day.drop_bait() -> bool` | puts a small fish down and tells the pack. False with none, or in the air |
 | `day.put_down()` | lays the big fish at his feet; nothing happens in the air |

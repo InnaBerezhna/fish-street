@@ -26,11 +26,11 @@ The first grey-box street had three kinds of dog (terrier, hound, leader) and it
 
 | Dog | Number | Weak to | Shrugs off | It can bite a cat | Its move in a fight |
 |---|---|---|---|---|---|
-| Terrier | 4 | Yowl | nothing | on the ground | **Chase.** A ring shows its reach. It runs to the nearest cat on the ground inside the ring and bites. If it can reach nobody, it yaps one more dog in, once. |
-| Hound | 8 | Bat | nothing | on the ground or on a low box (up to 2.5 tiles) | **Charge.** An arrow about 7 tiles long runs from the hound through the cat it picked. It runs that line even if the cat has left. A cat on the line is bitten. Another dog on the line: both go on their backs. A wall at the end: the hound goes on its back. |
-| Whippet | 6 | Pounce | Claw | on the ground | **Run down.** A ring of 5 tiles. It goes for the cat on the ground that is furthest from the other cats. It is faster than a cat carrying the big fish. |
-| Bulldog | 10 | Claw | Yowl | on the ground, within 2 tiles of its post | **Guard.** It does not chase. It bites whatever ends its turn within 2 tiles. It likes to stand under an awning or in a doorway, where nothing can drop on it. |
-| Leader | 12, 15, 18 on the three days; 20 on the last day | dealt by the seed | dealt by the seed | on the ground or on a low box | **Ram.** It bites a cat on the ground in reach. If the cat it wants stands on something low, it rams that thing: the cat is shaken off to the ground, loses no heart, and has no jump on its next turn. It holds the big fish and drops it when it is flattened. |
+| Terrier | 4 | Yowl | nothing | on the ground | **Snap.** It jumps at the place where the cat stood as the round began and bites three tiles by three there. With nobody in reach it only comes nearer. |
+| Hound | 8 | Bat | nothing | on the ground or on a low box (up to 2.5 tiles) | **Charge.** A line of 7 tiles, two wide, through the place where a cat stood. It runs that line even if the cat has left, and stands open when it bites nobody. Another dog on the line: both go on their backs. A wall at the end: the hound goes on its back. |
+| Whippet | 6 | Pounce | Claw | on the ground | **Dash.** A line like the hound's, at the cat on the ground that is furthest from the others. It stands open when it bites nobody. |
+| Bulldog | 10 | Claw | Yowl | on the ground, within 2 tiles of its post | **Guard.** It does not chase. It snaps at a cat that began the round near its post, and else it waits. It likes to stand under an awning or in a doorway, where nothing can drop on it. |
+| Leader | 12, 15, 18 on the three days; 20 on the last day | dealt by the seed | dealt by the seed | on the ground or on a low box | **Lunge, ram, leap, howl**, in a row of its own (the fight's rule 16d). A ram shakes a cat off something low: it falls to the ground and loses no heart. It holds the big fish and drops it when it is flattened. |
 
 10. Each of the four common kinds is the lesson for one move: the terrier for Yowl, the hound for Bat, the whippet for Pounce, the bulldog for Claw.
 11. The first day has terriers and hounds. The whippet arrives on the second day and the bulldog on the third. [ASSUMPTION]
@@ -91,8 +91,8 @@ The table of kinds owns the dogs' numbers, weak points, shrugs and reach. Shared
 
 - [ASSUMPTION] Rule 9, and "the pack follows" in the list of what Ship 1 must do: a dog that came out for the big fish smells it from 14 tiles, at any height, on a cat that runs. It comes under him at its run, as near as the lanes go, and waits there. Seven seconds after he sneaks, stands still or is out of reach it goes back to its round. From the story: "nothing chases a cat that does not run". It notices and bites by rules 2 to 4 only, so a roof is still safe and whatever knocks him off it is not. A bot's roof way home with the fish had met nothing.
 
-- [ASSUMPTION] Every ring is smaller than the 8 tiles a cat can go in its turn (it was 6), so there is always a safe place to end it: terrier and leader 4, whippet 5, bulldog 3. The whippet's was 9, and the owner asked whether that was fair. The hound's line of 7 is stepped off to the side.
-- [ASSUMPTION] A leader's moves take turns: the ram, a **lunge** along a line of 7 tiles that a wall ends with the leader on its back, a **leap** at the cat highest up, and a **howl**. It stops at the sea's edge. Which day has which, its guard, its call and its anger at half its number are the fight's rules 16b to 16f. The numbers in the table above are the least a leader has: more cats and more finds raise them, but not on the last day.
+- [ASSUMPTION] A dog's teeth are a small shape at the place where a cat stood as the round began, and not a ring round the dog: three tiles by three, or a line. A cat runs 8 tiles in its turn, so there is always somewhere to be. Two dogs that snap at one cat land beside each other, not on the same tiles. Before it, coral covered up to nine tenths of the ground.
+- [ASSUMPTION] A leader's moves take turns: a **ram** three tiles wide, a **lunge** along a line of 7 tiles that a wall ends with the leader on its back, a **leap** at the cat highest up, and a **howl**. It stops at the sea's edge. Which day has which, its guard, its call and its anger at half its number are the fight's rules 16c to 16f. The numbers in the table above are the least a leader has: more cats and more finds raise them, but not on the last day.
 - [ASSUMPTION] While Tux walks with the old cat, a dog on its round stands still and lets the two pass when they are within 3 tiles.
 - Built in `game/dogs/`: sight, smell, hearing, rounds, bait, the pack, and the leader's traits: light sleeper, hungry, under cover and never alone in the street, collared and old in `game/rules/`. A dog runs to a noise, looks round for 7 s and goes back. A chase aims ahead of a running cat.
 - [ASSUMPTION] The hound beside a leader that is never alone lies on the next tile and is a plain 8. A collar does not halve a pile-on.
@@ -105,6 +105,7 @@ The table of kinds owns the dogs' numbers, weak points, shrugs and reach. Shared
 
 ## History
 
+- 2026-12-31: a dog in a fight bites a small shape where a cat stood, and a miss costs it ([the fight](../fight/design.md), rules 14 to 16b). The rings are gone.
 - 2026-12-30: designed. Terrier, hound and leader carried over from the grey-box street; weak points, shrugs, shown moves, whippet, bulldog and traits added.
 - 2026-12-30: after a cold read. The original design's cap on perches over a leader is back, as rule 16. The last leader is 24 only when the road is the mark and Tux holds two Hit finds.
 - 2026-12-30: found while building: noise, chase and faster speeds in code.

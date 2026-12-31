@@ -39,11 +39,11 @@ static func nodes(graph: AStar3D, first: int, far: float) -> Dictionary:
 	return steps
 
 
-## The three tiles by three round a place, with the floor or the roof nearest its height: where a leader comes down.
-static func patch(town: Object, at: Vector3) -> Dictionary:
+## The tiles round a place, three by three or `far` each way, with the floor or the roof nearest its height: where a dog comes down.
+static func patch(town: Object, at: Vector3, far := 1) -> Dictionary:
 	var out := {}
-	for x in range(-1, 2):
-		for z in range(-1, 2):
+	for x in range(-far, far + 1):
+		for z in range(-far, far + 1):
 			var t := tile(at) + Vector2i(x, z)
 			var y: float = Collide.height_at(town, t.x + 0.5, t.y + 0.5, at.y + 1.0)
 			if not is_nan(y) and absf(y - at.y) < 1.5:
@@ -86,14 +86,14 @@ static func ring(ground: RefCounted, town: Object, from: Vector3, far: float, up
 
 
 ## The line of a charge: `far` tiles from the dog, as far as what stops it. `up`: how high it bites.
-static func line(town: Object, from: Vector3, dir: Vector3, far: float, up: float) -> Dictionary:
+static func line(town: Object, from: Vector3, dir: Vector3, far: float, up: float, wide := LANE) -> Dictionary:
 	var out := {}
 	var end := from + dir * far
-	for x in range(floori(minf(from.x, end.x) - 1.0), floori(maxf(from.x, end.x) + 1.0) + 1):
-		for z in range(floori(minf(from.z, end.z) - 1.0), floori(maxf(from.z, end.z) + 1.0) + 1):
+	for x in range(floori(minf(from.x, end.x) - 2.0), floori(maxf(from.x, end.x) + 2.0) + 1):
+		for z in range(floori(minf(from.z, end.z) - 2.0), floori(maxf(from.z, end.z) + 2.0) + 1):
 			var d := Vector3(x + 0.5 - from.x, 0, z + 0.5 - from.z)
 			var along := d.dot(dir)
-			if along < -0.3 or along > far + 0.3 or (d - dir * along).length() > LANE:
+			if along < -0.3 or along > far + 0.3 or (d - dir * along).length() > wide:
 				continue
 			var y: float = Collide.height_at(town, x + 0.5, z + 0.5, from.y + up)
 			if not is_nan(y):

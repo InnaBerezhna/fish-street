@@ -847,7 +847,7 @@ func _flat(a: Vector3, b: Vector3) -> float:
 ## these are the kit's own edges, with the moves levels/checks/check_lib.gd gives a cat that does not climb.
 func _build_graphs() -> void:
 	var nav := Nav.new()
-	nav.build(_town, {"push": Deal.STRENGTH[-1]})              # the gates of the walls are ways, the kitten's is not
+	nav.build(_town, {"push": Deal.STRENGTH[-1], "closed": Deal.NO_WAY})      # the gates of the walls are ways, the kitten's is not
 	var ground := AStar3D.new()
 	var hops := AStar3D.new()
 	var leaps := AStar3D.new()

@@ -1,5 +1,5 @@
 extends "res://levels/checks/deal_checks.gd"
-## Writes levels/deal/ways.gd: for every leader's post, and for each set of gates that Tux can go through, the quickest
+## Writes levels/deal/ways.gd: for every leader's post and every ham's spot, and for each set of gates that Tux can go through, the quickest
 ## ground way and the quickest roof way from home. The deal puts trouble on them. Run it after the map changes.
 ##   godot --headless --path . --script res://levels/deal/make_ways.gd
 
@@ -10,6 +10,12 @@ func _initialize() -> void:
 	var out := "extends RefCounted\n## Written by levels/deal/make_ways.gd from the map. Do not edit: run that script again.\n## \"post, open gates\": the quickest ground way, roof way and way of all from home, as x, z, height for each tile.\n\nconst WAYS := {\n"
 	for gate: String in maps:
 		var mp: Dictionary = maps[gate]
+		for th: Dictionary in town.things_of(["ham"]):
+			var at: int = mp.nav.node_at(th.x, th.z)
+			var g := flat(mp.nav, way(mp, mp.home, at, 0))
+			if not g.is_empty():
+				out += "\t\"%s %s\": {\"ground\": %s,\n\t\t\"roofs\": %s,\n\t\t\"fast\": %s},\n" % [Deal.ham_name(th), gate, str(g).replace(" ", ""),
+					str(flat(mp.nav, way(mp, mp.home, at, 2))).replace(" ", ""), str(flat(mp.nav, mp.nav.path(mp.nav.search([mp.home]).prev, at))).replace(" ", "")]
 		for th: Dictionary in town.things_of(["leader"]) + town.things_of(["last"]).filter(func(l: Dictionary) -> bool: return l.kinds == "L"):
 			var to := post_node(mp, {"day": 3 if th.type == "last" else 0, "leader": th})
 			var g := flat(mp.nav, way(mp, mp.home, to, 0))

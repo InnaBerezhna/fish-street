@@ -36,24 +36,27 @@ var walk_edges := 0
 
 var leap := 0
 var push := 2
+var closed := []                 # weights that stay shut to it however hard it pushes
 
 var _t: Dictionary
 var _tf: Dictionary
 var _tb: Dictionary
 
 
-## opts: leap (added to every bounce off cloth), push (the heaviest gate this cat opens; Tux starts at 2).
+## opts: leap (added to every bounce off cloth), push (the heaviest gate this cat opens; Tux starts at 2),
+## closed (weights that are no way for it: the shutter, the kitten's porch).
 func build(t: TownScript, opts := {}) -> void:
 	town = t
 	leap = int(opts.get("leap", 0))
 	push = int(opts.get("push", 2))
+	closed = opts.get("closed", [])
 	_t = M.table()
 	_tf = M.table(true)
 	_tb = M.bounce_table(leap)
 	base.resize(t.w * t.d)
 	base.fill(-1)
 	for i in t.w * t.d:
-		if t.standable(i) and t.gate_weight(i) <= push:
+		if t.standable(i) and t.gate_weight(i) <= push and not t.gate_weight(i) in closed:
 			base[i] = _node(i, t.top[i], 0 if t.is_dog_ground(i) else (1 if t.is_ground(i) else 2),
 				t.cell[i] == TownScript.BLOCK and TownScript.BLOCKS[t.block_name(i)][0] == "narrow", false, -1)
 	for i: int in t.thin:
@@ -135,7 +138,7 @@ func _wall(i: int, y: int) -> bool:                   # is this tile solid above
 	var c := town.cell[i]
 	if town.arch.has(i) and y >= town.ground[i] + 4:
 		return true                                   # the stone over a gate, shut or open
-	if c == TownScript.GATE and town.btype[i] > push:
+	if c == TownScript.GATE and (town.btype[i] > push or town.btype[i] in closed):
 		return y < town.ground[i] + 4                 # a shut gate is a grille 4 tiles high
 	return c == TownScript.CLIFF or (c != TownScript.SEA and c != TownScript.VOID and town.top[i] > y)
 

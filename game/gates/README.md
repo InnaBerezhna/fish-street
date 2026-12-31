@@ -25,7 +25,7 @@ gates.try(cat.position, push)
 | `opened(gate)` | sent once, as the leaf starts to swing |
 
 - **Opened:** the leaf turns on its post, away from the paw, with `gate_hinges`. Its body leaves the solid ground at once, and its tiles in `town` become lane or stairs, as `Deal.apply` leaves an open gate, so a batted thing rolls through.
-- **Refused:** `dull_knock`, and the fight's own chip shakes over the gate for about two seconds: "2 on 6 NOT ENOUGH".
+- **Refused:** `dull_knock`, and a line over the gate says what it needs, for example "GATE NEEDS 12, YOU PUSH 2", and on a day without a ham that it is not for today.
 - **Why `start` comes first:** the dogs' and the cats' graphs read `town`. Called after them, a gate opened before the death would still be a way for the dogs.
 
 **The dogs.** [ASSUMPTION] The game builds `pack.ground` again on `opened`, so a dog follows through a gate that Tux opened. Before, the way home with the fish would have been safe from the gate on.

@@ -7,7 +7,6 @@ const Animal := preload("res://look/animals/animal.gd")
 const Pickup := preload("res://look/town/props_pickup.gd")
 const Fx := preload("res://look/fx/fx.gd")
 const Collide := preload("res://levels/collide/collide.gd")
-const Deal := preload("res://levels/deal.gd")
 
 const STEPS := 3
 const REACH := 0.6          # [ASSUMPTION] this near the middle of its tile, Tux touches a thing, and has it. The owner: "just on the impact"
@@ -47,7 +46,6 @@ var _taken := false         # it has been picked up once
 var _won := false
 var _hurt := false
 var home_yet := func(_tag: String) -> bool: return true      # is the cat of that place there? If not, Tux sleeps there alone, once he lays the fish down on it
-var _wall := 0              # the heaviest gate between home and today's leader
 
 
 ## A new morning, or the same one again. Call it after pack.start(), which makes new dogs.
@@ -78,7 +76,6 @@ func start(town, stage: Dictionary, cat: CharacterBody3D, pack: Node3D, _dressed
 	for gate: Dictionary in stage.gates:              # [ASSUMPTION] what the big tomcat's 6 is for: the kitten's milk, at the back of its porch
 		if gate.hole:
 			_lay("milk", Vector3(gate.x + 1.5, town.top[gate.tiles[0]], gate.z + 0.45))
-	_wall = Deal.needs(stage.gates, town.things_of(["home"])[0].x, stage.leader.x)
 	for row: Dictionary in stage.hams:                # `eaten`: how many of them are gone, and he eats them in order
 		if int(row.which) > eaten:
 			_lay("ham", _middle(row), row)
@@ -271,7 +268,7 @@ func _take(thing: Dictionary) -> bool:
 			find_taken.emit(thing.find, thing.at)
 		"ham":
 			Sound.play("find_taken", thing.at)
-			spend("ham")                     # story: "taking a find that makes you stronger" moves the sun
+			# [ASSUMPTION] it costs no step: the day's leader stands behind the gate it opens, so there is nothing to choose
 			ham_eaten.emit(thing.find, thing.at)
 	return true
 
@@ -296,8 +293,8 @@ func _set_light(left: int) -> void:
 	Sound.play("light_spent")
 	light_changed.emit(light)
 	if light == 0:
-		# [ASSUMPTION] a ham goes with the finds, but for one that opens the way to today's leader: without it the day could not be won
-		for thing: Dictionary in _things.filter(func(t: Dictionary) -> bool: return t.what == "find" or (t.what == "ham" and int(t.find.which) + Deal.STRENGTH[0] > _wall)):
+		# [ASSUMPTION] a ham stays when the finds go: without it the day could not be won
+		for thing: Dictionary in _things.filter(func(t: Dictionary) -> bool: return t.what == "find"):
 			thing.node.queue_free()
 			_things.erase(thing)
 		dusk.emit()

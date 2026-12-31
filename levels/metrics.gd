@@ -54,6 +54,11 @@ const CAM_FOV := 40.0
 const SCREEN_W := 31.0
 
 # --- dogs in the street, from the dogs note; sight length and speed from the grey-box street ---
+## [ASSUMPTION] What the walls' gates wear, by the number their place file gives them. The owner: "the gates are 3 and 4 and they hold nothing behind
+## them - it is better to have them raised higher and open on next days as a progression". No find of the day before reaches the next one: 2 and the
+## best three finds and a scar are 10. shortcut: raised here because the place files are machine B's, write 12 and 22 there and this goes.
+const GATE := {3: 12, 4: 22}
+
 const DOG := {
 	"terrier": {"n": 4, "see": 5.0, "fov": 1.1, "speed": 6.8, "bite_up": 1.3, "weak": "yowl", "shrug": "", "bite": 1.0, "move": 4.0},
 	"hound": {"n": 8, "see": 6.0, "fov": 1.0, "speed": 8.2, "bite_up": 2.5, "weak": "bat", "shrug": "", "bite": 1.2, "move": 7.0},
