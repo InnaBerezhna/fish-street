@@ -108,6 +108,8 @@ const DATA := {
 		["block", 38, 24, 1, 1, 2, "crate"],
 		# boats in the basin: decks that carry a cat across the water
 		["jetty", 46, 25, 3, 2, 0],
+		# a boat moored at the foot of the harbour light: the west half of its net
+		["jetty", 57, 29, 3, 5, 0], ["block", 57, 29, 3, 5, 2, "boat"],
 	],
 	"things": [
 		# the fish shop: a way out

@@ -45,12 +45,15 @@ const DATA := {
 		["yard", 46, 24, 8, 2, 0], ["yard", 54, 24, 3, 6, 0], ["sea", 46, 26, 8, 2],
 		["ground", 57, 23, 3, 9, 0],
 		["block", 57, 23, 3, 9, 13, "seawall"],
-		# --- the harbour light in the inlet: a ladder of twos over the water, with the grey cat's perch on top ---
-		["jetty", 0, 30, 1, 4, 0],
-		["block", 0, 33, 1, 1, 2, "mast"],
-		["block", 0, 32, 1, 1, 4, "mast"],
-		["block", 0, 31, 1, 1, 6, "mast"],
-		["block", 0, 30, 1, 1, 8, "mast"],
+		# --- the harbour light in the inlet: a ladder of twos over the water, each step two wide, with the grey cat's perch on top ---
+		["jetty", 0, 29, 2, 5, 0],
+		["block", 0, 33, 2, 1, 2, "cabin"],
+		["block", 0, 32, 2, 1, 4, "chimney"],
+		["block", 0, 31, 2, 1, 6, "cabin"],
+		["block", 0, 29, 2, 2, 8, "chimney"],
+		# its net: this shed, the raft and the boat in the Fish Market catch a cat that slips. Open water is left north of the top.
+		# By the graph a cat with the big fish cannot jump here from the quay or the roofs. In play a long jump from the roof edge lands on the boat
+		["jetty", 2, 30, 3, 2, 0], ["block", 2, 30, 3, 2, 4, "shed"], ["jetty", 2, 29, 1, 1, 0], ["block", 2, 29, 1, 1, 2, "crate"],
 		# --- the sea road: boats and rafts moored in front of the square, from the wet sand to the harbour light.
 		# It lies four tiles off the quay: a cat jumps that, a cat with the big fish does not, so with the fish it is the whole road ---
 		["jetty", 50, 31, 2, 2, 0],
@@ -62,7 +65,7 @@ const DATA := {
 		["jetty", 18, 32, 1, 1, 0],
 		["jetty", 13, 32, 3, 2, 0], ["block", 15, 32, 1, 2, 2, "crate"],
 		["jetty", 7, 32, 3, 2, 0],
-		["jetty", 2, 32, 2, 2, 0],
+		["jetty", 2, 32, 3, 2, 0],
 		# --- things standing in the square, all long from north to south so nothing hides the floor behind it ---
 		["block", 14, 24, 2, 4, 2, "boat"],
 		["block", 28, 16, 4, 1, 2, "counter"], ["block", 26, 16, 2, 1, 2, "crate"], ["block", 32, 16, 2, 1, 2, "crate"],
@@ -210,6 +213,7 @@ const DATA := {
 		["tiles", 11, 20, 1, 4, "a cracked strip on the roof over the west quay"],
 		["puddle", 54, 29, 3, 1, "wet sand at the water's edge: a running cat slides"],
 		# the sea edge
+		["kerb", 0, 29, 2, 1],     # behind the top of the harbour light: a cat that lands running stops here
 		["kerb", 6, 27, 3, 1], ["kerb", 10, 27, 14, 1], ["kerb", 24, 27, 12, 1], ["kerb", 36, 27, 10, 1],
 		# what this place teaches
 		["beat", 26, 11, "1 teach: from the low wall the whole square is seen, and nothing in it is higher than a 4."],

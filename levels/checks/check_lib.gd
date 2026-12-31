@@ -101,9 +101,12 @@ func check_usable() -> Dictionary:
 		var i := town.idx(th.x, th.z)
 		var why := ""
 		match th.type:
-			"hide", "puddle", "kerb":
+			"hide", "puddle":
 				if not town.is_ground(i):
 					why = "is not on ground"
+			"kerb":                                            # on a quay, or on a top over the sea
+				if not town.standable(i):
+					why = "has nothing to stand on"
 			"dog", "pack", "old", "last":
 				for p: Vector2i in th.round:
 					if not (town.is_ground(town.idx(p.x, p.y)) if th.type == "old" else town.is_dog_ground(town.idx(p.x, p.y))):
