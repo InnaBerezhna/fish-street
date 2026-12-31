@@ -27,6 +27,8 @@ The owner asked: "make sure that UI is not cluttered at all ... it must be usefu
 - [ASSUMPTION] Everything else shows when it changes, for about three seconds, or while the look button is held. The look button is the left trigger or Tab, and neither does anything else.
 - In a fight at rest the screen shows the hearts, whose turn it is, end the turn, all four moves each with one line (what it would do now, or why it cannot be used), a number for each fighter, a next-move line for each dog and the weak point of the aimed dog. Until the first playtest only the move in focus had a line, and the player could not tell what the others would do.
 - [ASSUMPTION] In a fight the second line of a dog's chip (its four marks) shows only on the dog being aimed at.
+- [ASSUMPTION] A leader wears its guard as a row of shields under its number, and a broken piece is a dark one. A chip whose move will be bitten back says BITES. A teal wedge behind a dog is the side its teeth do not reach.
+- [ASSUMPTION] With another cat in the fight a panel at the bottom left has a row for each cat: its name, its hearts, and whether its Pounce and its paw move are left. The cat in hand has the marigold edge.
 - [ASSUMPTION] At rest a leader shows only its number. Its trait word shows on the dog being aimed at, in a fight, and while the look button is held.
 - A move that cannot be used stays in its place, dim, and its line says why. A refused press shakes it. Until the first playtest it was hidden, and chips that came and went read as confusing. [ASSUMPTION] Outside a fight an action that cannot be used is still not shown.
 - [ASSUMPTION] Every prompt shows the device last used and switches at once, with brand-neutral pad glyphs.

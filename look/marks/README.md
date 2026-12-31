@@ -9,6 +9,7 @@
 | `Marks.stand(parent, safe)` | teal ring under the cat; coral with teeth when not safe | whether ending the turn here costs a heart |
 | `Marks.landing(parent)` | teal ring with four ticks, on a dog | where the pounce lands |
 | `Marks.bite(parent, radius)` | coral ring with teeth | how far the bite reaches |
+| `Marks.back(parent, radius)` | teal wedge behind a dog | the side its teeth do not reach |
 | `Marks.charge(parent, length)` | coral arrow | the line the dog will charge along |
 | `Marks.round_marks(parent, path, pack)` | cream dots; coral diamonds if `pack` | where the dog walks, to time a crossing |
 | `Marks.death(parent)` | coral cross | where Tux died |

@@ -67,7 +67,9 @@ Marks on the ground are yours to show and hide:
 | End of turn | `hud.set_end_turn(risk)`: `""` is safe, else coral and "end: risk" | not end on a dog's line |
 | Second cat's hearts | `hearts.set_caption(cat_name)` on a `Hud.Hearts` | know whose hearts these are |
 | Closing card | `hud.card.set_result(turns, biggest, chain, hearts_lost)` | read the fight; it hides chips and labels |
+| The party | `hud.party.set_party([{"name", "hearts", "whole", "jump", "paw", "now"}])`; hidden for one cat | see who can still act, and who is one bite from out |
 | Number, next move, weak point | `t := Fight.DogTag.new(); t.set_dog(n, "bite", "weak to ?", strong); t.pin(cam, body, lift)`; `t.set_aimed(true)` on the one target; in the street pass the number only | choose a target |
+| A leader's guard | `t.set_guard(left, whole)`: a row of shields under the number, 0 of 0 hides it; `hud.chips.set_chip(..., true)` puts BITES on a chip | how many hits until it goes over; whether this one is answered |
 | Pounce reading | `Fight.PounceChip.new()`, `set_pounce(hit, on, outcome)`, `pin(...)` | decide to climb higher |
 | Number from a hit | `h := Fight.HitNumber.new(); add_child(h); h.set_hit(n); h.pin(cam, body, lift)` | see how hard it landed |
 | Street display | `town := Hud.Town.new()`; `town.rest()` hides what is timed; `town.set_look(on)` (it reads LT and Tab itself), signal `looked`; save `town.learned` | see what matters now |

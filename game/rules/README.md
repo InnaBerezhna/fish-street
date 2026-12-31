@@ -50,6 +50,10 @@ fight.over()                            # "" | "won" | "lost" | "left"
 - One dog at a time, for the timed dodge: `next_dog(geo)` returns the next event or `{}`. Where it holds `chances` (`[{cat, to}]`), call `settle(event, in_time)` before the next one. After the last dog, `callers(geo)`. `dogs_side(geo)` does all three and asks `geo.dodges(dog, cat)`.
 - `geo.danger(dog, cat) -> bool`: with it the drawn tiles decide who is bitten, and the rings do not.
 - A dog's `open` makes any hit floor it until its next move. A leader's `wind` is the number it stands up with once.
+- `strike()` returns `answer`: the dog bites back at this Claw. Call `fight.answer(cat, dog, out, geo)`, show the event as one of the dogs' side, and `settle()` it. `fight.answers()` says it before the blow, for a chip.
+- `dog.face` is where its teeth are and `fight.from_behind(cat, dog, move)` whether a blow comes from its back. Call `fight.watch()` each frame of the cats' side: a leader turns with the cat in `dog.eyes`.
+- A leader's `guard` is the pieces left of `guard_full`. `preview().pieces` is what a hit breaks. `moves` is its row of moves (`ram`, `lunge`, `leap`, `howl`). `geo.howl(dog) -> Array` gives the dogs a howl brings, and an event with `leap` is a leap: show it there and back.
+- `fight.pile_dogs()` and `fight.pile_sum(dog)` say on whom a pile-on would land and for how much.
 - `players.gd` plays a fight on paper as a careless, a new and a practised player: `Players.fights(who, foes, tux)`.
 - When `fight.loud` turns true, spend the step of light. A fight that was left and begun again: set `round` to the old one before the first `begin_cats_side()`.
 - The hounds with a cat on their line act first, then leaders, then the rest from the shortest ring to the longest. A dog goes for a cat not yet bitten on this side, and one with no cat in its ring runs nearer.

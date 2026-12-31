@@ -170,13 +170,37 @@ func _run() -> void:
 	await _wait(0.03)
 	await _slam()
 	await _wait(0.3)
-	_ok(flow.facts[small].n == 17, "his slam of 2 with a timed press is 3: 20 to %d" % flow.facts[small].n)
+	_ok(flow.facts[small].n == 16, "his slam of 2 from behind with a timed press is 4: 20 to %d" % flow.facts[small].n)
 	flow.facts[small].n = 2
 	flow.me.jump = true
 	await _slam()
 	await _wait(0.3)
 	_ok(flow.facts[small].state == "flat", "his body slam is 2 on the ground and flattens it: %d %s" % [flow.facts[small].n, flow.facts[small].state])
 	_ok(tom.is_on_floor(), "and he does not bounce")
+	# the owner: "because the cats were far away the game never lets me finish the move"
+	main.morning()
+	await _wait(0.3)
+	small = _dog("terrier")
+	small.frozen = true
+	main.beside = [tom]
+	tom.put(cat.position)
+	cat.put(small.position + way * 1.0)
+	await _wait(0.3)
+	flow._sync()
+	flow._open(small, "faceoff")
+	flow.facts[small].n = 20
+	await _wait(0.6)
+	_ok(tom.is_on_floor() and Rules.flat_dist(tom.position, small.position) <= flow.GATHER + 0.5 and tom.look.position.length() < 0.1,
+		"a cat that was streets away has leapt in, %.1f from the dog" % Rules.flat_dist(tom.position, small.position))
+	flow._end_turn()
+	await _wait(0.3)
+	_ok(flow.hand == tom, "and has its turn")
+	tom.put(Vector3(tom.position.x, -6.0, 40.0))       # off the quay
+	flow._end_turn()
+	await _wait(8.0)
+	_ok(flow.fight == null or (flow.fight.round == 2 and not flow.busy), "a cat that fell into the sea does not hold the turn up")
+	_ok(tom.position.y > -1.0, "and it is out of the water: %s" % tom.position)
+	flow._close()
 	main.beside = []
 	tom.queue_free()
 
@@ -231,7 +255,7 @@ func _run() -> void:
 	await _wait(0.8)
 	var b: Dictionary = flow.facts[boss]
 	_ok(flow.fight != null and flow.fight.start == "faceoff" and b.state == "up" and b.n == 11, "an unseen drop of 2 on the leader is a face-off, and its guard takes half of it: %s %s %d" % [flow.fight.start if flow.fight != null else "no fight", b.state, b.n])
-	_ok(Rules.preview(b, b.weak, 2).result == "back", "and a hit of 2 with its weak point, %s, puts it on its back" % b.weak)
+	_ok(Rules.preview(b, b.weak, 2).pieces == 3 and b.guard < b.guard_full, "and a hit of 2 with its weak point, %s, takes three pieces of its guard" % b.weak)
 	# story: a leader that kills him with a trick he did not know has that trick written down
 	var trick: String = b.weak
 	_ok(flow.learned.get("leader", {}).get(trick, "") != "weak", "he does not know the leader's weak point yet")
@@ -307,6 +331,7 @@ func _run() -> void:
 	_ok(bitten > 60, "and the dogs still bite: %d" % bitten)
 
 	await _grey()
+	await _deeper(main.cat, main.flow)
 	await _tiles(flow)
 
 	print("RESULT failed=%d" % failed)
@@ -370,7 +395,7 @@ func _timed(cat: CharacterBody3D, flow: Node) -> void:
 		if at[2] != "mashed":
 			continue
 		cat.put(dog.position + Vector3(0.9, 0, 0))
-		await _wait(0.2)
+		await _wait(1.5)                               # it has bitten back at the Claw before
 	flow.tux.paw = true
 	flow.paw("claw")
 	flow._end_turn()
@@ -379,6 +404,70 @@ func _timed(cat: CharacterBody3D, flow: Node) -> void:
 	flow._close()
 	await _wait(0.3)
 	_ok(flow._swing == "" and flow.fight == null, "a fight that closes under a swipe leaves nothing behind")
+
+
+## The deeper fight in the street: teeth in front, a soft back, a leader's guard, its leap and its howl.
+func _deeper(cat: CharacterBody3D, flow: Node) -> void:
+	main.morning()
+	await _wait(0.3)
+	var boss := _dog("leader")
+	if boss == null:
+		boss = main.pack.dogs.filter(func(d: Node3D) -> bool: return d.kind == "leader")[0]
+	boss.frozen = true
+	cat.put(boss.position + Vector3(1.0, 0, 0))
+	await _wait(0.2)
+	flow._sync()
+	flow._open(boss, "faceoff")
+	var d: Dictionary = flow.facts[boss]
+	d.merge({"weak": "bat", "shrug": "yowl", "n": 40}, true)
+	flow.fight.dogs = [d]
+	flow.tux.hearts = 3
+	await _wait(0.2)
+	_ok(d.guard == flow.GUARDS[main.index] and flow.tags[boss].guard_full == d.guard, "the leader's guard shows its pieces: %d" % d.guard)
+	_ok(flow._chips.claw[3], "the Claw's chip says that it bites back")
+	flow.paw("claw")
+	await _wait(0.3)
+	_ok(flow.busy and flow._waits, "a Claw to its teeth is answered at once, and the jump is the dodge")
+	await _wait(1.5)
+	_ok(not flow.busy and flow.hand.control and flow.tux.hearts == 2 and flow.fight.side == "cats", "it cost a heart, and it is still his turn: %d" % flow.tux.hearts)
+	_ok(d.guard == d.guard_full - 1, "and the Claw took a piece: %d of %d" % [d.guard, d.guard_full])
+	# broken: it lies, and the chips, the tag and the tiles know it
+	d.guard = 1
+	flow.tux.paw = true
+	cat.put(boss.position + Vector3(1.0, 0, 0))
+	await _wait(0.2)
+	flow.paw("claw")
+	await _wait(0.4)
+	_ok(d.state == "back" and boss.down == "back" and flow._bites.is_empty() and flow.fight.pile_offered(), "its last piece broken it lies there, bites nowhere, and the pile-on is offered: %s" % d.state)
+	flow._end_turn()
+	await _wait(2.0)
+	_ok(d.state == "back" and flow.fight.round == 2, "it lies through the dogs' side")
+	# a leap at a cat on a roof, and back
+	d.merge({"state": "up", "guard": 5, "down": 0, "moves": ["leap"], "beat": -1}, true)
+	boss.set_down("")
+	flow._end_turn()
+	await _wait(2.5)
+	var stood := boss.position
+	_ok(d.plan.word == "leap" and flow._bites[boss].size() >= 4, "it shows where it will come down: %d tiles" % flow._bites.get(boss, {}).size())
+	flow.tux.hearts = 3
+	flow.tux.jump = false
+	flow._end_turn()
+	await _wait(3.0)
+	_ok(flow.tux.hearts == 2 and boss.position.distance_to(stood) < 0.1, "who stays there is bitten, and it is back at its place: %d hearts, %.1f away" % [flow.tux.hearts, boss.position.distance_to(stood)])
+	# a howl
+	d.merge({"moves": ["howl"], "beat": -1, "guard": 3}, true)
+	flow._end_turn()
+	await _wait(2.5)
+	flow.tux.hearts = 3
+	_ok(d.plan.word == "howl" and flow.tags[boss].next_move == "howl: break 2", "it says how to stop the howl: \"%s\"" % flow.tags[boss].next_move)
+	var had: int = flow.fight.active().size()
+	d.guard = 3
+	flow._end_turn()
+	await _wait(2.5)
+	_ok(d.guard == 5 and flow.fight.active().size() == had + flow.HOWLS, "a howl mends two pieces and brings %d dogs: %d, %d" % [flow.HOWLS, d.guard, flow.fight.active().size() - had])
+	flow._close("left")
+	main.morning()
+	await _wait(0.3)
 
 
 ## A new morning may start at any moment of the dogs' side: a dog's run, Tux's dodge, the pause after a move.
@@ -475,7 +564,7 @@ func _tiles(flow: Node) -> void:
 		var d: Dictionary = flow.facts[body]
 		var from: Vector3 = body._loop[randi() % body._loop.size()]
 		body.position = from
-		d.merge({"kind": ["terrier", "hound", "whippet", "bulldog", "leader"][n % 5], "pos": from, "state": "up", "gone": false, "lunge": n % 2 == 0, "misses": 0}, true)
+		d.merge({"kind": ["terrier", "hound", "whippet", "bulldog", "leader"][n % 5], "pos": from, "state": "up", "gone": false, "beat": n % 2, "misses": 0}, true)
 		var graph: AStar3D = main.cats.steps("tux")
 		var start: Vector3 = graph.get_point_position(graph.get_closest_point(from + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3))))
 		var tux: Dictionary = flow.tux
@@ -556,6 +645,8 @@ func _bait(cat: CharacterBody3D, flow: Node) -> void:
 	hound.look.feel.state = ""
 	flow._open(hound, "faceoff")
 	flow.fight.dogs = [d]                              # alone, so that nobody else bites or eats
+	d.face = Rules._flat_dir(spot, hound.position)
+	await _wait(0.3)
 	await _press_bait()
 	_ok(main.today.small_fish == 3 and not flow.hud.bait.visible and d.bait == null, "a dog that looks away takes no fish, none is spent and none is offered")
 	flow.paw("yowl")
@@ -622,20 +713,20 @@ func _unknown(cat: CharacterBody3D, flow: Node) -> void:
 	var d: Dictionary = flow.facts[boss]
 	flow.fight.dogs = [d]
 	await _wait(0.1)
-	_ok(flow._chips.claw[0] == "? · 1 on %d: guarded" % d.n, "a Claw never tried on the leader shows what it takes and a ?: \"%s\"" % flow._chips.claw[0])
-	_ok(flow._chips.yowl[0] == "? · 0 on %d: guarded" % d.n, "so does a Yowl it would shrug: \"%s\"" % flow._chips.yowl[0])
+	_ok(flow._chips.claw[0] == "? · 1 on %d, breaks 1" % d.n, "a Claw never tried on the leader shows what it takes and a ?: \"%s\"" % flow._chips.claw[0])
+	_ok(flow._chips.yowl[0] == "? · 0 on %d, breaks 1" % d.n, "so does a Yowl it would shrug: \"%s\"" % flow._chips.yowl[0])
 	flow.tux.tag = 2
 	await _wait(0.1)
-	_ok(flow._chips.yowl[0] == "? · 1 on %d: guarded" % d.n, "a Yowl's chip counts the Tag bonus: \"%s\"" % flow._chips.yowl[0])
+	_ok(flow._chips.yowl[0] == "? · 1 on %d, breaks 1" % d.n, "a Yowl's chip counts the Tag bonus: \"%s\"" % flow._chips.yowl[0])
 	flow.tux.tag = 0
 	flow.learned.leader = {"claw": "weak"}
 	await _wait(0.1)
-	_ok(flow._chips.claw[0] == "weak point", "once it has hit, the chip says so: \"%s\"" % flow._chips.claw[0])
+	_ok(flow._chips.claw[0] == "2 on %d, breaks 3" % d.n, "once it has hit, the chip says so: \"%s\"" % flow._chips.claw[0])
 	flow.learned.erase("leader")
 	flow.killer = "leader"
 	main._died("dog")
 	await _wait(0.1)
-	_ok(flow.learned.get("leader", {}).get("claw", "") == "weak" and Rules.preview(flow._seen(d, "claw"), "claw", 2).words == "weak point", "a death by the leader teaches it too")
+	_ok(flow.learned.get("leader", {}).get("claw", "") == "weak" and Rules.preview(flow._seen(d, "claw"), "claw", 2).pieces == 3, "a death by the leader teaches it too")
 	var Style := preload("res://look/ui/style.gd")
 	var long := Style.width("never alone, not POUNCE, BAT, shrugs Claw, weak to ?", Style.SMALL, Style.text_font())
 	_ok(long < 960.0, "the longest line of a tag stays under half the screen: %.0f pixels" % long)

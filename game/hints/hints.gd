@@ -20,26 +20,30 @@ const WATCHED := 10.0    # a dog this near counts as met, as in main.gd
 ## The lines of EARLY do not wait for the first minute: two playtests stood on the first morning with an empty screen.
 const EARLY: Array[String] = ["leader", "push", "move", "jump"]
 const LINES := {
-	"leader": ["", "The yellow arrow shows where to go next", 0.0, false],
-	"push": ["", "Eat the ham, or feed the big tomcat: he has 6", 0.0, false],
-	"old": ["", "Stand by the old cat. Keep up, do not run", 0.0, false],
-	"drop": ["pounce", "Jump and come down on the dog", 0.0, false],
-	"put": ["bat", "Fight and it drops by itself, or put it down", 0.0, false],
+	"leader": ["", "The yellow arrow shows the way", 0.0, false],
+	"push": ["", "Eat ham, or feed the big tomcat", 0.0, false],
+	"old": ["", "Keep beside the old cat", 0.0, false],
+	"drop": ["pounce", "Jump and land on the dog", 0.0, false],
+	"put": ["bat", "Put the fish down, or just fight", 0.0, false],
 	"sneak": ["sneak", "Sneak behind dogs. Yellow is their sight", 0.0, false],
-	"hide": ["", "Weeds, baskets and boats hide a low cat", 0.0, false],
+	"hide": ["", "Weeds, baskets and boats hide you", 0.0, false],
 	"bed": ["", "Stand still here with the fish", WAIT, false],
-	"bait": ["bait", "A small fish close to a dog lures it", 0.0, false],
-	"eat": ["bait", "Hold it to eat a small fish: a heart back", 0.0, false],
-	"gate": ["bat", "Walk into the gate, or push it with a paw", 0.0, false],
+	"bait": ["bait", "A small fish lures a dog", 0.0, false],
+	"eat": ["bait", "Hold: eat a fish, heal a heart", 0.0, false],
+	"gate": ["bat", "Walk into the gate, or push it", 0.0, false],
 	"move": ["", "", WAIT, false],                    # its words name the stick or the keys: see _words
 	"jump": ["pounce", "Hold it to jump higher", WAIT, false],
 	"again": ["", "Again! Jump and paw are back", 0.0, true],
-	"guard": ["pounce", "Guarded: jump as it springs, to open it", 1.0, true],
+	"teeth": ["", "Go round it: its back cannot bite", 0.3, true],
+	"eyes": ["", "It watches you: drop on it", 0.3, true],
+	"mate": ["", "It watches you: use another cat", 0.3, true],
+	"howl": ["", "Break 2 shields: no howl", 0.0, true],
+	"guard": ["", "Every hit breaks a shield", 0.5, true],
 	"claw": ["claw", "Claw the dog beside you", WAIT, true],
 	"bat": ["bat", "Bat a thing at a dog", WAIT, true],
 	"pounce": ["pounce", "Jump, then land on a dog", WAIT, true],
-	"yowl": ["yowl", "Yowl hits every dog near you", WAIT, true],
-	"end": ["end", "Nothing left to do: end your turn", 0.0, true],
+	"yowl": ["yowl", "Yowl hits every dog near", WAIT, true],
+	"end": ["end", "Nothing left: end your turn", 0.0, true],
 }
 
 var game: Node3D
@@ -152,7 +156,7 @@ func _due(id: String) -> bool:
 		"put":
 			return today.has_big and game.pack.dogs.any(func(d: Node3D) -> bool: return d.down == "" and _flat(d.position) <= WATCHED)
 		"bed":
-			return today.has_big and today._beds.any(func(b: Dictionary) -> bool: return cat.position.distance_to(today._middle(b)) <= NEAR / 2.0)
+			return today.has_big and today._beds.any(func(b: Dictionary) -> bool: return game.alone_at(b.tag) and cat.position.distance_to(today._middle(b)) <= NEAR / 2.0)
 		"bait":
 			return today.small_fish > 0 and not today.has_big and game.pack.dogs.any(func(d: Node3D) -> bool: return d.down == "" and _flat(d.position) <= WATCHED)
 		"eat":
@@ -161,7 +165,15 @@ func _due(id: String) -> bool:
 			return game.gates._shut.any(func(g: Dictionary) -> bool:
 				return absf(cat.position.y - g.solid[0].position.y) < game.gates.UP and _flat(Vector3(g.gate.x, 0, g.gate.z)) <= GATE)
 		"guard":
-			return flow.fight.active().any(func(d: Dictionary) -> bool: return d.kind == "leader" and d.state == "up" and not d.open)
+			return _leader_up(func(_d: Dictionary) -> bool: return true)
+		"howl":
+			return _leader_up(func(d: Dictionary) -> bool: return d.plan.get("word", "") == "howl")
+		"teeth":
+			return flow._chips.get("claw", [false]).back() and not _leader_up(func(d: Dictionary) -> bool: return is_same(d.eyes, flow.me))
+		"eyes":
+			return flow._chips.get("claw", [false]).back() and flow.fight.standing_cats().size() == 1 and _leader_up(func(d: Dictionary) -> bool: return is_same(d.eyes, flow.me))
+		"mate":
+			return flow._chips.get("claw", [false]).back() and flow.fight.standing_cats().size() > 1 and _leader_up(func(d: Dictionary) -> bool: return is_same(d.eyes, flow.me))
 		"pounce":
 			return flow.me.kind == "tux" and _chip(id)          # the big tomcat's is a slam
 		"claw", "bat", "yowl":
@@ -171,6 +183,10 @@ func _due(id: String) -> bool:
 		"again":
 			return not flow.fight._again.is_empty()
 	return false
+
+
+func _leader_up(what: Callable) -> bool:
+	return game.flow.fight.active().any(func(d: Dictionary) -> bool: return d.kind == "leader" and d.state == "up" and what.call(d))
 
 
 func _chip(move: String) -> bool:

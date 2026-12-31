@@ -93,6 +93,22 @@ static func stand(parent: Node3D, safe := true, radius := 0.8, into: MeshInstanc
 	return _put(f, parent, Look.TEAL if safe else Look.CORAL, 3, into)
 
 
+## The soft side of a dog, behind it (the nose points along +x): a teal wedge with a solid rim. A Claw from in there is not answered and is worth
+## 1 more. The player walks a cat into it, or has another cat turn the dog round.
+static func back(parent: Node3D, radius := 1.7, into: MeshInstance3D = null) -> MeshInstance3D:
+	var f := Flat.new()
+	var far := PackedVector2Array()
+	for i in 17:
+		far.append(Vector2.from_angle(lerpf(deg_to_rad(112), deg_to_rad(248), i / 16.0)) * radius)
+	f.colour = Color(1, 1, 1, 0.3)
+	f.fan(far)
+	f.colour = Color.WHITE
+	var rim := PackedVector2Array([Vector2.ZERO])
+	rim.append_array(far)
+	f.path(rim, RIM, true)
+	return _put(f, parent, Look.TEAL, 2, into)
+
+
 ## The ring on the dog the cat would land on: teal, with four marks pointing in. The player steers the fall by it.
 static func landing(parent: Node3D, radius := 0.9, into: MeshInstance3D = null) -> MeshInstance3D:
 	var f := Flat.new()

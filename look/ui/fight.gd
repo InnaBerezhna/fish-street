@@ -121,11 +121,14 @@ class HitNumber extends Pinned:
 class DogTag extends Pinned:
 	const NUM := 68
 	const LEARNED := 2.0
+	const SHIELD := 24.0            # from one piece of a guard to the next, in pixels
 	var number := 0
 	var next_move := ""
 	var marks := ""
 	var strong := false
 	var aimed := false
+	var guard := 0                  # the pieces of a leader's guard that still stand, and
+	var guard_full := 0             # how many it has. 0 draws none
 	var _learn := 0.0
 	const PUSHED := 24.0            # pixels from over its own head at which a tag gets its tie line
 	var tie := Node2D.new()         # an ink line down to the dog, under every label so it covers no number
@@ -178,6 +181,13 @@ class DogTag extends Pinned:
 		strong = is_strong
 		_fit()
 
+	## A leader's guard: a row of small shields under its number, one for each piece, hollow when it is broken. The player counts what is left to break.
+	func set_guard(left: int, whole: int) -> void:
+		if [left, whole] != [guard, guard_full]:
+			guard = left
+			guard_full = whole
+			_fit()
+
 	## True on the one dog the player is aiming at.
 	func set_aimed(on: bool) -> void:
 		aimed = on
@@ -192,7 +202,7 @@ class DogTag extends Pinned:
 			side = maxf(side, Style.width(next_move.to_upper(), Style.SMALL) + 76.0)
 		if shows_marks():
 			side = maxf(side, Style.width(marks, Style.SMALL, Style.text_font()) + 78.0)
-		size = Vector2(Style.width(str(number), NUM) + 26.0 + side, 96.0)
+		size = Vector2(maxf(Style.width(str(number), NUM) + 26.0 + side, guard_full * SHIELD + 12.0), 96.0 + (30.0 if guard_full > 0 else 0.0))
 		custom_minimum_size = size
 		foot = Style.width(str(number), NUM) * 0.5 + 6.0     # the number stands over the dog, the words beside it
 		queue_redraw()
@@ -216,6 +226,15 @@ class DogTag extends Pinned:
 			draw_line(c + Vector2(0, -4), c + Vector2(0, 3), Look.CORAL, 3.5, true)
 			draw_circle(c + Vector2(0, 7.5), 2.0, Look.CORAL)
 			Style.draw_words(self, Vector2(r.position.x + 48, r.position.y + 30), words, Style.SMALL, Look.INK)
+		for i in guard_full:
+			var c := Vector2(18.0 + i * SHIELD, 108.0)
+			var shield := PackedVector2Array([c + Vector2(-9, -11), c + Vector2(9, -11), c + Vector2(9, 2), c + Vector2(0, 12), c + Vector2(-9, 2)])
+			var rim := shield.duplicate()
+			rim.append(shield[0])
+			draw_polyline(rim, Look.INK, 8.0, true)
+			draw_colored_polygon(shield, Look.PAPER if i < guard else Look.INK)
+			if i >= guard:
+				draw_polyline(rim, Style.GREY, 2.0, true)
 		if shows_marks():
 			var found := marks.begins_with("weak") and not marks.ends_with("?")
 			var shrugs := marks.begins_with("shrugs")
@@ -263,6 +282,7 @@ class MoveChip extends Control:
 	var result := ""
 	var usable := true
 	var hot := false
+	var teeth := false             # the dog bites back at this move: a coral plate beside its name
 	var button_name := ""
 	var _shake := 0.0
 	var _refusing := false
@@ -320,6 +340,11 @@ class MoveChip extends Control:
 		var title: Color = Look.INK if hot else (Look.PAPER if usable else Style.GREY)
 		Style.draw_move(self, Vector2(r.position.x + 24 + bw + 27, r.position.y + 27), 30.0, move, Look.INK if hot else (Look.MARIGOLD if usable else Style.GREY))
 		Style.draw_words(self, Vector2(r.position.x + 24 + bw + 52, r.position.y + 38), move.to_upper(), 28, title)
+		if teeth and usable:
+			var at := Vector2(r.position.x + 24 + bw + 66 + Style.width(move.to_upper(), 28), r.position.y + 9)
+			Style.draw_plate(self, Rect2(at, Vector2(Style.width("BITES", 26) + 46, 36)), Look.CORAL, Look.INK, 3, CLEAR)
+			draw_colored_polygon(PackedVector2Array([at + Vector2(12, 9), at + Vector2(24, 9), at + Vector2(18, 25)]), Look.INK)
+			Style.draw_words(self, at + Vector2(32, 27), "BITES", 26, Look.INK)
 		var line: Color = Look.INK if hot else (Look.MARIGOLD if usable else Look.PAPER)
 		if says():
 			var f := Style.text_font()
@@ -368,11 +393,12 @@ class FightChips extends Control:
 		size = custom_minimum_size
 
 	## What one move would do now. A move that cannot be used stays in its place, dim, with `result` as why.
-	func set_chip(move: String, result: String, usable := true, hot := false) -> void:
+	func set_chip(move: String, result: String, usable := true, hot := false, teeth := false) -> void:
 		var c: MoveChip = chips[move]
 		c.result = result
 		c.usable = usable
 		c.hot = hot
+		c.teeth = teeth
 		c.visible = true
 		_layout()
 
@@ -556,6 +582,37 @@ class TurnPlate extends Control:
 			Style.draw_words(self, Vector2(x + 96.0, r.position.y + 43), "LOUD NEXT" if round_now == 2 else "LOUD", Style.SMALL, Look.CORAL)
 
 
+## The cats of a fight, one row each: who it is, its hearts, and whether it still has its Pounce and its paw move this round. The bright row is
+## the cat in hand. The player sees who can still act, and who is one bite from out. Hidden while Tux is alone.
+class PartyPlate extends Control:
+	const HIGH := 58.0
+	var rows: Array = []
+
+	## Each row: {"name", "hearts", "whole": hearts at the start, "jump", "paw", "now"}.
+	func set_party(party: Array) -> void:
+		if party == rows:
+			return
+		rows = party
+		visible = rows.size() > 1
+		custom_minimum_size = Vector2(500, rows.size() * HIGH)
+		size = custom_minimum_size
+		queue_redraw()
+
+	func _draw() -> void:
+		for i in rows.size():
+			var row: Dictionary = rows[i]
+			var r := Rect2(14, i * HIGH, size.x - 40, HIGH - 8)
+			var out: bool = row.hearts <= 0
+			Style.draw_plate(self, r, Look.INK, Look.MARIGOLD if row.now else (Style.GREY if out else Look.TEAL), 5 if row.now else 3, Look.TEAL if row.now else CLEAR)
+			var ink: Color = Look.MARIGOLD if row.now else (Style.GREY if out else Look.PAPER)
+			Style.draw_words(self, Vector2(r.position.x + 22, r.position.y + 34), String(row.name).to_upper(), Style.SMALL, ink)
+			for h: int in row.whole:
+				Style.draw_heart(self, Vector2(r.position.x + 262 + h * 30, r.get_center().y), 24.0, "full" if h < row.hearts else "lost")
+			for k in 2:
+				var left: bool = [row.jump, row.paw][k] and not out
+				Style.draw_move(self, Vector2(r.end.x - 74 + k * 42, r.get_center().y), 28.0, ["pounce", "claw"][k], Look.MARIGOLD if left else Color(Style.GREY, 0.45))
+
+
 ## The short card that closes a fight: the turns taken, the biggest hit, the longest chain and the hearts lost.
 ## The player sees how well the fight went. It takes no input and leaves by itself.
 class FightCard extends Control:
@@ -677,6 +734,7 @@ class Hud extends Control:
 	var end := Prompt.new()
 	var bait := Prompt.new()
 	var card := FightCard.new()
+	var party := PartyPlate.new()
 	var eyes := EyesCut.new()
 	var _low := VBoxContainer.new()
 	var _row := VBoxContainer.new()      # the prompts, over the chips: bait, tag, end of the turn
@@ -711,6 +769,9 @@ class Hud extends Control:
 			add_child(box)
 			Style.anchor(box, pair[1], Vector2(0, pair[2]))
 			box.add_child(pair[0])
+		add_child(party)
+		Style.anchor(party, Control.PRESET_BOTTOM_LEFT, Vector2(48, 112))      # the hints have the line under it
+		party.visible = false
 		add_child(eyes)
 		card.visible = false
 		card.visibility_changed.connect(_card_changed)
@@ -722,6 +783,7 @@ class Hud extends Control:
 		for c: Control in [chips, end, turn]:
 			c.visible = not on
 		if on:
+			party.set_party([])
 			tag.visible = false
 			bait.visible = false
 			banner.clear()

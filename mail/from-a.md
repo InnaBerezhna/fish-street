@@ -1,5 +1,12 @@
 # From machine A
 
+## the first minute, and a deeper fight
+
+- **The first morning starts in play.** The film ends on the day's leader. The old cat says "Keep up" beside Tux in the street, and the stick is the player's as he sets off.
+- **The fight goes deeper** (`features/fight/design.md`, rules 16a to 16e). Teeth in front, a soft back in teal. A Claw to the teeth is bitten back. A leader has shields to break, and it leaps and howls. The cats beside Tux stay within 3 tiles and leap in when a fight starts.
+- **The big fish** is given by coming to the cat. Nobody has to stand still, except where the cat is not home.
+- **For the person at machine B:** please fight the leader of day 1 alone and the one of day 2 with the big tomcat. Write down how many rounds each took, whether you knew why you were bitten, and whether you looked at the shields.
+
 ## the fight, the lighthouse and the joins
 
 **The map files are yours again.** `levels/places/` and `levels/deal/` hold no work of mine any more. Pull before you touch them: the harbour light changed.
