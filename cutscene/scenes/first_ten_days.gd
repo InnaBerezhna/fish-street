@@ -29,7 +29,7 @@ const MARKS := {
 	"tin_tux": Vector3(86.7, 12, 9.2), "tin_kitten": Vector3(85.8, 12, 9.9),
 	"high_house": Vector3(80.5, 18, 5.3), "high_house_road": Vector3(60.0, 18, 5.3),
 	"grey_road": Vector3(7.8, 6, 16.3), "yard_kitten_late": Vector3(85.6, 6, 19.6),
-	"tin_south": Vector3(86.0, 12, 9.9),
+	"tin_south": Vector3(86.0, 12, 9.9), "bed_tomcat": Vector3(87.1, 6, 20.4), "old_goes": Vector3(80.6, 6, 19.8),
 	"last_leader": Vector3(4.8, 6, 16.0), "way_nine": Vector3(4.2, 8.2, 17.7), "way_seven": Vector3(4.2, 8.2, 14.3),
 	"last_dog_a": Vector3(3.4, 6, 14.6), "last_dog_b": Vector3(3.2, 6, 17.4), "last_dog_c": Vector3(1.9, 6, 15.2), "last_dog_d": Vector3(1.6, 6, 16.8), "last_dog_e": Vector3(0.6, 6, 16.0),
 	# The next leader's post is dealt with the seed: game/month/month.gd writes the month's own over these.
@@ -129,7 +129,7 @@ const HOME_ACTS := [
 	{"who": "tux", "do": "place", "to": "tux_roof", "toward": "tux_roof_face"}, {"who": "tux", "do": "sleep"}, {"who": "tux", "do": "wake", "at": 2.6},
 	{"who": "kitten", "do": "place", "to": "kitten_by", "toward": "tux_roof_face"}, {"who": "kitten", "do": "sit"},
 ]
-const TOMCAT_BELOW := [{"who": "tomcat", "do": "place", "to": "kitten_edge", "toward": "tux_roof"}, {"who": "tomcat", "do": "sit"}]
+const TOMCAT_BELOW := [{"who": "tomcat", "do": "place", "to": "bed_tomcat", "toward": "tux_roof"}, {"who": "tomcat", "do": "sit"}]
 ## [ASSUMPTION] The script's wire above the roof is not in the town: the grey cat sits on the next roof, her back to Tux.
 const GREY_ABOVE := [{"who": "grey", "do": "place", "to": "grey_home", "toward": "look_right"}, {"who": "grey", "do": "sit"}]
 const HOME_CUES := [{"at": 2.6, "music": "morning_bars"}]
@@ -185,6 +185,16 @@ const DATA := {
 				{"who": "grey", "do": "turn", "to": "perch_road", "at": 1.5}, {"who": "grey", "do": "sit", "at": 1.6},
 			],
 			"cues": [{"at": 1.3, "cue": "grey_bell"}],
+		},
+		{
+			# [ASSUMPTION] A night that was not his: the dusk note's rule 12 gives him an evening of his own, and no shot had him.
+			"id": "the-old-cat-goes", "who": "old", "rank": 1, "when": "lay_against != old_cat", "seconds": 4.0, "still": 1.0,
+			"shot": {"on": "hollow_west", "size": 3.6, "stand": [18, 12], "enter": "cut", "room": "left"},
+			"acts": [
+				{"who": "old", "do": "place", "to": "hollow_west", "toward": "lane_east"}, {"who": "old", "do": "stand"},
+				{"who": "old", "do": "turn", "to": "old_goes", "at": 1.5}, {"who": "old", "do": "walk", "to": "old_goes", "at": 1.8, "for": 2.2},
+			],
+			"cues": [{"at": 1.8, "cue": "old_paws"}],
 		},
 		{
 			"id": "the-hollow-is-empty", "who": "tux", "rank": 1, "seconds": 4.0,

@@ -208,7 +208,7 @@ func fed_tom() -> void:
 ## Every start of the first day is beside him (the owner's word), also after a death. `from`: where he is by now, or his hollow.
 func lead_on(small: Vector3, from: Variant = null) -> void:
 	kitten.put(small)
-	_trail = [small]
+	_cut_trail()
 	if from != null:
 		old.put(from)
 	_wake(old)

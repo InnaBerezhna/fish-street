@@ -17,6 +17,7 @@ It plays after the first dusk. How to read the columns is in `00-how-to-read`.
 | 2 | 1 | always | 5 | The dusk frame. One move: the camera pulls back until the whole town is in the picture. Dogs hunt in the lanes below. Every cat's eyes are open. The kitten is beside Tux. Each cat Tux did not lie against is at its own place with one thing turned his way: the big tomcat on his wall, facing Tux over a fish he has not touched; the grey cat on her perch at the edge of the water, facing the road out of town, her back to Tux and one ear toward him. Cats: 5. | the cat Tux lies against | Purrs. When `lay_against` is nobody, no cat purrs. | No music. The purr, also felt in the controller. Dogs far below. The sea. | | |
 | 2b | 1 | `lay_against` is old_cat | 4 | Close on the hollow again, as in beat 1a. The old cat purrs with Tux against his side. No move. Cats: 3. | the kitten | Climbs onto the old cat's belly and lies down there. He turns his head to it and lets it stay. | The purr goes on. | | |
 | 4 | 2 | `nights` of grey is 0 | 3 | Cut to the perches by the water, from one roof away, with a wide gap between two of them. No move. Ruled by: the cut-scenes note. Cats: 1. | the grey cat | Jumps across the gap to the higher perch, sits facing the road out of town, and turns one ear toward home. | Her bell once as she lands. | | |
+| 3 | 1 | `lay_against` is not old_cat | 4 | [ASSUMPTION] The yard beside the hollow, at dusk. No move. Cats: 1. | the old cat | Stands and looks back at home. Then he turns and walks off down the lane, out of the picture. | His paws. | | |
 | 5 | 1 | always | 4 | Cut to the first morning. The camera stands over the hollow at home, where it stood in "A month back". The old cat is not in it. Tux is near the camera and the largest cat in the frame, and the kitten stands beside him, both looking into the hollow. No move. Cats: 2. | nobody | Nothing lies in the hollow. | The music box starts the tune, alone. | | He goes on the first night, whatever you do. |
 | 6 | 1 | always | 6 | Cut to the old cat's round: the gate, the wall he climbed and the wet sand by the quay. One move: the camera travels with the kitten from one stop to the next. Dogs take no notice. Tux follows a little behind. Cats: 2. | the kitten | Walks the round and stops at each place, and meows once with its head up at each. | The music box. The meow is loud, three times. | | |
 | 7a | 1 | `lay_against` is old_cat | 5 | Cut to a gate in the lower town, a few mornings on. The kitten sits beside Tux and watches his paw. No move. Ruled by: the cut-scenes note. Cats: 2. | Tux | Taps the gate twice with his white front paw. The gate's weight shows on it. | The tap: two small knocks. The music box. | | His tap is yours for the month. |
@@ -45,7 +46,8 @@ It plays after the first dusk. How to read the columns is in `00-how-to-read`.
 ## Notes for the build
 
 - **The order at dusk** is 1a, 2, 2b, as in the story: Tux lies down, the picture pulls back, and then the kitten climbs onto the old cat. In other months 1b, 1c or 1d plays, then 2.
-- **There are no beats 3, 7c, 7d or 10.** The numbers stay empty.
+- **There are no beats 7c, 7d or 10.** The numbers stay empty.
+- **Beat 3** plays after beat 4, in every month whose first night was not the old cat's. Without it no shot of those nights had him, and the owner said his frames were lost. The dusk note's rule 12 gives each cat an evening of its own. In his own night the morning after still comes as a surprise.
 - **Beats 6 and 9 are one walk.** The same stops and the same camera move.
 - **Beat 7b** is the story's second dusk gate, used as the big tomcat's gift on a first night.
 - **The music** is the music box alone, and one instrument back on beat 11.
@@ -60,13 +62,13 @@ It plays after the first dusk. How to read the columns is in `00-how-to-read`.
 | 1 | The first month in the story | old_cat | 1a, 2, 2b, 4, 5, 6, 7a, 8, 9, 11, 12 | 11 | 47 s | 41 s |
 | 2 | The second month in the story | old_cat | 1a, 2, 2b, 4, 5, 6, 7a, 8, 9, 11, 12 | 11 | 47 s | 41 s |
 | 3 | One dusk to each cat | old_cat | 1a, 2, 2b, 4, 5, 6, 7a, 8, 9, 11, 12 | 11 | 47 s | 41 s |
-| 4 | Two dusks to the big tomcat | tomcat | 1b, 2, 4, 5, 6, 7b, 8, 9, 11, 12 | 10 | 44 s | 38 s |
-| 5 | A night for nobody | grey | 1c, 2, 5, 6, 8, 9, 11, 12 | 8 | 36 s | 33 s |
-| 6 | The open road | tomcat | 1b, 2, 4, 5, 6, 7b, 8, 9, 11, 12 | 10 | 44 s | 38 s |
+| 4 | Two dusks to the big tomcat | tomcat | 1b, 2, 4, 3, 5, 6, 7b, 8, 9, 11, 12 | 11 | 48 s | 42 s |
+| 5 | A night for nobody | grey | 1c, 2, 3, 5, 6, 8, 9, 11, 12 | 9 | 40 s | 37 s |
+| 6 | The open road | tomcat | 1b, 2, 4, 3, 5, 6, 7b, 8, 9, 11, 12 | 11 | 48 s | 42 s |
 | 7 | The tomcat kept, the wall taken | old_cat | 1a, 2, 2b, 4, 5, 6, 7a, 8, 9, 11, 12 | 11 | 47 s | 41 s |
-| 8 | The grey cat kept, the shutter lifted | grey | 1c, 2, 5, 6, 8, 9, 11, 12 | 8 | 36 s | 33 s |
-| 11 | One dusk to each, and no way learned | tomcat | 1b, 2, 4, 5, 6, 7b, 8, 9, 11, 12 | 10 | 44 s | 38 s |
-| 12 | Alone with the kitten | nobody | 1d, 2, 4, 5, 6, 8, 9, 11, 12 | 9 | 38 s | 32 s |
+| 8 | The grey cat kept, the shutter lifted | grey | 1c, 2, 3, 5, 6, 8, 9, 11, 12 | 9 | 40 s | 37 s |
+| 11 | One dusk to each, and no way learned | tomcat | 1b, 2, 4, 3, 5, 6, 7b, 8, 9, 11, 12 | 11 | 48 s | 42 s |
+| 12 | Alone with the kitten | nobody | 1d, 2, 4, 3, 5, 6, 8, 9, 11, 12 | 10 | 42 s | 36 s |
 
 Every month runs 30 to 60 seconds with 30 or more of rank 1.
 

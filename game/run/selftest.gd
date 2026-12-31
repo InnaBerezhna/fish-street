@@ -71,6 +71,12 @@ func _run() -> void:
 	_ok(main._next() == main.GATE_OPENS % [shut.weight, shut.weight], "and with Push enough, how: %s" % main._next())
 	main.flow.push_more = 0
 	cat.position = stood
+	_part("the old cat's line")
+	main._keep_up()
+	await _wait(0.2)
+	_ok(main.watch == cats.old and not cat.control and main.pack.process_mode == Node.PROCESS_MODE_DISABLED, "the view is on him, and no dog walks into it")
+	await _wait(main.SAYS_T[0] + main.SAYS_T[1])
+	_ok(main.watch == null and cat.control and main.pack.process_mode == Node.PROCESS_MODE_INHERIT, "then Tux is the player's and the dogs go on")
 	_part("plain play")
 	await _hold("down", 400)
 	_ok(cat.position.distance_to(home) > 3.0, "holding down walks him off the roof: %s to %s" % [home, cat.position])

@@ -196,7 +196,9 @@ func _nights(month: Node, world: Dictionary) -> void:
 			bonds.dusk(day, tags[day - 1], emptied)
 			var scene_name: String = ["first_ten_days", "second_ten_days", "last_ten_days"][day - 1]
 			var told := world.duplicate()
-			told.merge({"days_left": 30 - day * 10, "story": bonds.story(), "next": stages[day + 1], "ways": ways, "place": {"tag": tags[day - 1]}})
+			var story := bonds.story()
+			story.marks = month.bed_marks(Vector3(140.5, 12, 12.5), Vector3(141.4, 12, 12.5), Vector3(138.9, 12, 12.5))      # tomorrow's bed is far from the hollow, as in play
+			told.merge({"days_left": 30 - day * 10, "story": story, "wakes": story.marks.tux_roof, "next": stages[day + 1], "ways": ways, "place": {"tag": tags[day - 1]}})
 			for skipped: bool in [false, true]:
 				var over := [false]
 				var play := func() -> void:
@@ -216,6 +218,7 @@ func _nights(month: Node, world: Dictionary) -> void:
 						break
 					d.advance(start + beat.get("still", beat.seconds * 0.62) - d.clock)
 					start += beat.seconds
+					hidden.append_array(Array(d.frame_faults()).filter(func(f: String) -> bool: return f.ends_with("not in the picture")).map(func(f: String) -> String: return "%s: %s" % [beat.id, f]))
 					if beat.id in ["tomorrows-leader", "tux-lies-down-alone"]:
 						for box: AABB in d.world.solids():
 							if box.grow(-0.02).intersects_segment(d._pose.at, d._now(beat.who) + Vector3(0, 0.5, 0)):

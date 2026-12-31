@@ -87,8 +87,10 @@ const TOM_WAY := "BRING HIM A SMALL FISH: HE COMES, FOR ONE SUN"
 const KEEP_UP := "KEEP UP WITH THE OLD CAT"
 const PACK := "THE PACK IS COMING"
 const SAYS := "Keep up. I'll show you once."      # story, the first day
-const SAYS_T := [0.5, 1.5, 1.2]     # [ASSUMPTION] seconds: he gets up, he says it, and it stays to be read while Tux can already run
-const SAYS_ZOOM := 0.42
+const SAYS_T := [1.4, 2.0, 1.2]     # [ASSUMPTION] seconds: he lies there while the film melts away, he gets up and says it, and it stays to be read while Tux can already run
+const SAYS_LOW := Vector3.DOWN * 0.9     # the view aims this far under him, so that his words stand below him and not on his face
+const SAYS_FACE := Vector3(1, 0, 0.8)      # the way he will go, and his face is seen
+const SAYS_ZOOM := 0.22          # [ASSUMPTION] near enough that he is the picture. At 0.42 a terrier was, and the owner said his frames were lost
 const POINTS := ["THE LEADER", "HOME", "WAY OUT"]       # the word on the pointer
 const TONIGHT := "TAKE THE FISH TO %s"
 const BEDS := {"old": "THE OLD CAT", "tomcat": "THE BIG TOMCAT", "grey": "THE GREY CAT", "kitten": "THE KITTEN"}
@@ -786,20 +788,23 @@ func _keep_up() -> void:
 	var on := cats
 	cats.lead_on(FILM.start_kitten, FILM.hollow)
 	cats.frozen = true
+	var dogs := pack
+	dogs.process_mode = Node.PROCESS_MODE_DISABLED     # none walks into his picture
+	veil.also = [cats.old]
 	cats.old.set_physics_process(false)                # or his own step stands him up
 	cats.old.look.feel.state = "asleep"
+	cats.old.look.feel.face_toward(SAYS_FACE)
 	cat.control = false
 	cat.look.feel.face_toward(cats.old.position - cat.position)
 	goal.say("")
 	watch = cats.old
-	eye = cats.old.position.lerp(cat.position, 0.5)
+	eye = cats.old.position + SAYS_LOW
 	zoom = SAYS_ZOOM
 	Look.aim(cam, eye, zoom)
 	await get_tree().create_timer(SAYS_T[0], false).timeout
 	if cats != on:                                     # another day began
 		return
 	cats.old.set_physics_process(true)
-	cats.old.look.feel.face_toward(cat.position - cats.old.position)
 	var line := Film.CatLine.new()
 	street.add_child(line)
 	Style.anchor(line, Control.PRESET_CENTER_BOTTOM, Vector2(0, 120))
@@ -810,6 +815,8 @@ func _keep_up() -> void:
 	cats.old.look.feel.clear_facing()
 	cat.look.feel.clear_facing()
 	watch = null
+	veil.also = []
+	dogs.process_mode = Node.PROCESS_MODE_INHERIT
 	cat.control = true
 	cats.frozen = false
 	await get_tree().create_timer(SAYS_T[2], false).timeout
@@ -894,7 +901,7 @@ func _won(place: Dictionary) -> void:
 		var story: Dictionary = bonds.story()
 		story.kitten_finished = track.kinds.duplicate()
 		var bed := wakes(index + 1)                    # the film's last picture is the frame play begins on
-		story.marks = {"tux_roof": bed, "tux_roof_face": bed + Vector3(0, 0, 4), "kitten_by": _by(bed, 0.9), "kitten_edge": _by(bed, -1.6)}
+		story.marks = Month.bed_marks(bed, _by(bed, 0.9), _by(bed, -1.6))
 		await memory.play(["first_ten_days", "second_ten_days", "last_ten_days"][index - 1], {"town": town, "dressed": dressed, "cam": cam,
 			"over": _melt.bind(0.6), "days_left": days_left - 10, "story": story, "wakes": bed, "next": month.stages[index + 1], "place": place, "ways": ways.needs,
 			"hide": [cat, pack, things, flow, labels, street, today, cats, ways, hazards, gates, written]})
@@ -1034,7 +1041,7 @@ func _process(dt: float) -> void:
 	lead = lead.lerp(Vector3(cat.velocity.x, 0, cat.velocity.z) * LEAD, 1.0 - exp(-4.0 * dt))      # [ASSUMPTION] eased, so a tap of the stick does not swing the view
 	var to: Vector3 = fight.get("at", cat.position + lead)
 	if watch != null:
-		to = watch.position
+		to = watch.position + (SAYS_LOW if watch == cats.old else Vector3.ZERO)
 	elif fight.is_empty():                               # on a high edge it looks lower, or the street he would drop to is under the screen
 		var low := to.y
 		for ahead in range(1, 5):                      # the four tiles on the sea side of him

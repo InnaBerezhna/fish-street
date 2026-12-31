@@ -102,11 +102,8 @@ class CatLine extends VBoxContainer:
 		_who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		add_child(_who)
 		_words = Style.text("", 38, Look.PAPER)
-		_words.add_theme_color_override("font_outline_color", Look.INK)
-		_words.add_theme_constant_override("outline_size", 7)
-		_words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_words.custom_minimum_size.x = 1300
+		_words.add_theme_stylebox_override("normal", Style.plate(Look.INK))      # as the director draws a line: paper letters alone were lost on the pale street
+		_words.size_flags_horizontal = Control.SIZE_SHRINK_CENTER                # shortcut: one row, give it a width to wrap at when a cat says more than a few words
 		add_child(_words)
 		visible = false
 

@@ -265,6 +265,12 @@ static func places(town: Object, at: Vector3, kitten: Vector3, ways: Node, today
 		"leader": stands, "slip": stands, "slip_look": stands + Vector3(-6, 0, 1)}
 
 
+## The bed a night's film ends on, for world.story.marks: he wakes where he lay down, and not always on the roof the scripts name.
+## Only the last beats may use these four: "the kitten climbs on the old cat" shared one, and its camera went to tomorrow's bed.
+static func bed_marks(bed: Vector3, kitten: Vector3, tomcat: Vector3) -> Dictionary:
+	return {"tux_roof": bed, "tux_roof_face": bed + Vector3(0, 0, 4), "kitten_by": kitten, "bed_tomcat": tomcat}
+
+
 # What the script cannot know: where Tux lay down, tomorrow's leader and the numbers of the three ways.
 func _deal_into(scene: Dictionary, world: Dictionary, live: FilmTown.Live) -> void:
 	var alone: Array = ALONE.get(world.get("place", {}).get("tag", ""), [])
