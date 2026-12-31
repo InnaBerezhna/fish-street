@@ -134,7 +134,7 @@ Nothing was logged in the jam.
 
 | When | What was cut | Why |
 |---|---|---|
-| | | |
+| 2026-12-31 | The last picture of the first film, where the old cat gets up and walks off | The owner asked for it: play now starts there, and he gets up in the street |
 
 ## Prompts
 
