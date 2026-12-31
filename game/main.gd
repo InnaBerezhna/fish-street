@@ -892,6 +892,7 @@ func _out(way: String) -> void:
 	var stayed: Array = bonds.stays_behind(way).map(func(c: String) -> String: return why(c, bonds.kept()))
 	set_process_unhandled_input(false)
 	if with_title or films:
+		_melt(0.8)
 		await Dusk.last(self, ["tux"] + bonds.follows_out(way), bonds.stays_behind(way), way)       # the-end rule 15: who is on the road out and who is not
 	get_tree().paused = true
 	Music.set_state("last_day", true)

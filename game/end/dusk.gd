@@ -13,7 +13,9 @@ const BESIDE := 0.6      # [ASSUMPTION] how far the other cat's middle is from h
 const PURRS := {"kitten": "purr_kitten", "tom": "purr_tomcat", "old": "purr_old", "grey": "purr_grey"}
 
 const LAST := 6.0        # the last frame, in seconds
-const CLOSE := 2.5       # [ASSUMPTION] of those, the view stays with the cats that leave, and then it pulls back
+const CLOSE := 2.2       # [ASSUMPTION] of those, the view stays with the cats that leave, and then it pulls back
+const ROOF_FAR := 125.0  # [ASSUMPTION] tiles: when his roof is further than this from the way out, the picture stops short of it, or the cats are dots
+const NEAR := 0.42       # [ASSUMPTION] how near that view is, as a share of the camera note's distance: they walk out large against the sky
 const STROLL := 2.0      # [ASSUMPTION] tiles a second: a cat that walks away for good does not run
 const IN_LINE := 1.6     # [ASSUMPTION] tiles from one cat that leaves to the next
 const ROAD_LONG := 30.0  # the road drawn past the edge of the town
@@ -119,15 +121,18 @@ static func last(game: Node3D, who_out: Array, who_stays: Array, way: String) ->
 				at = _spot(town, "sleep", "old")
 		on_screen.append(at)
 
-	# [ASSUMPTION] the whole street is as much of it as holds everyone, and never less than one place
+	# [ASSUMPTION] the whole street is as much of it as holds everyone, his roof and the quay at the way out, and never less than one place
+	var roof := _spot(town, "home")
+	roof.x = clampf(roof.x, road.gate.x - ROOF_FAR, road.gate.x + ROOF_FAR)
+	on_screen.append(roof)
+	on_screen.append(_quay(game, road.gate))
 	var cam: Camera3D = game.cam
 	var was := cam.global_transform
 	var box := AABB(on_screen[0], Vector3.ZERO)
 	for at: Vector3 in on_screen:
 		box = box.expand(at)
 	var middle := box.get_center()
-	var near: float = town.places[0].w / M.SCREEN_W
-	var far := near
+	var far: float = town.places[0].w / M.SCREEN_W
 	Look.aim(cam, middle, far)
 	while far < 12.0 and not on_screen.all(cam.is_position_in_frustum):
 		far += 0.1
@@ -153,8 +158,8 @@ static func last(game: Node3D, who_out: Array, who_stays: Array, way: String) ->
 		step.call(t - clock[0])
 		clock[0] = t
 		var there := smoothstep(0.0, 1.0, t)
-		var back := smoothstep(CLOSE, LAST - 0.5, t)
-		Look.aim(cam, from.lerp(close, there).lerp(middle, back), lerpf(lerpf(zoom, near, there), far, back)), 0.0, LAST, LAST)
+		var back := smoothstep(CLOSE, LAST - 1.0, t)
+		Look.aim(cam, from.lerp(close, there).lerp(middle, back), lerpf(lerpf(zoom, NEAR, there), far, back)), 0.0, LAST, LAST)
 	await film.finished
 	for body: CharacterBody3D in walkers:            # the street is still behind the end card
 		body.look.feel.feed(Vector3.ZERO, true)
