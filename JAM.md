@@ -1,6 +1,6 @@
 # The jam plan
 
-The jam is over. This file is history and is not kept up to date: the rules that still apply are in `PLAN.md` and `AGENTS.md`.
+The jam is over, and [version 1.0](https://github.com/InnaBerezhna/fish-street/releases/tag/v1.0) is its result. This file is history and is not kept up to date: the rules that still apply are in `PLAN.md` and `AGENTS.md`.
 
 How to get from this repository to a finished game in the time of the jam, with two people on two machines. The owner fills the blanks, and everyone logs cuts at the bottom.
 

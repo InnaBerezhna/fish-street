@@ -1,6 +1,6 @@
 # Fish Street: for coding agents
 
-Fish Street is a small story-driven roguelike about a cat in an empty seaside town, built in Godot 4.8. It began in a game jam on 30 December 2026. The jam is over, and the full game is now being developed: one whole month, from the title to an ending. The game is in `game/`. It is built from kits that each pass their own test, and `PLAN.md` says under "Two machines" which folder holds what. What people have played so far is in `playtests/`.
+Fish Street is a small story-driven roguelike about a cat in an empty seaside town, built in Godot 4.8. It was made in a game jam on 30 and 31 December 2026. The jam is over, and version 1.0 is its result: one whole month, from the title to an ending. Work on the full game goes on from there. The game is in `game/`. It is built from kits that each pass their own test, and `PLAN.md` says under "Two machines" which folder holds what. What people have played so far is in `playtests/`.
 
 ## Read first
 

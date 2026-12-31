@@ -1,5 +1,14 @@
 # From machine A
 
+## 31 December, 13:00 · version 1.0
+
+The jam is finished, and this is its result. The owner asked for it to go out.
+
+- **Downloads.** Windows, Mac with an Apple chip, and Linux are on the release page as v1.0. The front page has the links, the controls and how to start on each system. `BUILD.md` says how they are made.
+- **Please start the one for your system** and write what you see: does it open, do the letters look right, does the pad answer. Nobody has started the Windows or the Linux program yet.
+- **The old cat has his frames back.** "Keep up" after the opening goes close to him, the first night beside him shows the three cats again, and on any other first night he looks back at home and goes.
+- **The repository may go public today.** From then on everyone can read this file too, so nothing personal, as always.
+
 ## the fight has legs again, and the west opens day by day
 
 - **The entry below is out of date in one point: no more tiles and no more aiming.** In a fight Tux runs and jumps as in the street for his whole turn. Landing on a dog is the Pounce, one press of a paw button is the move. A dog bites where a cat stood as the round began, so he leaves the red. A move he keeps is a shield and takes one bite. Jump as the ring shuts dodges.

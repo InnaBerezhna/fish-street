@@ -1,7 +1,55 @@
 # Fish Street
 
-A small game about a cat in an empty seaside town, made in Godot 4.8. It began in a game jam on 30 December 2026. The jam is over, and the full game is now being developed here: one whole month, from the title to an ending.
-This repository holds the game, the design, the story, the maps, the balance, and the kits the game is built from.
+A small game about a cat in an empty seaside town, made in Godot 4.8. It is the result of a game jam on 30 and 31 December 2026: one whole month, from the title to an ending.
+
+![The title: Tux and the kitten on the laundromat roof](docs/title.jpg)
+
+## Play it
+
+Free, with nothing to install.
+
+| System | Download |
+|---|---|
+| Windows 10 or 11, 64-bit | [FishStreet-windows.zip](https://github.com/InnaBerezhna/fish-street/releases/latest/download/FishStreet-windows.zip) |
+| Mac with an Apple chip (M1 to M4 and later), macOS 11 or later | [FishStreet-macos-arm64.zip](https://github.com/InnaBerezhna/fish-street/releases/latest/download/FishStreet-macos-arm64.zip) |
+| Linux, 64-bit, for example Arch Linux | [FishStreet-linux.tar.gz](https://github.com/InnaBerezhna/fish-street/releases/latest/download/FishStreet-linux.tar.gz) |
+
+**Windows.** Unzip, and open `FishStreet.exe`. Keep the `.pck` file beside it. The game is not signed, so Windows may warn the first time: press "More info", then "Run anyway".
+
+**Mac.** Unzip, and open "Fish Street". The game is not signed with an Apple account, so macOS refuses the first time. Open System Settings, Privacy & Security, scroll down, press "Open Anyway" and confirm. After that it opens normally.
+
+**Linux.** It needs a working Vulkan driver. On Arch that is `vulkan-radeon`, `vulkan-intel` or `nvidia-utils`, and `ttf-dejavu` gives it a good font.
+
+```
+tar xzf FishStreet-linux.tar.gz
+cd FishStreet
+./FishStreet.x86_64
+```
+
+### Controls
+
+The game shows the buttons of what you use, a controller or the keys.
+
+| | Keys | Controller |
+|---|---|---|
+| Run | W A S D or the arrows | Left stick |
+| Jump; landing on a dog is the hit. In a fight, jump as the ring closes to dodge | Space | A |
+| Claw | J | X |
+| Bat, push a gate, put the fish down | K | Y |
+| Yowl | L | B |
+| Sneak, in the street | Shift | LB |
+| Switch to another cat, in a fight | Q | LB |
+| End the turn, in a fight | E | RB |
+| Everyone attacks at once, when a fight offers it | Enter | LB and RB |
+| Drop a small fish | F | RT |
+| Look at everything, hold | Tab | LT |
+| Pause; hold it to skip a film | Esc | Start |
+
+The game keeps no save yet: a month is lost when you close it.
+
+## What is in this repository
+
+The game, the design, the story, the maps, the balance, and the kits the game is built from. The rest of this page is for whoever builds on it. [BUILD.md](BUILD.md) says how the downloads are made.
 
 ## What the game is
 
@@ -26,11 +74,11 @@ A coding agent starts with [AGENTS.md](AGENTS.md): the commands, the limits and 
 
 **Gameplay goes first.** This is the owner's main rule for everything: any design, any place, any picture, any placement of a box. Before adding anything, say what the player does with it.
 
-**What is here is a start, and the job is a real game.** The look code, the target pictures, the maps and the numbers were prepared before the jam. The kits are made and checked, so build on them and do not make them again. None of them is a limit: change one when play asks for it. The aim is a polished game that stands beside Super Mario Bros. Wonder for its platforming, Persona 5 Royal for its fights and ambushes, and Mario + Rabbids and Super Mario RPG for how the two blend. Borrow how those games are built. Copy nothing from them.
+**The kits came first, and the game was built on them.** The look code, the target pictures, the maps and the numbers were prepared before the jam. The kits are made and checked, so build on them and do not make them again. None of them is a limit: change one when play asks for it. The aim is a polished game that stands beside Super Mario Bros. Wonder for its platforming, Persona 5 Royal for its fights and ambushes, and Mario + Rabbids and Super Mario RPG for how the two blend. Borrow how those games are built. Copy nothing from them.
 
 **Small on purpose.** One town, one month, five cats, a handful of rules, a new deal every run. When in doubt, cut.
 
-## What is in the repository
+## Where everything is
 
 | Path | What it holds |
 |---|---|
@@ -38,6 +86,7 @@ A coding agent starts with [AGENTS.md](AGENTS.md): the commands, the limits and 
 | `AGENTS.md`, `PRODUCT.md`, `PRINCIPLES.md` | The commands, the limits and what done means; what the full game holds; what settles an argument |
 | `PLAN.md` | The kits' names and paths, the folder owners, which model does what, the cut order, the cut log and the prompts |
 | `JAM.md` | The plan of the jam, kept as history |
+| `BUILD.md` | How the three downloads are made |
 | `features/` | One note per feature: its rules, its numbers, its open questions |
 | `levels/` | The town as data (four places and the hill wall), the loader, the cat's measures (`metrics.gd`), the way-finder (`nav.gd`), the deal that fills a month from a seed (`deal.gd`), the solid ground for physics (`collide/`), a viewer and the checks. `docs/levels/README.md` explains the town and `docs/levels/deal.md` the deal |
 | `balance/`, `docs/balance.md` | A model that plays a whole month with scripted players, and what it found: which targets pass, which do not, and what to try first |

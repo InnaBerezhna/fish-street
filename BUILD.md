@@ -1,12 +1,13 @@
 # Building Fish Street
 
-Needs Godot 4.8 stable and its export templates (macOS and Windows x86_64). `godot` is the Godot binary. Run from the project folder, on a clean checkout, because everything in the folder that is not excluded goes into the build.
+Needs Godot 4.8 stable and its export templates: macOS, Windows x86_64 and Linux x86_64. `godot` is the Godot binary. Run from the project folder, on a clean checkout, because everything in the folder that is not excluded goes into the build.
 
 ```
 godot --headless --path . --import
-mkdir -p build/mac build/windows
+mkdir -p build/mac build/windows build/linux
 godot --headless --path . --export-release "macOS" build/mac/FishStreet.zip
 godot --headless --path . --export-release "Windows Desktop" build/windows/FishStreet.exe
+godot --headless --path . --export-release "Linux" build/linux/FishStreet.x86_64
 ```
 
 Save each log and scan it: `grep -nE "ERROR|WARNING" export.log`. No match means clean.
@@ -14,32 +15,36 @@ Save each log and scan it: `grep -nE "ERROR|WARNING" export.log`. No match means
 A release build never prints a script error. To look for them, run the pack with the Godot binary, from an empty folder that holds only the pack:
 
 ```
-godot --headless --main-pack FishStreet.pck --quit-after 1200
+godot --headless --main-pack FishStreet.pck --quit-after 900
 ```
 
 One warning (ObjectDB instances leaked) and one error (resources still in use) at exit are known. The project prints the same two when it runs without an export.
 
+## Packing the downloads
+
+The front page links to these three names on the newest release, so keep them.
+
+| File | What is in it |
+|---|---|
+| `FishStreet-windows.zip` | A folder `FishStreet` with the `.exe` and the `.pck` |
+| `FishStreet-macos-arm64.zip` | The export's own zip, renamed |
+| `FishStreet-linux.tar.gz` | A folder `FishStreet` with the program and the `.pck`. It is a `tar.gz` because a zip can lose the mark that lets the program run |
+
+`SHA256SUMS.txt` beside them holds their checksums.
+
 ## What is left out
 
 - `docs/`, `features/`, `playtests/`, `mail/`, `addons/godot_ai/`, every `selftest.gd`, every `checks/` folder and every `.md` file. Godot skips `.claude/` by itself.
-- `sampler/`, file by file, except `sampler/film_stage.gd`: `game/month/film_town.gd` extends it, so the game needs it. A new file in `sampler/` ships until it is added to `exclude_filter` in both presets.
+- `sampler/`, file by file, except `sampler/film_stage.gd`: `game/month/film_town.gd` extends it, so the game needs it. A new file in `sampler/` ships until it is added to `exclude_filter` in all three presets.
 - The autoload `_mcp_game_helper`. The Godot AI plugin takes it out of the exported settings by itself and leaves `project.godot` alone. The export log must say `stripping autoload/_mcp_game_helper`. If that line is missing, the plugin was off and the game will print errors at start.
 
-## Starting it on a Mac
+## Signing
 
-The app runs on Apple and Intel processors. It is signed ad hoc, with no Apple developer account, and it is not notarized, so macOS blocks a downloaded copy the first time:
-
-1. Unzip `FishStreet.zip` and open "Fish Street". macOS refuses. Close the message.
-2. Open System Settings, Privacy & Security, scroll down and press "Open Anyway", then confirm.
-
-After that it opens normally.
-
-## Starting it on Windows
-
-Keep `FishStreet.exe` and `FishStreet.pck` in the same folder and send both. The `.exe` is not signed, so SmartScreen may warn: "More info", then "Run anyway".
+The Mac app is for Apple chips only. It is signed ad hoc, with no Apple developer account, and it is not notarized. The Windows program is not signed. The front page tells the player what each system asks the first time.
 
 ## Not tested
 
-- The Windows build has never been started.
-- The Mac app was started only on an Apple processor, and only as far as the title. The Intel half and the first-time steps above have not been tried.
+- The Windows and Linux programs have never been started. Their pack is the same game, and it runs clean with the Mac's Godot.
+- The Mac app was started on one Apple computer, as far as the title.
+- Letters use the fonts of the player's system, so the look of the words differs. Nobody has seen it on Windows or Linux.
 - Nobody has played a whole run in an exported build.
