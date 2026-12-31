@@ -148,7 +148,7 @@ The dial `back` is set by the director from the beat's `back`. The other dials s
 One beat can hold several of these. Two more fields say when:
 
 - `from`: the second at which the title and the caption come in. Left out: 0.
-- `until`: the second by which a cat's line is gone. Left out: the end of the beat. The last beat of the film has `"until": 2.5` for the old cat's line and `"from": 2.6` for the title.
+- `until`: the second by which a cat's line is gone. Left out: the end of the beat.
 
 Without them a text shows for the whole beat, less a short fade at each end. Give it 3.5 seconds or more.
 

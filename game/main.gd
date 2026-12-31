@@ -34,6 +34,7 @@ const Lessons := preload("res://game/lessons/lessons.gd")
 const Day := preload("res://game/day/day.gd")
 const Ways := preload("res://game/end/ways.gd")
 const Dusk := preload("res://game/end/dusk.gd")
+const Film := preload("res://look/ui/cutscene.gd")
 
 const NAMES := {"tom": "the big tomcat", "grey": "the grey cat", "kitten": "the kitten", "old": "the old cat"}
 const STAYS := {       # the-end rule 16: one line for each cat who did not walk out, from that cat's own rule
@@ -85,6 +86,9 @@ const GREY_WAY := "TURN YOUR BACK ON HER AND PRESS NOTHING: SHE COMES, FOR ONE S
 const TOM_WAY := "LAY A SMALL FISH BEFORE HIM: HE COMES, FOR ONE SUN"
 const KEEP_UP := "KEEP UP WITH THE OLD CAT"
 const PACK := "THE PACK IS COMING"
+const SAYS := "Keep up. I'll show you once."      # story, the first day
+const SAYS_T := [0.5, 1.5, 1.2]     # [ASSUMPTION] seconds: he gets up, he says it, and it stays to be read while Tux can already run
+const SAYS_ZOOM := 0.42
 const POINTS := ["THE LEADER", "HOME", "WAY OUT"]       # the word on the pointer
 const TONIGHT := "TAKE THE FISH TO %s"
 const BEDS := {"old": "THE OLD CAT", "tomcat": "THE BIG TOMCAT", "grey": "THE GREY CAT", "kitten": "THE KITTEN"}
@@ -378,6 +382,7 @@ func day(stage_index: int) -> void:
 			flow.know(dog)
 			cat.dogs.append(dog))
 	today.won.connect(_won)
+	today.home_yet = func(whose: String) -> bool: return not alone_at(whose)
 	ways = Ways.new()
 	add_child(ways)
 	flow.dog_flat.connect(func(dog: Node3D) -> void:
@@ -456,6 +461,7 @@ func morning() -> void:
 	street.light.modulate.a = 1.0
 	today.start(town, stage, cat, pack, dressed, build.hams)
 	cats.start(town, stage, cat, [] if opening else bonds.walks(index))
+	pack.passes = [cat, cats.old]
 	if index == 1 and not opening:
 		cats.lead_on(FILM.start_kitten)
 	lessons.start(cats.kitten, cat)
@@ -761,12 +767,50 @@ func _month_back(by := "dog") -> void:
 	if by != "sea":                                    # a bite can throw him: he lies on what is under him, not in the air
 		at = _ground_under(at)
 	var today_is: Dictionary = month.stages[1]
-	await memory.play("a_month_back", {"town": town, "dressed": dressed, "cam": cam, "veil": veil, "days_left": days_left, "caption": DIED_OF.get(by, ""),
+	await memory.play("a_month_back", {"town": town, "dressed": dressed, "cam": cam, "veil": veil, "over": _melt.bind(0.6), "days_left": days_left, "caption": DIED_OF.get(by, ""),
 		"wakes": FILM.start_tux, "today": today_is, "story": {"marks": Month.places(town, at, cats.kitten.position, ways, today_is)},
 		"hide": [cat, pack, things, flow, labels, street, today, cats, ways, hazards, gates, written]})
 	flow.morning()                                     # a dog that bit in the wait before the film opened a fight: its grey and rings stayed on day 1 (owner's play)
 	day(1)
-	cats.lead_on(FILM.start_kitten, FILM.lane_east)    # play goes on from the film's last picture: the old cat is already on his way
+	_keep_up()
+
+
+## The film's last beat, in play itself: the old cat gets up, says his one line and goes, and Tux is the player's as he goes.
+## The owner: "I would like the gameplay to start seamlessly right after the cat says it".
+func _keep_up() -> void:
+	var on := cats
+	cats.lead_on(FILM.start_kitten, FILM.hollow)
+	cats.frozen = true
+	cats.old.set_physics_process(false)                # or his own step stands him up
+	cats.old.look.feel.state = "asleep"
+	cat.control = false
+	cat.look.feel.face_toward(cats.old.position - cat.position)
+	goal.say("")
+	watch = cats.old
+	eye = cats.old.position.lerp(cat.position, 0.5)
+	zoom = SAYS_ZOOM
+	Look.aim(cam, eye, zoom)
+	await get_tree().create_timer(SAYS_T[0], false).timeout
+	if cats != on:                                     # another day began
+		return
+	cats.old.set_physics_process(true)
+	cats.old.look.feel.face_toward(cat.position - cats.old.position)
+	var line := Film.CatLine.new()
+	street.add_child(line)
+	Style.anchor(line, Control.PRESET_CENTER_BOTTOM, Vector2(0, 120))
+	line.set_line("The old cat", SAYS)
+	await get_tree().create_timer(SAYS_T[1], false).timeout
+	if cats != on:
+		return
+	cats.old.look.feel.clear_facing()
+	cat.look.feel.clear_facing()
+	watch = null
+	cat.control = true
+	cats.frozen = false
+	await get_tree().create_timer(SAYS_T[2], false).timeout
+	if cats == on:
+		line.queue_free()
+		goal.say(KEEP_UP)
 
 
 func _ground_under(at: Vector3) -> Vector3:
@@ -847,7 +891,7 @@ func _won(place: Dictionary) -> void:
 		var bed := wakes(index + 1)                    # the film's last picture is the frame play begins on
 		story.marks = {"tux_roof": bed, "tux_roof_face": bed + Vector3(0, 0, 4), "kitten_by": _by(bed, 0.9), "kitten_edge": _by(bed, -1.6)}
 		await memory.play(["first_ten_days", "second_ten_days", "last_ten_days"][index - 1], {"town": town, "dressed": dressed, "cam": cam,
-			"days_left": days_left - 10, "story": story, "wakes": bed, "next": month.stages[index + 1], "place": place, "ways": ways.needs,
+			"over": _melt.bind(0.6), "days_left": days_left - 10, "story": story, "wakes": bed, "next": month.stages[index + 1], "place": place, "ways": ways.needs,
 			"hide": [cat, pack, things, flow, labels, street, today, cats, ways, hazards, gates, written]})
 	else:
 		await Dusk.frame(self, place, night.cat)       # a test has no time for a film
@@ -999,7 +1043,7 @@ func _process(dt: float) -> void:
 	var here := Vector2i(floori(cat.position.x), floori(cat.position.z))
 	var over: float = cat.position.y - town.ground[town.idx(here.x, here.y)] if town.inside(here.x, here.y) else 0.0
 	var walk := OPENING_WIDE if opening else lerpf(STREET_ZOOM, ROOF_ZOOM, clampf((over - 2.0) / 4.0, 0.0, 1.0))
-	zoom = lerpf(zoom, fight.get("zoom", 0.6 if watch != null else walk), 1.0 - exp((-5.0 if watch != null or not fight.is_empty() else -2.0) * dt))
+	zoom = lerpf(zoom, fight.get("zoom", (SAYS_ZOOM if watch == cats.old else 0.6) if watch != null else walk), 1.0 - exp((-5.0 if watch != null or not fight.is_empty() else -2.0) * dt))
 	Look.aim(cam, eye + feel.offset, zoom + feel.kick)
 
 

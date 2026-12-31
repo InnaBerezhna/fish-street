@@ -89,14 +89,15 @@ The table above owns the cats' numbers. Shared values:
 | Name | Value | Unit | What to watch in playtests |
 |---|---|---|---|
 | Cats that fight | up to 3 | | Is a third cat on screen still readable? |
-| Follow distance | 4 to 8 | tiles | Does a following cat ever block a jump? |
+| Follow distance | 2 to 3 [ASSUMPTION], it was 4 to 8 | tiles | Does a following cat ever block a jump? |
 | The kitten follows a jump of | up to 3 | tiles | Does waiting for it ever feel like a chore? |
 | Words in a month | about 150 | | |
 
 ## Edge cases
 
-- A following cat cannot reach where Tux went: it waits at the last place it could reach and joins a fight from there.
-- A cat beside Tux is further than 7 tiles away when a fight starts: it joins on its first turn by moving in.
+- A following cat cannot reach where Tux went: it waits at the last place it could reach. [ASSUMPTION] After 2 seconds further than 16 tiles off, or in the water, it turns up on the ground beside him.
+- A cat beside Tux is further than 4 tiles from the dog he hit when a fight starts: it leaps in, and its first turn begins within reach of that dog. A playtest lost a fight to a cat that was streets away: its turn could not be ended.
+- A cat beside Tux falls into the sea in a fight: it climbs out where its turn began.
 - The big tomcat would have to climb to reach a fight: he stays below and takes his turns from there.
 - The grey cat has no perch in reach at the end of her turn: she stays on the ground and can be bitten.
 - The kitten is left behind across a gap when a fight starts: it watches from there, and a dog left for it has to be within its reach.
@@ -117,7 +118,7 @@ The table above owns the cats' numbers. Shared values:
 - Since built: the grey cat on her high places and her act, the kitten on days 2 and 3 at its new ages, and the old cat's stop can be joined anywhere on the way. A cat that had a night is beside Tux from the morning.
 - The grey cat fights since the owner asked for her: her Pounce, her long Claw and her bell are in `game/fight/flow.gd`. Not built: her spring to a perch after a Pounce, and running along wires in a fight.
 - Also not built: the kitten's lessons, the cats' answers to a meow.
-- [ASSUMPTION] The big tomcat sets off when Tux is 6 away and stops at 5. A run is over a sneak's pace by 0.5 tiles a second for 0.2 s. A high place is a top 2 over its ground. Tux sits down by himself after 0.5 s of standing still.
+- [ASSUMPTION] The big tomcat and the grey cat set off when Tux is 3 away and stop at 2, and run half as fast again when he is more than 7 away. A run is over a sneak's pace by 0.5 tiles a second for 0.2 s. A high place is a top 2 over its ground. Tux sits down by himself after 0.5 s of standing still.
 
 ## History
 

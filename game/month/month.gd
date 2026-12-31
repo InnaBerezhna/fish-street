@@ -224,6 +224,8 @@ func play(scene_name: String, world: Dictionary) -> void:
 		world.veil.look_from(_director.camera, [stage.actors.tux, stage.actors.kitten])
 	if _director.playing:
 		await _director.finished
+		if world.has("over"):                     # the film's last picture is still the one on the screen: what melts from it into play starts here
+			world.over.call()
 		await get_tree().process_frame            # the director lets go of its animals after the signal
 	_director.free()
 	_director = null

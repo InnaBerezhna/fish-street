@@ -13,6 +13,7 @@ const STEPS := 3
 const STAND := 1.0          # [ASSUMPTION] seconds of standing still that take a find or lie down; no note names a button
 const STILL := 0.2          # slower than this is standing still, as the pack's quiet cat in main.gd
 const REACH := 0.6          # [ASSUMPTION] this near the middle of its tile, Tux is on a thing
+const GIVES := 1.5          # [ASSUMPTION] with the big fish he only has to come this near to a cat's place: the owner stood there and it "is not passing", "it must take fish on impact"
 const BESIDE := 0.9         # [ASSUMPTION] how far from the leader's feet the big fish lies
 const CARRIES := 3           # [ASSUMPTION] small fish in his mouth at most. The owner: "having 20 fish is too much, there is no challenge left"
 const LEADER := "leader"
@@ -47,6 +48,7 @@ var _big_off := false       # Tux has stood somewhere else since it was laid dow
 var _taken := false         # it has been picked up once
 var _won := false
 var _hurt := false
+var home_yet := func(_tag: String) -> bool: return true      # is the cat of that place there? If not, Tux lies down alone: that takes a second
 var _wall := 0              # the heaviest gate between home and today's leader
 var _still := 0.0           # seconds Tux has stood still
 
@@ -172,9 +174,10 @@ func _physics_process(dt: float) -> void:
 		elif _big_off:
 			_take_big()
 			return
-	if has_big and _still >= STAND:
+	if has_big and _cat.is_on_floor():
 		for bed: Dictionary in _beds:
-			if _on(_middle(bed)):
+			var gap := _cat.position - _middle(bed)
+			if (home_yet.call(bed.tag) and Vector2(gap.x, gap.z).length() <= GIVES and absf(gap.y) < 1.0) or (_still >= STAND and _on(_middle(bed))):
 				_won = true
 				won.emit(bed)
 				return

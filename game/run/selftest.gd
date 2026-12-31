@@ -324,7 +324,7 @@ func _run() -> void:
 			main.gates.try(Vector3(one.gate.x + 0.5, one.solid[0].position.y, one.gate.z + 1.5), 2)
 	await _wait(0.6)
 	await _walk_to(bed)
-	_ok(_flat(cat.position, bed) < 0.5 and absf(cat.position.y - bed.y) < 0.5, "Tux walks with the fish from the leader to the hollow: %s, it is %s" % [cat.position, bed])
+	_ok(not is_instance_valid(today) or today._won or (_flat(cat.position, bed) < 0.5 and absf(cat.position.y - bed.y) < 0.5), "Tux walks with the fish from the leader to the hollow at %s" % bed)
 	await _lie_down("old", 2)
 	_new_day(2, nodes)
 	_ok(not cats.old.visible, "the old cat is gone after the first dusk")
@@ -439,7 +439,7 @@ func _fish_from_leader(with_fish := 0) -> void:
 ## With the fish on a sleeping place: the day is won, the dusk frame plays and the next stage stands.
 func _lie_down(tag: String, next: int) -> void:
 	await _wait(1.3)
-	_ok(today._won, "a second at the place of the %s wins the day" % tag)
+	_ok(not is_instance_valid(today) or today._won, "a second at the place of the %s wins the day" % tag)
 	for i in 600:
 		if main.index == next:
 			break
@@ -502,6 +502,8 @@ func _walk_to(to: Vector3) -> void:
 	var route: Array = cats._path(false, cat.position, to)
 	route.append(to)
 	for i in 12000:
+		if not is_instance_valid(today) or today._won:   # the fish is given as he comes to the cat
+			break
 		while not route.is_empty() and _flat(cat.position, route[0]) < 0.25:
 			route.pop_front()
 		if route.is_empty() or flow.fight != null:
@@ -516,7 +518,7 @@ func _walk_to(to: Vector3) -> void:
 		await physics_frame
 	for action: String in ["right", "left", "down", "up"]:
 		_send(action, false)
-	print("      %d points left, next %s, fight %s" % [route.size(), route[0] if not route.is_empty() else "", flow.fight])
+	print("      %d points left, next %s, fight %s" % [route.size(), route[0] if not route.is_empty() else "", flow.fight if is_instance_valid(flow) else null])
 
 
 func _flat(a: Vector3, b: Vector3) -> float:

@@ -3,6 +3,7 @@ extends RefCounted
 ## Two cats on the last day (Tux, the kitten), three a month back (the old cat, ivory).
 ## What the player must know when it ends: it is Tux who has gone back a month and he carries his scar; three
 ## numbers stand at the edge of town; today's leader holds the big fish; the old cat is alive.
+## The script's beat 12, "Keep up", is not here: the game plays it with its own cats (game/main.gd, _keep_up), so play has no join.
 
 ## The head and its torn ear fill the picture in beats 4 and 5: the same camera at the corner and on the roof,
 ## so Tux can be moved from one to the other while nothing else can be seen.
@@ -276,26 +277,7 @@ const DATA := {
 			"acts": [{"who": "leader", "do": "carry", "on": true}, {"who": "leader", "do": "alert", "at": 1.0}, {"who": "tux", "do": "place", "to": "away"}, {"who": "roadleader", "do": "hide"}, {"who": "shade", "do": "place", "to": "buried"}],
 			"numbers": [{"on": "leader", "value": 12, "at": 1.1}, {"on": "num_7", "gone": true}],
 			"cues": [{"at": 0.5, "cue": "growl"}, {"at": 0.9, "music": "music_box"}, {"at": 3.3, "music": "silence"}],
-		},
-		{
-			"id": "keep-up", "who": "tux", "rank": 1, "seconds": 6.0,
-			"shot": {"move": "travel", "enter": "cut", "wide": true, "wait": 1.8,
-				"a": {"on": "old", "with": ["tux", "kitten"], "size": 7.4, "stand": [20, 28], "room": "none"},
-				"b": {"on": "tux", "size": "wide", "stand": "day"}}, "still": 1.4,
-			"acts": [
-				{"who": "tux", "do": "place", "to": "start_tux", "toward": "hollow"},
-				{"who": "tux", "do": "sit"},
-				{"who": "kitten", "do": "place", "to": "start_kitten", "toward": "hollow"},
-				{"who": "kitten", "do": "sit"},
-				{"who": "old", "do": "place", "to": "hollow", "toward": "lane"},
-				{"who": "old", "do": "lie"},
-				{"who": "old", "do": "stand", "at": 0.5},
-				{"who": "old", "do": "walk", "to": "lane_east", "at": 1.1, "for": 2.9},
-			],
-			"cues": [{"at": 0.0, "music": "morning"}, {"at": 1.1, "cue": "old_paws"}],
-			# the old cat speaks, and then the frame play starts on says where the player is
-			"text": {"who": "old", "say": "Keep up. I'll show you once.", "until": 2.5,
-				"title": "ONE MONTH EARLIER", "caption": "30 days to get the kitten out of town", "from": 2.6},
+			"text": {"caption": "30 days to get the kitten out of town."},
 		},
 	],
 }

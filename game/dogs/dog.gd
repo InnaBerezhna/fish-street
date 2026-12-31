@@ -20,6 +20,7 @@ const HUNT_CROUCH := 0.12   # [ASSUMPTION] the hunting pack's bite comes this so
 const SPRING := 6.0         # [ASSUMPTION] it springs up to the cat's roof when that is this near and no further: the pack comes down the streets and never flies over a house
 const SPRING_UP := 6.5      # [ASSUMPTION] and this high at most, one house over its lane
 const FISH_FAR := 14.0      # [ASSUMPTION] the pack smells the big fish on a cat that runs from this far, at any height
+const GIVES_WAY := 3.0      # [ASSUMPTION] tiles
 const CALM: Array[String] = ["round", "sleep", "sit", "noise", "return", "follow"]
 
 var kind := ""
@@ -155,6 +156,11 @@ func _physics_process(dt: float) -> void:
 	_t += dt
 	if mind == "spring":
 		_fly()
+		return
+	var by: Array = _pack.passes.filter(func(c: Variant) -> bool: return is_instance_valid(c) and _flat(c.global_position).length() < GIVES_WAY) if mind == "round" and _calm() else []
+	if not by.is_empty():
+		velocity = Vector3.ZERO                        # he walks with the old cat: a dog on its round lets the two pass, and does not walk through them
+		_face(by[0].global_position)
 		return
 	if not hunt and mind != "sleep" and mind != "eat" and mind != "crouch" and _smells_bait():
 		has_noticed = false

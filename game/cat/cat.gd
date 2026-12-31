@@ -20,6 +20,7 @@ signal sea
 var kind := "tux"                 # the kit's name for the animal
 var jump_h := M.JUMP_H            # how high a held jump rises
 var catches := true               # the claw catch on a ledge
+var pace := 1.0                   # a cat that hurries after Tux runs faster than he does
 var grip := 1.0                   # how well the paws hold: a wet roof sets it low, and the cat can hardly turn or stop
 var town                          # levels/town.gd, for cloth
 var look: Node3D                  # the kit's animal
@@ -125,7 +126,7 @@ func step(dt: float, want: Vector2, pressed: bool, held: bool, sneak_held: bool)
 	sneak = floored and (sneak_held or (push > 0.05 and push < 0.5))      # a light push of the stick sneaks
 	var target := Vector2.ZERO
 	if push > 0.05:
-		target = want / push * M.RUN * (M.CARRY_RUN if carry else 1.0) * (M.SNEAK if sneak else 1.0)
+		target = want / push * M.RUN * pace * (M.CARRY_RUN if carry else 1.0) * (M.SNEAK if sneak else 1.0)
 		_run = _run.move_toward(target, (M.ACCEL * grip if floored else M.AIR) * dt)
 	else:
 		_run = _run.move_toward(Vector2.ZERO, (M.ACCEL * grip if floored else M.AIR * 0.35) * dt)

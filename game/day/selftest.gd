@@ -219,10 +219,14 @@ func _beds() -> void:
 	var shut: Dictionary = town.things_of(["sleep"]).filter(func(b: Dictionary) -> bool: return b.tag == "kitten")[0]
 	await _put(Day._middle(shut), 1.5)
 	_ok(_count("won") == 0, "the kitten's hole is no sleeping place on the first day")
+	day.home_yet = func(_tag: String) -> bool: return false
 	await _put(Day._middle(bed), 0.6)
-	_ok(_count("won") == 0, "he has to stand there for a second")
+	_ok(_count("won") == 0, "where the cat is not at home he has to stand for a second")
+	day.home_yet = func(_tag: String) -> bool: return true
+	await _put(Day._middle(bed) + Vector3(0.9, 0.0, 0.0), 0.1)
+	_ok(_count("won") == 1 and _first("won")[1].tag == "tomcat", "beside the cat the fish is given at once: %d" % _count("won"))
 	await _wait(2.5)
-	_ok(_count("won") == 1 and _first("won")[1].tag == "tomcat", "with the fish the day is won, once, at the tomcat's place")
+	_ok(_count("won") == 1, "and once")
 
 
 ## The owner: "having 20 fish is too much".

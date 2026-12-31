@@ -21,8 +21,11 @@ const LATE := 0.6                 # seconds the kitten is behind Tux
 const SHORT := 1.0                # tiles it stops short of him when he stands
 const KITTEN_JUMP := 3.0          # cats note: the longest gap and the highest step it follows
 const KITTEN_WAITS := 4.0         # [ASSUMPTION] seconds Tux stands on the far side before it goes round
-const TOM_GOES := 6.0             # cats note: 4 to 8 tiles behind. [ASSUMPTION] he sets off at 6 and stops at 5
-const TOM_STOPS := 5.0
+const TOM_GOES := 3.0             # [ASSUMPTION] he sets off when Tux is this far and stops at the next: the owner wants the cats close when a fight starts. It was 6 and 5
+const TOM_STOPS := 2.0
+const HURRY := 7.0                # [ASSUMPTION] further off than this he runs half as fast again
+const LOST_T := 2.0               # [ASSUMPTION] seconds a cat of the party is out of reach before it turns up beside Tux
+const LOST_R := 16.0              # [ASSUMPTION] and how far off that is: about off the screen
 const EATS := 3.0                 # rule 16: an act takes about three seconds
 const BESIDE := 3.0               # day note, rule 19
 const PACE_SLACK := 0.5           # [ASSUMPTION] tiles a second over a sneak that do not count as a run yet
@@ -64,6 +67,7 @@ var frozen := false:              # a fight or a cut-scene has the street
 			_lend_grey()
 			for body: CharacterBody3D in [tom, old]:
 				if body != null:
+					body.pace = 1.0
 					body.drive = _idle()
 
 var _town: TownScript
@@ -94,6 +98,7 @@ var _fresh := false               # the street was frozen: the old trail is wort
 
 var _tom_route: Array = []
 var _tom_goes := false
+var _tom_lost := 0.0              # seconds he has been too far off, or in the water
 var _eat := 0.0
 var _plan := 0.0
 
@@ -282,6 +287,12 @@ func _tom_step(dt: float) -> void:
 		tom.look.feel.face_toward(_tux.position - tom.position)     # he watches Tux instead of eating
 		return
 	var far := _flat(tom.position, _tux.position)
+	_tom_lost = _tom_lost + dt if far > LOST_R or tom.position.y < -1.0 else 0.0
+	if (_tom_lost >= LOST_T or tom.position.y < -3.0) and _graphs_ready():
+		tom.put(_ground.get_point_position(_ground.get_closest_point(_tux.position)))
+		_tom_lost = 0.0
+		return
+	tom.pace = 1.5 if far > HURRY else 1.0
 	_tom_goes = far > (TOM_STOPS if _tom_goes else TOM_GOES)
 	if not _tom_goes:
 		tom.drive = _idle()
@@ -358,6 +369,7 @@ func _old_step(dt: float) -> void:
 		old.drive = _idle()                                    # "Keep up": he stops and looks back
 		old.look.feel.face_toward(_tux.position - old.position)
 		return
+	old.look.feel.clear_facing()                               # or he goes on looking back at Tux, and walks sideways (owner's play)
 	if not _walk(old, _old_route, true) and old.is_on_floor():
 		_walking = false
 		_rest(old, "sit")
@@ -452,7 +464,7 @@ func _grey_waits(dt: float) -> void:
 		act_done.emit("grey")
 
 
-## Along the high places, as far behind Tux as the big tomcat. Where no perch leads on, she waits.
+## Along the high places, as near to Tux as the big tomcat. Where no perch leads on, she waits.
 func _grey_follows(dt: float) -> void:
 	if not _graphs_ready():
 		return

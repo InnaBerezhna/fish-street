@@ -255,7 +255,7 @@ func _left(month: Node, cam: Camera3D, cat: Node3D, light: Dictionary, sky: Envi
 
 
 func _nodes() -> int:
-	return root.find_children("*", "", true, false).size()
+	return root.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n.get_parent() != root.get_node("Sound")).size()      # a sound rings out by itself
 
 
 func _key(down: bool) -> void:

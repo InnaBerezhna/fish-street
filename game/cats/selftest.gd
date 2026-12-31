@@ -236,7 +236,7 @@ func tomcat() -> void:
 	await go(top(136.5, 27.5))
 	await secs(6.0)
 	var d := flat(cats.tom.position, tux.position)
-	ok(d >= 4.0 and d <= 8.0 and on_lane(cats.tom), "after a walk down to the quay he is %.1f behind, on the ground at %s" % [d, cats.tom.position])
+	ok(d >= 1.0 and d <= 3.5 and on_lane(cats.tom), "after a walk down to the quay he is %.1f behind, on the ground at %s" % [d, cats.tom.position])
 	tux.put(top(130.5, 23.5))
 	var off := 0                                               # ticks on anything that is not ground
 	for i in 600:

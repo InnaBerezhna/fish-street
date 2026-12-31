@@ -20,6 +20,7 @@ var town: TownScript
 var ground: Ground
 var cat: CharacterBody3D
 var quiet := Callable()
+var passes: Array = []      # the cats a dog on its round lets pass while it is calm: Tux and the old cat
 var calm := Callable()      # the game sets it: true while Tux walks beside the old cat at his pace, and then no dog chases
 var hides := {}             # the tiles where a low cat is not seen
 var baits: Array = []       # where small fish lie

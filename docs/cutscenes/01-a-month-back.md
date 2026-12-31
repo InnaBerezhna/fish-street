@@ -55,7 +55,8 @@ The run back is beats 2 to 5: 15 seconds.
 - **Beat 9** opens on the frame of beat 1. [ASSUMPTION] The pale shape of the black cat and the pale 20 are how the viewer knows the place; they last one second.
 - **[ASSUMPTION] Who died, and which kitten.** A first viewer who had read nothing could not tell the grown kitten from the small one, or who died. So: in beat 1 the grown kitten, almost Tux's size, is alone across the frame from the dogs, who look down at Tux, and his torn ear faces the camera. In beat 3 the kitten shrinks on one spot beside a crate. In beats 6 and 7 it is half Tux's height and reaches up to the ear. In beat 9, on the frame of beat 1, a pale shape of Tux lies where he lay, and he pulls his paw back from the place. In beat 10 each number sits over its own way out, with the leader pale under the 20. In beat 11 the big fish is seen from the side. In beat 12 the box of the line is beside the old cat, so it is plain who speaks.
 - **The tune in beat 4.** It goes on backwards, and runs out on its first note in beat 5. The sound kit cannot slow a tune.
-- **Beats 11 and 12** hand over to play. They are the only ones that go past what the story's opening says.
+- **Beats 11 and 12** hand over to play. They are the only ones that go past what the story's opening says. Beat 11 also says the month's goal: "30 days to get the kitten out of town."
+- **Beat 12 is not in the film.** The game plays it with its own cats, `_keep_up` in `game/main.gd`: beat 11 melts into Tux beside the old cat, he says his line, and Tux is the player's as he sets off. A playtest saw the join between the film's home and the game's as a "teleportation".
 - **Nothing flashes.** The shadows sweep, and the light does not go dark between sweeps.
 - **The scar.** The beats are written for the torn ear. A limp or a split claw month has no version yet.
 - **New acts:** open eyes (6).
@@ -66,14 +67,14 @@ Every beat plays in every month.
 
 | # | Month | Scar | Beats that play | Count | Total | Rank 1 alone |
 |---|---|---|---|---|---|---|
-| 1 | The first month in the story | ear | 1 to 12 | 12 | 49 s | 49 s |
-| 2 | The second month in the story | limp | 1 to 12 | 12 | 49 s | 49 s |
-| 3 | One dusk to each cat | claw | 1 to 12 | 12 | 49 s | 49 s |
-| 4 | Two dusks to the big tomcat | claw | 1 to 12 | 12 | 49 s | 49 s |
-| 5 | A night for nobody | ear | 1 to 12 | 12 | 49 s | 49 s |
-| 6 | The open road | ear | 1 to 12 | 12 | 49 s | 49 s |
-| 7 | The tomcat kept, the wall taken | limp | 1 to 12 | 12 | 49 s | 49 s |
-| 8 | The grey cat kept, the shutter lifted | claw | 1 to 12 | 12 | 49 s | 49 s |
+| 1 | The first month in the story | ear | 1 to 11 | 11 | 45 s | 45 s |
+| 2 | The second month in the story | limp | 1 to 11 | 11 | 45 s | 45 s |
+| 3 | One dusk to each cat | claw | 1 to 11 | 11 | 45 s | 45 s |
+| 4 | Two dusks to the big tomcat | claw | 1 to 11 | 11 | 45 s | 45 s |
+| 5 | A night for nobody | ear | 1 to 11 | 11 | 45 s | 45 s |
+| 6 | The open road | ear | 1 to 11 | 11 | 45 s | 45 s |
+| 7 | The tomcat kept, the wall taken | limp | 1 to 11 | 11 | 45 s | 45 s |
+| 8 | The grey cat kept, the shutter lifted | claw | 1 to 11 | 11 | 45 s | 45 s |
 
 ## What a returning player sees
 
