@@ -32,6 +32,8 @@ The front page links to these three names on the newest release, so keep them.
 
 `SHA256SUMS.txt` beside them holds their checksums.
 
+The release page shows the pictures in `docs/release/`, from `main`: keep their names, or change the page too. They are real frames of the game. The title plate and the buttons are drawn by `look/ui/style.gd`, and nothing in `docs/` ships.
+
 ## What is left out
 
 - `docs/`, `features/`, `playtests/`, `mail/`, `addons/godot_ai/`, every `selftest.gd`, every `checks/` folder and every `.md` file. Godot skips `.claude/` by itself.
