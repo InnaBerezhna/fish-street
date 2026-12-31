@@ -178,31 +178,35 @@ func _fights() -> void:
 	_ok(hints.now == "again" and flow.fight != null, "again: the first time one is given: %s" % hints.now)
 	await _wait(1.5)
 
-	for id: String in ["pounce", "claw", "yowl", "bat"]:
-		_only(id)
-		if id == "claw":
-			cat.put(hound.position + Vector3(3.0, 0, 0))
-			await _wait(0.3)
-			_ok(not flow._chips.claw[1] and hints.now == "", "claw: not while its chip is dim")
-			cat.put(hound.position + Vector3(0.9, 0, 0))
-		if id == "bat":                                    # a loose thing beside him
-			var pot: Node3D = main.things.list.filter(func(t: Node3D) -> bool: return t.weight <= 2)[0]
-			await _wait(0.3)
-			_ok(not flow._chips.bat[1], "bat: no thing beside him, and its chip is dim")
-			pot.position = cat.position + Vector3(0.6, 0, 0)
-		await _wait(4.0)
-		_ok(hints.now == "", "%s: he has time to find it" % id)
-		await _until(id, 2.5)
-		_ok(hints.now == id, "%s: said the first time its chip can be used: %s" % [id, hints.now])
-		if not hints._prompt.get_global_rect().intersection(flow.hud.clear_rect()).has_area():
-			continue
-		_ok(false, "%s lies over the fight's chips: %s on %s" % [id, hints._prompt.get_global_rect(), flow.hud.clear_rect()])
+	_only("step")
+	flow.me.planted = false
+	await _until("step", 1.0)
+	_ok(hints.now == "step", "step: a turn begins with a walk, tile by tile: %s" % hints.now)
+	_ok(not hints._prompt.get_global_rect().intersection(flow.hud.clear_rect()).has_area(), "and the line lies beside the fight's chips: %s, %s" % [hints._prompt.get_global_rect(), flow.hud.clear_rect()])
+	await _press("right")
+	_ok(hints.now == "", "one step takes it away")
+	_only("aim", ["step"])
+	await _until("aim", 1.0)
+	_ok(hints.now == "aim", "aim: then what a move button does: %s" % hints.now)
+	_only("ring")
+	await _wait(0.3)
+	_ok(hints.now == "", "ring: not before he aims")
+	await _press("claw")
+	await _until("ring", 1.0)
+	_ok(flow.board.move == "claw" and hints.now == "ring", "ring: while he aims: %s" % hints.now)
+	await _press("tag")
+	_only("block", ["aim"])
+	flow._bites = {hound: flow.Grid.patch(main.town, cat.position)}
+	await _until("block", 1.0)
+	_ok(hints.now == "block", "block: on a tile a dog will bite: %s" % hints.now)
+	flow._bites.clear()
 
 	_only("end")
 	await _wait(0.5)
 	_ok(hints.now == "", "end: not while a move is left")
-	flow.fight.spend(flow.me, "jump")
-	flow.fight.spend(flow.me, "paw")
+	flow.me.jump = false
+	flow.me.paw = false
+	flow.board.look()
 	await _until("end", 1.0)
 	_ok(hints.now == "end", "end: said when nothing is left: %s" % hints.now)
 	await _press("end_turn")

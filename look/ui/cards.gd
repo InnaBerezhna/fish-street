@@ -279,11 +279,17 @@ class MorningCard extends Card:
 	var _chance: Label
 	var _warning: Label
 	var _before := Hud.Receipts.new()
+	var _why := Style.text("", 30, Look.PAPER)
 
 	## Every receipt of the month, oldest first, this morning's last: the card lists the ones before it.
 	func set_receipts(lines: Array) -> void:
 		_before.set_receipts(lines.slice(0, -1))
 		_before.visible = lines.size() > 1
+
+	## What took the last heart, and what stops it the next time. Empty: the line is not there.
+	func set_why(words: String) -> void:
+		_why.text = words
+		_why.visible = words != ""
 
 	func _init() -> void:
 		super()
@@ -291,6 +297,9 @@ class MorningCard extends Card:
 		_top.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		body.add_child(_top)
 		body.add_child(_title("MORNING AGAIN"))
+		_why.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_why.visible = false
+		body.add_child(_why)
 		_receipt = Style.text("", 34, Look.INK)
 		_receipt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_receipt.custom_minimum_size.x = 760

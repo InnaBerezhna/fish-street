@@ -122,21 +122,27 @@ func _finds() -> void:
 	await _fresh()
 	var row: Dictionary = stage.finds[1]
 	var at: Vector3 = Day._middle(row)
-	var crossed := false
-	for way: Vector3 in [Vector3.RIGHT, Vector3.LEFT]:       # across it and back
-		await _put(at - way * 0.9)
-		cat.drive = {"move": Vector2(way.x, 0)}
-		for i in 16:
-			await physics_frame
-			crossed = crossed or day._on(at)
-		cat.drive = {}
-	_ok(crossed and day.light == 3 and _count("find") == 0, "running across a find takes nothing")
-	await _put(at, 0.7)
-	_ok(day.light == 3, "nor does a stop shorter than a second")
-	await _wait(0.6)
-	_ok(day.light == 2 and _count("find") == 1 and _first("find")[1].id == row.id and _first("find")[2] == at, "standing on it for a second takes it and costs one step")
+	await _run_into(at, "find")
+	_ok(day.light == 2 and _count("find") == 1 and _first("find")[1].id == row.id and _first("find")[2] == at, "running into it takes it without a stop, and costs one step")
 	await _wait(1.5)
 	_ok(day.light == 2 and _count("find") == 1, "and only one")
+	var hams := _lying("ham")
+	await _run_into(day.ham(), "ham")
+	_ok(hams > 0 and _lying("ham") == hams - 1 and day.light == 1, "a ham is eaten the same way")
+
+
+## At a run from a tile beside it: nowhere does he stand still on it.
+func _run_into(at: Vector3, what: String) -> void:
+	for side: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
+		if absf(Collide.height_at(town, at.x + side.x, at.z + side.z, at.y + 0.5) - at.y) < 0.1:
+			var light: int = day.light
+			await _put(at + side * 0.9)
+			_ok(day.light == light and _count("won") == 0, "a tile beside the %s nothing happens" % what)
+			cat.drive = {"move": Vector2(-side.x, -side.z)}
+			await _wait(0.2)
+			cat.drive = {}
+			return
+	_ok(false, "no level ground beside the %s" % what)
 
 
 func _bait() -> void:
@@ -220,8 +226,12 @@ func _beds() -> void:
 	await _put(Day._middle(shut), 1.5)
 	_ok(_count("won") == 0, "the kitten's hole is no sleeping place on the first day")
 	day.home_yet = func(_tag: String) -> bool: return false
-	await _put(Day._middle(bed), 0.6)
-	_ok(_count("won") == 0, "where the cat is not at home he has to stand for a second")
+	await _run_into(Day._middle(bed), "empty bed")
+	_ok(_count("won") == 0 and day.has_big, "running over a bed with no cat in it ends no day")
+	day.put_down()
+	_ok(_count("won") == 1, "with the fish laid down on it he sleeps there alone")
+	await _fresh()
+	await _take_the_fish()
 	day.home_yet = func(_tag: String) -> bool: return true
 	await _put(Day._middle(bed) + Vector3(0.9, 0.0, 0.0), 0.1)
 	_ok(_count("won") == 1 and _first("won")[1].tag == "tomcat", "beside the cat the fish is given at once: %d" % _count("won"))
@@ -247,7 +257,7 @@ func _full() -> void:
 func _again() -> void:
 	await _fresh()
 	await _put(Day._middle(stage.fish[0]))
-	await _put(Day._middle(stage.finds[0]), 1.3)
+	await _put(Day._middle(stage.finds[0]))
 	day.drop_bait()
 	day.dog_flat(pack.dogs[0])
 	await _take_the_fish()
@@ -282,7 +292,6 @@ func _boss() -> Node3D:
 
 func _put(at: Vector3, seconds := 0.2) -> void:
 	cat.put(at)
-	day._still = 0.0                                  # walking there would have ended his standing still
 	await _wait(seconds)
 
 

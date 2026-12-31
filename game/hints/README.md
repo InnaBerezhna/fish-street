@@ -29,4 +29,6 @@ Check, half a minute:
 
     godot --headless --fixed-fps 60 --path . --script res://game/hints/selftest.gd
 
+In a fight they come in this order, each at its moment: one tile, aim and do it, the ring, block, again, teeth in front, another cat, the howl, the guard, end of the turn.
+
 Dropped for the freeze: feeding the big tomcat, look, pause, tag, the pile-on and the troubles of the roofs.

@@ -56,20 +56,18 @@ Marks on the ground are yours to show and hide:
 |---|---|---|
 | Fight display | `hud := Fight.Hud.new()`; also `town.set_fight(true)`, which leaves only the hearts | see all of a fight |
 | The buttons' place | none needed: always the lower right, claw and bat over yowl and pounce, prompts above; `hud.clear_rect()` is what they cover, frame the camera outside it | find a button without looking |
-| Move chip | `hud.chips.set_chip(move, result, usable, hot)`: not usable is not shown, `result` shows on the hot one; `refuse(move)` shows why; signal `pressed(move)` | pick a move |
-| Whose turn, loud | `hud.turn.set_turn(name, cats_side, round)` | know who goes |
+| Move chip | `hud.chips.set_chip(move, result, usable, hot)`: not usable is dim with its reason, and a last `true` puts BITES on it; `refuse(move)` shows why; signal `pressed(move)` | pick a move |
+| Who acts when | `hud.order.set_order(order, loud_step)`, `pop()` as the hand goes on | see when each dog comes |
+| A leader's bar | `hud.boss.set_boss(left, whole, shields, shields_full, angry)`; `set_hit(preview)` paints what the aimed move would take | see what a move is worth, when it gets angry, how many shields are left |
+| The timing ring | `hud.ring.close_on(cam, body, seconds, band, danger)`: `band` is the last part, where a press counts; `danger` for a dog's bite | press as it shuts |
+| All of the board | `hud.set_board({...})`: the words of end, back, do it, Tag and the small fish at once | know every button that does something now |
 | Banner | `hud.banner.set_banner(words, line, "pile", seconds)`; `clear()`; signal `taken` | learn what just happened |
 | Eyes | `hud.cut_in("tux")` at a fight's start, on AGAIN, on the pile-on | see who goes |
-| Tag offer | `hud.set_tag(cat_name)`, "" takes it away | hand the go over |
-| Small fish | `hud.set_bait(fish_left)`, 0 takes it away | drop one as bait |
 | Tie lines | none needed: a dog's tag that is pushed off its dog draws a line to it | know whose number it is |
-| The LOUD rule is not built yet (the fight note's rule 28; the finished game has it) | `hud.turn.loud_steps = false` | not be told of a rule that is not there yet |
-| End of turn | `hud.set_end_turn(risk)`: `""` is safe, else coral and "end: risk" | not end on a dog's line |
 | Second cat's hearts | `hearts.set_caption(cat_name)` on a `Hud.Hearts` | know whose hearts these are |
 | Closing card | `hud.card.set_result(turns, biggest, chain, hearts_lost)` | read the fight; it hides chips and labels |
 | The party | `hud.party.set_party([{"name", "hearts", "whole", "jump", "paw", "now"}])`; hidden for one cat | see who can still act, and who is one bite from out |
 | Number, next move, weak point | `t := Fight.DogTag.new(); t.set_dog(n, "bite", "weak to ?", strong); t.pin(cam, body, lift)`; `t.set_aimed(true)` on the one target; in the street pass the number only | choose a target |
-| A leader's guard | `t.set_guard(left, whole)`: a row of shields under the number, 0 of 0 hides it; `hud.chips.set_chip(..., true)` puts BITES on a chip | how many hits until it goes over; whether this one is answered |
 | Pounce reading | `Fight.PounceChip.new()`, `set_pounce(hit, on, outcome)`, `pin(...)` | decide to climb higher |
 | Number from a hit | `h := Fight.HitNumber.new(); add_child(h); h.set_hit(n); h.pin(cam, body, lift)` | see how hard it landed |
 | Street display | `town := Hud.Town.new()`; `town.rest()` hides what is timed; `town.set_look(on)` (it reads LT and Tab itself), signal `looked`; save `town.learned` | see what matters now |

@@ -79,10 +79,11 @@ func title() -> void:
 	_show(card)
 
 
-func morning(receipt: String, receipts: Array, chance: String, days_left: int, morning_number: int, last_day := false) -> void:
+func morning(receipt: String, receipts: Array, chance: String, days_left: int, morning_number: int, last_day := false, why := "") -> void:
 	var card := Cards.MorningCard.new()
 	card.set_morning(receipt, chance, days_left, last_day, morning_number)
 	card.set_receipts(receipts)
+	card.set_why(why)
 	var track: Node = get_parent().get("track")
 	if last_day and track != null:
 		card._warning.text = _stay_words(track.most(), track.kinds) + "\n" + card._warning.text

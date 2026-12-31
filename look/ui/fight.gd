@@ -121,14 +121,11 @@ class HitNumber extends Pinned:
 class DogTag extends Pinned:
 	const NUM := 68
 	const LEARNED := 2.0
-	const SHIELD := 24.0            # from one piece of a guard to the next, in pixels
 	var number := 0
 	var next_move := ""
 	var marks := ""
 	var strong := false
 	var aimed := false
-	var guard := 0                  # the pieces of a leader's guard that still stand, and
-	var guard_full := 0             # how many it has. 0 draws none
 	var _learn := 0.0
 	const PUSHED := 24.0            # pixels from over its own head at which a tag gets its tie line
 	var tie := Node2D.new()         # an ink line down to the dog, under every label so it covers no number
@@ -181,13 +178,6 @@ class DogTag extends Pinned:
 		strong = is_strong
 		_fit()
 
-	## A leader's guard: a row of small shields under its number, one for each piece, hollow when it is broken. The player counts what is left to break.
-	func set_guard(left: int, whole: int) -> void:
-		if [left, whole] != [guard, guard_full]:
-			guard = left
-			guard_full = whole
-			_fit()
-
 	## True on the one dog the player is aiming at.
 	func set_aimed(on: bool) -> void:
 		aimed = on
@@ -202,7 +192,7 @@ class DogTag extends Pinned:
 			side = maxf(side, Style.width(next_move.to_upper(), Style.SMALL) + 76.0)
 		if shows_marks():
 			side = maxf(side, Style.width(marks, Style.SMALL, Style.text_font()) + 78.0)
-		size = Vector2(maxf(Style.width(str(number), NUM) + 26.0 + side, guard_full * SHIELD + 12.0), 96.0 + (30.0 if guard_full > 0 else 0.0))
+		size = Vector2(Style.width(str(number), NUM) + 26.0 + side, 96.0)
 		custom_minimum_size = size
 		foot = Style.width(str(number), NUM) * 0.5 + 6.0     # the number stands over the dog, the words beside it
 		queue_redraw()
@@ -226,15 +216,6 @@ class DogTag extends Pinned:
 			draw_line(c + Vector2(0, -4), c + Vector2(0, 3), Look.CORAL, 3.5, true)
 			draw_circle(c + Vector2(0, 7.5), 2.0, Look.CORAL)
 			Style.draw_words(self, Vector2(r.position.x + 48, r.position.y + 30), words, Style.SMALL, Look.INK)
-		for i in guard_full:
-			var c := Vector2(18.0 + i * SHIELD, 108.0)
-			var shield := PackedVector2Array([c + Vector2(-9, -11), c + Vector2(9, -11), c + Vector2(9, 2), c + Vector2(0, 12), c + Vector2(-9, 2)])
-			var rim := shield.duplicate()
-			rim.append(shield[0])
-			draw_polyline(rim, Look.INK, 8.0, true)
-			draw_colored_polygon(shield, Look.PAPER if i < guard else Look.INK)
-			if i >= guard:
-				draw_polyline(rim, Style.GREY, 2.0, true)
 		if shows_marks():
 			var found := marks.begins_with("weak") and not marks.ends_with("?")
 			var shrugs := marks.begins_with("shrugs")
@@ -533,53 +514,150 @@ class Banner extends Control:
 		Style.draw_words(self, Vector2(x, y + 11), sub, Style.BODY, Look.INK, 0, Vector2.ZERO, Style.text_font())
 
 
-## Whose turn it is and how close the fight is to getting loud.
-## The player sees whether they can still act. At the second round it says LOUD NEXT: finish now, or a third round
-## spends a step of the day's light and brings more dogs.
-class TurnPlate extends Control:
-	var who := ""
-	var cats := true
-	var round_now := 1
-	## False hides the three steps and the LOUD words, for a game with no LOUD rule.
-	var loud_steps := true:
-		set(on):
-			loud_steps = on
-			set_turn(who, cats, round_now)
+## Who goes, one after the other: the cats, then the dogs in the order they bite. The bright one goes now, a dim one has gone or lies on its back.
+## At the end it says LOUD NEXT, or LOUD: more dogs come, and a step of the day's light goes.
+class OrderStrip extends Control:
+	const HIGH := 50.0
+	const LETTERS := 24
+	var rows: Array = []
+	var loud := ""
 
-	## `name_words` is the cat that has the go, or "DOGS". The third round is the loud one.
-	func set_turn(name_words: String, cats_side: bool, round_number: int) -> void:
-		who = name_words.to_upper()
-		cats = cats_side
-		round_now = round_number
-		var loud := "" if round_now < 2 else ("LOUD NEXT" if round_now == 2 else "LOUD")
-		var steps := 229.0 if loud == "" else 252.0 + Style.width(loud, Style.SMALL)
-		custom_minimum_size = Vector2(Style.width(who, 40) + (steps if loud_steps else 130.0), 76.0)
+	## Each row: {"name", "cat", "now", "done"}. `step`: 2 is the round before the loud one, 3 and more is loud.
+	func set_order(order: Array, step := 0) -> void:
+		var words := "" if step < 2 else ("LOUD NEXT" if step == 2 else "LOUD")
+		if order == rows and words == loud:
+			return
+		rows = order
+		loud = words
+		var wide := 24.0
+		for row: Dictionary in rows:
+			wide += _wide(row)
+		custom_minimum_size = Vector2(wide + (Style.width(loud, Style.SMALL) + 30.0 if loud != "" else 0.0), HIGH + 8.0)
 		size = custom_minimum_size
 		queue_redraw()
 
+	## Somebody else goes: the strip jumps.
+	func pop() -> void:
+		pivot_offset = size * 0.5
+		scale = Vector2(1.18, 1.18)
+		create_tween().tween_property(self, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	func _wide(row: Dictionary) -> float:
+		return Style.width(String(row.name).to_upper(), LETTERS) + 54.0
+
 	func _draw() -> void:
-		var side: Color = Look.TEAL if cats else Look.CORAL
-		var r := Rect2(14, 0, size.x - 36, size.y - 10)
-		Style.draw_plate(self, r, Look.INK, side, 5, side, Style.SKEW, Vector2(6, 6))
-		var c := Vector2(r.position.x + 44, r.get_center().y)
-		if cats:
-			Style.draw_paw(self, c + Vector2(0, -4), 40.0, Look.TEAL)
-		else:                                               # two fangs: the dogs' side has its own shape
-			for s in [-1.0, 1.0]:
-				draw_colored_polygon(PackedVector2Array([c + Vector2(s * 9 - 8, -14), c + Vector2(s * 9 + 8, -14), c + Vector2(s * 9, 15)]), Look.CORAL)
-		Style.draw_words(self, Vector2(r.position.x + 78, r.position.y + 48), who, 40, Look.PAPER)
-		var x := r.position.x + 100.0 + Style.width(who, 40)
-		if not loud_steps:
+		var x := 10.0
+		for row: Dictionary in rows:
+			var side: Color = Look.TEAL if row.cat else Look.CORAL
+			var r := Rect2(x, 0 if row.now else 5, _wide(row) - 10.0, HIGH if row.now else HIGH - 10.0)
+			Style.draw_plate(self, r, side if row.now else Look.INK, Look.INK if row.now else (Style.GREY if row.done else side), 4 if row.now else 3, CLEAR)
+			Style.draw_words(self, Vector2(r.position.x + 22, r.get_center().y + 9), String(row.name).to_upper(), LETTERS, Look.INK if row.now else (Style.GREY if row.done else Look.PAPER))
+			if not row.cat and not row.done:                # a fang under a dog's name: the two sides differ by more than colour
+				var c := Vector2(r.position.x + 22, r.end.y - 2)
+				draw_colored_polygon(PackedVector2Array([c, c + Vector2(14, 0), c + Vector2(7, 12)]), side)
+			x += _wide(row)
+		if loud != "":
+			Style.draw_words(self, Vector2(x + 8, HIGH * 0.5 + 10), loud, Style.SMALL, Look.CORAL, 8)
+
+
+## A leader's number as a bar, with a notch at the half, where it gets angry, and its guard as a row of shields under it.
+## While a move is aimed the part it would take is pale, and the shields it would break are bright: the player reads the whole trade before he makes it.
+class BossBar extends Control:
+	const BAR := Rect2(176, 20, 620, 34)
+	var n := 0
+	var full := 1
+	var guard := 0
+	var guard_full := 0
+	var angry := false
+	var _hit := {}
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(840, 116)
+		size = custom_minimum_size
+
+	func set_boss(left: int, whole: int, shields: int, shields_full: int, is_angry: bool) -> void:
+		n = left
+		full = maxi(1, whole)
+		guard = shields
+		guard_full = shields_full
+		angry = is_angry
+		queue_redraw()
+
+	## What the aimed move would do, from the rules' preview, or {}.
+	func set_hit(out: Dictionary) -> void:
+		_hit = out
+		queue_redraw()
+
+	func _draw() -> void:
+		Style.draw_plate(self, Rect2(16, 0, size.x - 44, size.y - 14), Look.INK, Look.CORAL, 5, Look.CORAL if angry else Look.TEAL, 0.12)
+		Style.draw_words(self, Vector2(44, 62), str(n), 60, Look.MARIGOLD, 10, Vector2(4, 4))
+		draw_rect(BAR, Style.DIM)
+		var part := BAR.size.x / full
+		draw_rect(Rect2(BAR.position, Vector2(part * n, BAR.size.y)), Look.CORAL if angry else Look.MARIGOLD)
+		var dealt := mini(int(_hit.get("dealt", 0)), n)
+		if dealt > 0:
+			draw_rect(Rect2(BAR.position + Vector2(part * (n - dealt), 0), Vector2(part * dealt, BAR.size.y)), Look.PAPER)
+		var half := BAR.position.x + part * (full / 2)       # half its number, rounded down, as the rules count it
+		if not angry:
+			draw_line(Vector2(half, BAR.position.y - 7), Vector2(half, BAR.end.y + 7), Look.INK, 10.0)
+			draw_line(Vector2(half, BAR.position.y - 5), Vector2(half, BAR.end.y + 5), Look.CORAL, 4.0)
+		draw_rect(BAR, Look.PAPER, false, 3.0)
+		var breaks := int(_hit.get("pieces", 0))
+		var step := minf(32.0, BAR.size.x / maxf(1.0, guard_full))
+		for i in guard_full:
+			var c := Vector2(BAR.position.x + 14.0 + i * step, 78.0)
+			var shield := PackedVector2Array([c + Vector2(-10, -12), c + Vector2(10, -12), c + Vector2(10, 2), c + Vector2(0, 13), c + Vector2(-10, 2)])
+			var rim := shield.duplicate()
+			rim.append(shield[0])
+			if i < guard:
+				draw_colored_polygon(shield, Look.MARIGOLD if i >= guard - breaks else Look.PAPER)
+			draw_polyline(rim, Look.PAPER if i < guard else Style.GREY, 2.0, true)
+		if angry:
+			Style.draw_words(self, Vector2(BAR.end.x - 108, 88), "ANGRY", 28, Look.CORAL, 6)
+
+
+## The timed press: a ring closes on an animal, and the band is where to press. On the cats' side it is teal and worth 1 more, on the dogs' side
+## coral, and in time no heart is lost. The ring turns bright inside the band, so it is read without the colour of the sides.
+class TimingRing extends Control:
+	const SHUT := 62.0             # the radius the ring closes to, in pixels
+	const WIDE := 210.0
+	var _cam: Camera3D
+	var _on: Node3D
+	var _t := 0.0
+	var _seconds := 1.0
+	var _band := 0.1
+	var _side := Look.TEAL
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		visible = false
+
+	func close_on(cam: Camera3D, target: Node3D, seconds: float, band: float, danger := false) -> void:
+		_cam = cam
+		_on = target
+		_seconds = seconds
+		_band = band
+		_side = Look.CORAL if danger else Look.TEAL
+		_t = 0.0
+		visible = true
+
+	func _process(delta: float) -> void:
+		if not visible:
 			return
-		for i in 3:
-			var p := Vector2(x + i * 34.0, r.get_center().y)
-			var loud := i == 2
-			if i < round_now:
-				draw_circle(p, 11.0, Look.CORAL if loud else Look.MARIGOLD)
-			else:
-				draw_arc(p, 9.5, 0.0, TAU, 24, Look.CORAL if loud else Style.GREY, 3.5, true)
-		if round_now >= 2:
-			Style.draw_words(self, Vector2(x + 96.0, r.position.y + 43), "LOUD NEXT" if round_now == 2 else "LOUD", Style.SMALL, Look.CORAL)
+		_t += delta
+		if _t > _seconds + 0.06 or not is_instance_valid(_on) or not _on.is_inside_tree():
+			visible = false
+			return
+		position = _cam.unproject_position(_on.global_position + Vector3.UP * 0.6)
+		queue_redraw()
+
+	func _draw() -> void:
+		var open := SHUT + (WIDE - SHUT) * _band / _seconds
+		var r := SHUT + (WIDE - SHUT) * maxf(0.0, 1.0 - _t / _seconds)
+		draw_arc(Vector2.ZERO, (SHUT + open) * 0.5, 0.0, TAU, 72, Color(_side, 0.45), open - SHUT + 6.0, true)
+		draw_arc(Vector2.ZERO, SHUT, 0.0, TAU, 72, Look.INK, 5.0, true)
+		draw_arc(Vector2.ZERO, r, 0.0, TAU, 72, Look.INK, 15.0, true)
+		draw_arc(Vector2.ZERO, r, 0.0, TAU, 72, Look.MARIGOLD if r <= open else Look.PAPER, 9.0, true)
 
 
 ## The cats of a fight, one row each: who it is, its hearts, and whether it still has its Pounce and its paw move this round. The bright row is
@@ -728,7 +806,9 @@ class EyesCut extends Control:
 ## takes the chips' place, and every label over an animal is gone while it is up.
 class Hud extends Control:
 	var chips := FightChips.new()
-	var turn := TurnPlate.new()
+	var order := OrderStrip.new()
+	var boss := BossBar.new()
+	var ring := TimingRing.new()
 	var banner := Banner.new()
 	var tag := Prompt.new()
 	var end := Prompt.new()
@@ -758,12 +838,12 @@ class Hud extends Control:
 		Style.anchor(_low, Control.PRESET_BOTTOM_RIGHT)
 		for c: Control in [chips, card]:
 			c.size_flags_horizontal = Control.SIZE_SHRINK_END
-		for c: Control in [turn, bait, tag, end] + chips.chips.values():
+		for c: Control in [order, boss, bait, tag, end] + chips.chips.values():
 			c.add_to_group("fight_panels")
 		tag.visible = false
 		bait.visible = false
 		end.set_prompt("end", "end the turn")
-		for pair: Array in [[turn, Control.PRESET_CENTER_TOP, 36.0], [banner, Control.PRESET_CENTER_TOP, 150.0]]:
+		for pair: Array in [[order, Control.PRESET_CENTER_TOP, 22.0], [boss, Control.PRESET_CENTER_TOP, 84.0], [banner, Control.PRESET_CENTER_TOP, 206.0]]:
 			var box := CenterContainer.new()
 			box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			add_child(box)
@@ -775,14 +855,16 @@ class Hud extends Control:
 		add_child(eyes)
 		card.visible = false
 		card.visibility_changed.connect(_card_changed)
-		turn.set_turn("Tux", true, 1)
+		boss.visible = false
+		add_child(ring)
 
 	# While the closing card is up nothing else of the fight is on screen, and no label shows from behind it.
 	func _card_changed() -> void:
 		var on := card.visible
-		for c: Control in [chips, end, turn]:
+		for c: Control in [chips, end, order]:
 			c.visible = not on
 		if on:
+			boss.visible = false
 			party.set_party([])
 			tag.visible = false
 			bait.visible = false
@@ -801,23 +883,28 @@ class Hud extends Control:
 	func clear_rect() -> Rect2:
 		return _low.get_global_rect()
 
-	## The end of the turn. `risk` says what ending now would cost ("on the hound's line") and turns it coral.
-	func set_end_turn(risk := "") -> void:
-		end.set_prompt("end", "end the turn" if risk == "" else "end: " + risk)
-		end.danger = risk != ""
-
-	## Offers to drop a small fish, or takes the offer away with 0.
-	func set_bait(fish_left: int, lure := true, eat := false) -> void:
-		bait.visible = fish_left > 0
-		if fish_left > 0:
-			bait.set_prompt("bait", ("tap: drop a fish, hold: eat it (%d)" if lure and eat else ("hold: eat a fish (%d)" if eat else "drop a fish (%d)")) % fish_left)
+	## What the player can do now besides the four moves. Walking: {"risk": why ending here would hurt, or "", "tag": the cat Tag goes to, "fish": how
+	## many small fish, "eat", "lure"}. Aiming: {"aim": the move, "more": other dogs in reach, "ends": why it would hurt where the cat ends}. {} takes it all away.
+	func set_board(now: Dictionary) -> void:
+		var aims: bool = now.has("aim")
+		var fish: int = now.get("fish", 0) if now.get("eat", false) or now.get("lure", false) else 0
+		bait.visible = fish > 0 or (aims and now.more)
+		tag.visible = aims or now.get("tag", "") != ""
+		end.visible = not now.is_empty() and not card.visible
+		if aims:
+			bait.set_prompt("", "left or right: another dog")
+			tag.set_prompt("tag", "back")
+			end.set_prompt(now.aim, "do it" if now.ends == "" else "do it: " + now.ends)
+			end.danger = now.ends != ""
+			return
+		if fish > 0:
+			bait.set_prompt("bait", ("eat a fish: a heart (%d)" if now.get("eat", false) else "lay a fish for a dog (%d)") % fish)
+		if tag.visible:
+			tag.set_prompt("tag", now.tag)
+		if end.visible:
+			end.set_prompt("end", "end the turn" if now.risk == "" else "end the turn: " + now.risk)
+			end.danger = now.risk != ""
 
 	## Slides the eyes across the top: call it when a fight starts, on AGAIN and on the pile-on.
 	func cut_in(who := "tux", hold := 0.35) -> void:
 		eyes.play(who, hold)
-
-	## Offers Tag to another cat, or takes the offer away with "".
-	func set_tag(cat_name: String) -> void:
-		tag.visible = cat_name != ""
-		if cat_name != "":
-			tag.set_prompt("tag", "hand the go to " + cat_name)

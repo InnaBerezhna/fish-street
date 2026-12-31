@@ -377,46 +377,40 @@ func _fight() -> void:
 	_ok(flow.hud.chips.visible, "the four moves show")
 	for move: String in flow.hud.chips.chips:
 		await _redrawn("the chip of %s" % move, flow.hud.chips.chips[move])
-	flow.hud.set_tag("the big tomcat")
+	flow.hud.set_board({"risk": "", "tag": "the big tomcat"})
 	flow.hud.banner.set_banner("Pile-on", "", "pile")
 	await _frames(2)
 	await _redrawn("the Tag prompt", flow.hud.tag)
 	await _redrawn("the end of the turn", flow.hud.end)
 	await _redrawn("the pile-on's banner", flow.hud.banner)
-	flow.hud.set_tag("")
 	flow.hud.banner.clear()
 	for d: Dictionary in flow.fight.dogs:              # nobody goes flat while the buttons are tried
 		d.n = 60
-	hound.position = cat.position + Vector3(0.9, 0, 0)
-	for move: String in ["claw", "yowl"]:
-		flow.tux.paw = true
-		await _tap(move)
-		_ok(cat.look.feel.action == move or not flow.tux.paw, "%s does %s" % [Style.button(move), move])
-		await _wait(0.4)
-	flow.tux.paw = true
-	flow.hud.chips.chips.bat.shake()                   # a tween may stand from before
-	cat.look.feel.action = ""
-	var thing: Node3D = main.things.list[0]
+	await _until(func() -> bool: return not flow.busy, 5.0)
+	flow.me.planted = false
+	flow._turn_ring()
 	var stood := cat.position
-	flow._safe.visible = false
-	cat.leash = Vector3.INF
-	cat.put(thing.position + Vector3(0.8, 0, 0))
-	await _frames(3)
-	await _tap("bat")
-	_ok(cat.look.feel.action == "bat", "%s bats a thing beside him" % Style.button("bat"))
-	await _wait(1.5)
-	cat.put(stood)
-	await _wait(0.3)
-	if flow.fight == null:
-		_ok(false, "the fight is still on after the four moves")
-		return
-	flow.tux.jump = true
-	await _frames(3)
-	await _press("jump", true)
-	await _wait(0.2)
-	_ok(not cat.is_on_floor() and flow.tux.jump, "%s jumps, and the Pounce is not spent on it" % Style.button("pounce"))
-	await _press("jump", false)
-	await _wait(1.0)
+	for way: String in ["right", "left", "down", "up"]:
+		if cat.position == stood:
+			await _push(way)
+	_ok(Vector2(cat.position.x - stood.x, cat.position.z - stood.z).length() > 0.9, "a direction takes him to the next tile: %s to %s" % [stood, cat.position])
+	for move: String in ["claw", "yowl", "pounce"]:
+		flow.tux.merge({"paw": true, "jump": true, "planted": false}, true)
+		flow._turn_ring()
+		if flow.board.can[move].is_empty():
+			continue
+		var action: String = flow.BUTTON[move]
+		await _tap(action)
+		_ok(flow.board.move == move and flow.tux.paw and flow.tux.jump, "%s aims the %s, and nothing is spent" % [Style.button(move), move])
+		await _tap("tag")
+		_ok(flow.board.move == "" and flow.tux.paw and flow.tux.jump, "%s takes it back" % Style.button("tag"))
+		await _tap(action)
+		await _tap(action)
+		_ok(flow.busy or not flow.tux.paw or not flow.tux.jump, "%s twice does it" % Style.button(move))
+		await _until(func() -> bool: return flow.fight == null or not flow.busy, 10.0)
+		if flow.fight == null:
+			_ok(false, "the fight is still on after the %s" % move)
+			return
 	flow.tux.hearts = 9
 	var round_was: int = flow.fight.round
 	await _tap("end_turn")
@@ -447,13 +441,13 @@ func _pile_on() -> void:
 		main.cat.put(two[0].position + Vector3(0.7, 0, 1.2))
 		await _wait(0.3)
 		await _tap("yowl")
-		await _wait(0.3)
+		await _until(func() -> bool: return flow.fight != null and not flow.busy, 3.0)
 		if flow.fight == null or not flow.fight.pile_offered():
 			_ok(false, "a Yowl on two terriers offers the pile-on")
 			continue
 		for action: String in order:
 			await _press(action, true)
-		await _wait(0.1)
+		await _wait(0.9)                               # they leap, and then it is hit
 		var flat: bool = two.any(func(d: Node3D) -> bool: return d.down == "flat") or flow.facts[two[0]].n < 3
 		for action: String in order:
 			await _press(action, false)
@@ -492,7 +486,7 @@ func _tag() -> void:
 	await _wait(0.3)
 	await _press("sneak", true)
 	await _tap("yowl")
-	await _wait(0.3)
+	await _until(func() -> bool: return main.flow.fight != null and not main.flow.busy, 3.0)
 	_ok(main.flow.fight != null and main.flow.fight.pile_offered() and main.flow.hand == main.cat, "a Yowl out of a sneak offers the pile-on, and it is Tux's go")
 	await _press("sneak", false)
 	_ok(main.flow.hand == main.cat, "letting go of the Sneak he held before the fight does not hand the go over")
@@ -501,8 +495,9 @@ func _tag() -> void:
 
 func _die() -> void:
 	main.flow._close()
-	main.flow.tux.hearts = 1
-	main.flow.bitten(_dog("hound"))
+	main.flow._open(_dog("hound"), "caught")
+	main.flow.tux.hearts = 0
+	main.flow._close("lost")
 	await _frames(5)
 
 

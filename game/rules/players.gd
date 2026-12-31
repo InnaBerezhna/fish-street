@@ -3,15 +3,27 @@ extends RefCounted
 ## costs and how many rounds it takes. The street is flat, with one crate 2 high in reach. Used by selftest.gd.
 
 const Rules := preload("res://game/rules/rules.gd")
+const Budget := preload("res://game/rules/budget.gd")
 const TOP := 2.0 + 3.0          # a full jump from the crate
 
-## jump: how often the timed jump comes in time. waits: he keeps his Pounce for the dodge until a dog is open or down.
-## crate: he drops from the crate and not from the street. steps: he ends his turn off the coral when he can. back: how often he walks
-## round to a dog's back for a Claw. The cats beside him play as he does.
+
+## The leader of a day and the dogs beside it, for Tux with these numbers and the cats beside him, for fights().
+static func leader_of(day: int, tux := {}, mates := []) -> Array:
+	var l: Dictionary = Rules.LEADER[day]
+	var fit := Budget.leader(day, [Rules.new_cat("tux", tux)] + mates.map(func(kind: String) -> Dictionary: return Rules.new_cat(kind)), l.n)
+	var out: Array = [["leader", {"n": fit.n, "weak": "bat", "shrug": "yowl", "guard": fit.guard, "moves": l.moves, "angry_moves": l.angry}]]
+	for k: int in fit.dogs:
+		out.append(["terrier", {"n": maxi(5, fit.side)}] if k != 1 else ["hound", {"n": maxi(10, fit.side)}])
+	return out
+
+
+## press: how often he presses in time, for a block or a leap clear. leaps: how often he spends his Pounce and does not keep it for the leap clear.
+## crate: he pounces from the crate and not from the street. back: how often he walks round to a dog's back for a Claw. steps: with nothing done
+## he ends his turn off the coral. The cats beside him play as he does.
 const SKILL := {
-	"careless": {"jump": 0.0, "waits": false, "crate": false, "steps": 0.0, "back": 0.0},
-	"new": {"jump": 0.4, "waits": true, "crate": false, "steps": 0.3, "back": 0.4},
-	"practised": {"jump": 0.8, "waits": true, "crate": true, "steps": 0.5, "back": 0.9},
+	"careless": {"press": 0.0, "leaps": 1.0, "crate": false, "steps": 0.0, "back": 0.0},
+	"new": {"press": 0.45, "leaps": 0.6, "crate": false, "steps": 0.3, "back": 0.4},
+	"practised": {"press": 0.8, "leaps": 0.7, "crate": true, "steps": 0.5, "back": 0.9},
 }
 
 
@@ -43,35 +55,46 @@ static func _fight(skill: Dictionary, foes: Array, facts: Dictionary, mates: Arr
 		if f.over() != "":
 			break
 		f.end_cats_side({"kitten": func(_d: Dictionary) -> bool: return false})
-		f.dogs_side({"dodges": func(_d: Dictionary, _c: Dictionary) -> bool: return randf() < skill.jump})
+		f.dogs_side({"dodges": func(_d: Dictionary, _c: Dictionary) -> bool: return randf() < skill.press})
 		if f.over() != "":
 			break
 	return {"won": int(f.over() == "won"), "lost": full - cat.hearts, "rounds": f.round}
 
 
+## Walk, then act. A Pounce carries him over the dog, so his Claw comes from behind; the grey cat springs back to where she stood.
 static func _turn(f: Rules.Fight, cat: Dictionary, skill: Dictionary) -> void:
 	for go in 12:                                          # each Again is one more
 		var up := f.active()
-		if up.is_empty():
+		if up.is_empty() or f.over() != "":
 			return
 		up.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _worth(a) > _worth(b))
 		var d: Dictionary = up[0]
-		cat.pos = d.pos + (d.face if d.face != Vector3.ZERO else Vector3.RIGHT) * (-0.8 if randf() < skill.back else 0.8)
-		f.watch()                                          # and a leader that watches him turns with him
-		if f.can(cat, "paw"):
+		var front: Vector3 = d.face if d.face != Vector3.ZERO else Vector3.RIGHT
+		if f.can(cat, "jump") and (d.open or d.state == "back" or randf() < skill.leaps):
+			f.spend(cat, "jump")
+			if not cat.planted or go == 0:
+				cat.pos = d.pos + front * 2.0
+			f.strike(cat, d, "pounce", Rules.move_amount(cat, "pounce", {"top": TOP} if skill.crate else {"street": true}),
+				{"timed": randf() < skill.press * 0.7, "street": not skill.crate and cat.kind != "tom"})
+			if cat.kind == "tux":
+				cat.pos = d.pos - front * 1.0
+		elif f.can(cat, "paw"):
+			if not cat.planted:
+				cat.pos = d.pos + front * (-1.0 if randf() < skill.back else 1.0)
+			f.watch()                                      # a leader that watches him turns with him
 			f.spend(cat, "paw")
-			var out := f.strike(cat, d, "claw", Rules.move_amount(cat, "claw"), {"timed": randf() < skill.jump * 0.6})
+			if not Rules.claw_reaches(cat, d):
+				f.yowl(cat)
+				continue
+			var out := f.strike(cat, d, "claw", Rules.move_amount(cat, "claw"), {"timed": randf() < skill.press * 0.7})
 			var e := f.answer(cat, d, out)
 			if not e.is_empty():
-				f.settle(e, randf() < skill.jump)
+				f.settle(e, randf() < skill.press)
 			if cat.out:
 				return
-		elif f.can(cat, "jump") and (not skill.waits or d.open or d.state == "back"):
-			f.spend(cat, "jump")
-			f.strike(cat, d, "pounce", Rules.move_amount(cat, "pounce", {"top": TOP} if skill.crate else {"street": true}), {"street": not skill.crate and cat.kind != "tom"})
 		else:
 			break
-	if randf() < skill.steps:                              # he walks off every shown move: far from the rings and across the lines
+	if not cat.planted and randf() < skill.steps:          # he walks off every shown move: far from the rings and across the lines
 		var away := Vector3.ZERO
 		for d: Dictionary in f.active():
 			away -= d.pos - cat.pos

@@ -31,11 +31,11 @@ day.start(town, stage, cat, pack, dressed)  # a new morning, or the same one aga
 ## What the lead does
 
 - Nothing needs hiding: the dresser draws no fish, milk or finds. The day draws them. Catnip is drawn by nobody, and of the sleeping places only the old cat's hollow is.
-- During a fight call `day.set_physics_process(false)`, and `true` after it. Otherwise a cat that waits for its turn on a find or a sleeping place takes it.
+- During a fight call `day.set_physics_process(false)`, and `true` after it. Otherwise a cat that crosses a find or a sleeping place in its turn takes it.
 - `Sound` plays from here. `Music.light_spent()`, the sun and the HUD do not.
 - After `won` the day stands still: `cat.carry` stays true, and lying down is yours to show.
 
-Finds and sleeping places want one second of standing still. A thing Tux put down is picked up after he has stepped off it, and so is the big fish when the leader drops it. Lines marked `[ASSUMPTION]` are guesses to play.
+Everything is taken on touch: within 0.6 of its tile's middle, on its level. A cat at its sleeping place has the big fish from 1.5 tiles, and a place whose cat is away takes it on its own tile (`home_yet`). A thing Tux put down is picked up after he has stepped off it, and so is the big fish when the leader drops it. Lines marked `[ASSUMPTION]` are guesses to play.
 
 ## Check
 

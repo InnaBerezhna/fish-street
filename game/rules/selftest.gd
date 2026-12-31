@@ -4,8 +4,9 @@ extends SceneTree
 
 const Rules := preload("res://game/rules/rules.gd")
 const Players := preload("res://game/rules/players.gd")
+const Budget := preload("res://game/rules/budget.gd")
 const TESTS := ["test_data", "test_hits", "test_extras", "test_amounts", "test_start", "test_again", "test_tag",
-	"test_guard", "test_faces", "test_leader_moves", "test_tiles", "test_players", "test_a_dog_that_is_hit_stays", "test_yowl", "test_pile", "test_kitten", "test_shown", "test_bites", "test_dodge", "test_height", "test_tom", "test_grey",
+	"test_guard", "test_faces", "test_leader_moves", "test_tiles", "test_players", "test_budget", "test_a_dog_that_is_hit_stays", "test_yowl", "test_pile", "test_kitten", "test_shown", "test_bites", "test_dodge", "test_height", "test_tom", "test_grey",
 	"test_reach", "test_close_in", "test_choice", "test_low_box", "test_give_up", "test_loud", "test_charge", "test_leader", "test_traits", "test_bait", "test_over"]
 
 var failed := 0
@@ -45,6 +46,7 @@ func dogs_go(f: Rules.Fight, geo := {}, keep_jump := false) -> Array:
 	if not keep_jump:
 		for c: Dictionary in f.cats:
 			c.jump = false
+		geo = {"dodges": func(_d: Dictionary, _c: Dictionary) -> bool: return false}.merged(geo, true)      # and nobody presses in time
 	f.end_cats_side()
 	return f.dogs_side(geo)
 
@@ -94,7 +96,8 @@ func test_guard() -> bool:
 	var p := Rules.preview(l, "pounce", 5)
 	eq([p.dealt, p.result, p.guarded, p.pieces, p.words], [2, "hit", true, 2, "2 on 12, breaks 2"], "a guarded leader takes half, and a hit of 4 or more breaks two pieces")
 	eq([Rules.preview(l, "claw", 2).dealt, Rules.preview(l, "claw", 2).pieces], [2, 3], "its weak point goes through the guard whole and breaks three")
-	eq(Rules.preview(l, "yowl", 1).pieces, 0, "what it shrugs off breaks nothing")
+	eq([Rules.preview(l, "yowl", 1).pieces, Rules.preview(l, "yowl", 0).pieces], [1, 1], "a voice always breaks one, also when it shrugs it off or it is a growl")
+	eq(Rules.preview(Rules.new_dog("leader", {"weak": "bat", "shrug": "claw"}), "claw", 2).pieces, 0, "any other blow it shrugs off breaks nothing")
 	Rules.apply(l, "claw", 2)
 	p = Rules.apply(l, "bat", 2)
 	eq([p.result, p.again, l.state, l.guard, l.down], ["back", true, "back", 0, 1], "the last piece puts it on its back, for a whole round")
@@ -110,14 +113,16 @@ func test_guard() -> bool:
 	check(Rules.preview(l, "pounce", 5).guarded, "a leader that eats still watches him")
 	l["trait"] = "hungry"
 	eq(Rules.preview(l, "pounce", 5).dealt, 5, "a hungry one does not")
-	l = Rules.new_dog("leader", {"n": 4, "wind": 8, "state": "back"})
+	l = Rules.new_dog("leader", {"n": 12, "state": "back", "angry_moves": ["leap", "lunge"]})
 	var cat := Rules.new_cat("tux")
-	var f := fight([cat], [l])
+	var by := Rules.new_dog("terrier")
+	var f := fight([cat], [l, by])
 	f.spend(cat, "paw")
-	eq([f.strike(cat, l, "claw", 5).result, l.n, l.state, f.can(cat, "paw"), f.over()], ["eats", 8, "up", true, ""], "a leader with the big fish bites into it once and stands again with half its number")
+	check(not f.strike(cat, l, "claw", 5).angry and not l.angry, "a leader with more than half of its number is not angry")
+	eq([f.strike(cat, l, "claw", 1).angry, l.moves, f.strike(cat, l, "claw", 1).angry], [true, ["leap", "lunge"], false], "at half it gets angry, once, and has other moves")
 	l.state = "back"
-	f.strike(cat, l, "claw", 8)
-	eq(f.over(), "won", "and the second time it is flat")
+	f.strike(cat, l, "claw", 6)
+	eq([l.state, by.state, f.over()], ["flat", "up", "won"], "flat is flat: it never stands up again, and with it the fight is won, whoever stood beside it")
 	var h := Rules.new_dog("hound", {"open": true})
 	eq(Rules.preview(h, "claw", 2).result, "back", "any hit floors a dog that is open")
 	return true
@@ -188,8 +193,8 @@ func test_leader_moves() -> bool:
 	f.begin_cats_side()
 	high.pos = at(8, 6).pos
 	dogs_go(f)
-	eq([high.hearts, l.open], [2, true], "off its tiles nobody is, and it is open")
-	# a howl is stopped by two pieces
+	eq([high.hearts, l.open, l.guard], [2, false, 4], "off its tiles nobody is, and the air costs it a shield")
+	# a howl is stopped by three pieces, and by two more for a second cat
 	l = Rules.new_dog("leader", {"moves": ["howl"], "guard": 5})
 	var friend := Rules.new_dog("terrier", at(4))
 	var geo := {"howl": func(_d: Dictionary) -> Array: return [friend]}
@@ -201,9 +206,11 @@ func test_leader_moves() -> bool:
 	l = Rules.new_dog("leader", {"moves": ["howl"], "guard": 5})
 	f = fight([tux], [l])
 	f.strike(tux, l, "yowl", 1)
-	f.strike(tux, l, "bat", 2)
+	f.strike(tux, l, "bat", 4)
+	eq([f.howl_needs(), l.broke], [3, 3], "a hit of 4 breaks two")
 	ev = dogs_go(f, geo)
-	eq([ev[0].word, l.guard, l.open], ["chokes", 3, true], "two pieces broken before it: no howl, and it is open")
+	eq([ev[0].word, l.guard, l.open], ["chokes", 2, true], "three pieces broken before it: no howl, and it is open")
+	eq(fight([Rules.new_cat("tux"), Rules.new_cat("tom")], [l]).howl_needs(), 5, "two cats have to break five")
 	# broken: it lies for a round, and the cats that kept their Pounce leap on it
 	l = Rules.new_dog("leader", {"guard": 1, "n": 20})
 	tux = Rules.new_cat("tux", at(1))
@@ -423,6 +430,13 @@ func test_dodge() -> bool:
 	eq([ev[0].dodged.size(), ev[0].bit.size(), tux.hearts], [1, 0, 3], "a jump kept is a dodge")
 	check(is_equal_approx(Rules.flat_dist(tux.pos, t.pos), 3.0), "it lands 3 tiles from the dog")
 	tux = Rules.new_cat("tux")
+	t = Rules.new_dog("terrier", at(3))
+	var spent := fight([tux], [t])
+	spent.spend(tux, "jump")
+	spent.end_cats_side()
+	ev = spent.dogs_side()
+	eq([ev[0].blocked.size(), ev[0].dodged.size(), tux.hearts, tux.pos, t.open], [1, 0, 3, Vector3.ZERO, false], "with the Pounce spent he can still block: no heart lost, and he stays where he is")
+	tux = Rules.new_cat("tux")
 	dogs_go(fight([tux], [Rules.new_dog("terrier", at(3)), Rules.new_dog("terrier", at(-3))]), {}, true)
 	eq(tux.hearts, 3, "in time again, he is clear of a second dog too")
 	tux = Rules.new_cat("tux")
@@ -453,22 +467,53 @@ func test_dodge() -> bool:
 ## Is a fight fair, on paper? The owner: "the dog with 4 can never win, but the 20 dog will win always".
 func test_players() -> bool:
 	var weak := {"weak": "bat", "shrug": "yowl"}
-	var one := Players.fights("careless", [["terrier", {}]], {}, 60)
-	check(one.won > 0.95 and one.lost > 0.8, "a terrier costs a careless player a heart: %s" % one)
+	var one := Players.fights("careless", [["terrier", {}], ["hound", {}], ["whippet", {}]], {}, 60)
+	check(one.lost > 0.8, "three street dogs cost a careless player a heart: %s" % one)
 	one = Players.fights("practised", [["terrier", {}], ["hound", {}]], {}, 60)
 	check(one.won > 0.95 and one.lost < 0.4, "a practised one gets past a terrier and a hound nearly untouched: %s" % one)
-	# the leaders of the three days, and of the days when other cats walk with him: number, second go, guard, Hit, friends, cats. As game/fight/flow.gd deals them
-	var small := ["terrier", {"n": 5}]
-	var hound := ["hound", {"n": 10}]
-	for row: Array in [[13, 0, 5, 0, [], []], [15, 8, 6, 1, [small], []], [15, 16, 9, 1, [small, small], ["tom"]], [18, 9, 7, 2, [small, hound], []], [18, 25, 13, 2, [small, hound, small, small], ["tom", "grey"]]]:
-		var foes: Array = [["leader", weak.merged({"n": row[0], "wind": row[1], "guard": row[2], "moves": ["lunge", "ram"] if row[1] == 0 else ["leap", "howl", "lunge", "ram"]})]] + row[4]
+	# the leaders as game/fight/flow.gd deals them: day, Tux's numbers, the cats beside him
+	for row: Array in [[1, {}, []], [2, {"hit": 1}, []], [2, {"hit": 4}, []], [2, {"hit": 1}, ["tom"]], [3, {"leap": 7}, []], [3, {"hit": 7}, []], [3, {"hit": 4}, ["tom", "grey"]], [3, {}, ["tom", "grey"]], [4, {"hit": 4}, []]]:
+		var foes := Players.leader_of(row[0], row[1], row[2])
 		var got := {}
 		for who: String in Players.SKILL:
-			got[who] = Players.fights(who, foes, {"hit": row[3]}, 60, row[5])
-		check(got.careless.won < 0.15 or not row[5].is_empty(), "a leader of %d stops a careless player: %s" % [row[0], got.careless])
-		check(got.new.won > 0.3 and (got.new.won < 0.85 or not row[5].is_empty()), "a new player can win and can lose, and a cat beside him helps: %s" % got.new)
-		check(got.practised.won > 0.9 and got.practised.rounds > 2.0 and got.practised.rounds < 6.0, "a practised one wins, and not in one turn: %s" % got.practised)
+			got[who] = Players.fights(who, foes, row[1], 40, row[2])
+		var what := "day %d with %s beside %s" % row
+		check(got.careless.lost > 0.9, "%s: the leader costs a careless player: %s" % [what, got.careless])
+		check(got.new.won > 0.3 and got.new.lost > 0.8, "%s: a new player can win, and it costs him: %s" % [what, got.new])
+		check(got.practised.won > 0.9 and got.practised.rounds > 2.0 and got.practised.rounds < 4.5, "%s: a practised one wins, in about as many rounds as anywhere: %s" % [what, got.practised])
 	return true
+
+
+## The owner: "do math, don't rely on guesses only". budget.gd's sums, against every order of moves the rules allow.
+func test_budget() -> bool:
+	for mates: Array in [[], ["tom"], ["grey"], ["tom", "grey"]]:
+		for facts: Dictionary in [{}, {"hit": 1}, {"leap": 4}, {"hit": 4, "leap": 1}, {"hit": 7}]:
+			var kits: Array = ([Rules.new_cat("tux", facts)] + mates.map(func(kind: String) -> Dictionary: return Rules.new_cat(kind))).map(Budget.kit)
+			var all := (1 << (kits.size() * 2)) - 1
+			eq([_most(kits, all, false, -1, true, {}), _most(kits, all, true, -1, true, {}), _most(kits, all, false, -1, false, {})],
+				[Budget.standing(kits), Budget.lying(kits), Budget.pieces(kits)], "the most that Tux with %s and %s can do in a round, standing, lying and in pieces" % [facts, mates])
+	var one := Budget.leader(2, [Rules.new_cat("tux", {"hit": 1})], 15)
+	var three := Budget.leader(2, [Rules.new_cat("tux", {"hit": 1}), Rules.new_cat("tom"), Rules.new_cat("grey")], 15)
+	check(three.n > one.n and three.guard > one.guard and three.dogs > one.dogs, "more cats meet a bigger leader: %s, %s" % [one, three])
+	eq([Budget.leader(4, [Rules.new_cat("tux", {"hit": 7})], 20).n, Budget.leader(2, [Rules.new_cat("tux")], 15).n], [20, 15], "the last day's number is the one at the edge of town, and no leader is less than the deal says")
+	eq(Budget.leader(3, [Rules.new_cat("tux", {"hit": 4})], 18).side, 13, "a dog it calls takes a Claw of 6 without falling over")
+	return true
+
+
+## The most in one round over every order of moves. `left`: a bit for each Pounce and each Claw. `eyes`: the cat the leader watches; the others stand at its back.
+func _most(kits: Array, left: int, lies: bool, eyes: int, by_damage: bool, seen: Dictionary) -> int:
+	var key := left * 8 + eyes + 1
+	if seen.has(key):
+		return seen[key]
+	var best := 0
+	for i in kits.size() * 2:
+		if left & (1 << i):
+			var move: String = ["pounce", "claw"][i & 1]
+			var out := Rules.preview(Rules.new_dog("leader", {"n": 1000, "guard": 0 if lies else 1000, "state": "back" if lies else "up"}), move, kits[i >> 1][move],
+				{"timed": true, "behind": move == "claw" and not lies and eyes >= 0 and eyes != i >> 1})
+			best = maxi(best, int(out.dealt if by_damage else out.pieces) + _most(kits, left & ~(1 << i), lies, i >> 1, by_damage, seen))
+	seen[key] = best
+	return best
 
 
 ## With the drawn tiles the tiles decide: on a tile that is not coral nobody is bitten, however near the dog is.

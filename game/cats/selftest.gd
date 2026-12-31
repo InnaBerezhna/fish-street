@@ -228,11 +228,18 @@ func tomcat() -> void:
 	tux.put(top(133.5, 19.5))
 	await secs(3.0)
 	ok(cats.tom.position.distance_to(wall) < 0.01, "he does not move before he is fed")
-	cats.fed_tom()
-	await secs(2.5)
-	ok(cats.tom.position.distance_to(wall) < 0.01 and cats.tom.look.feel.state == "eat" and heard.is_empty(), "he eats for about three seconds")
+	tux.put(wall + Vector3.LEFT)
 	await secs(1.0)
-	ok(heard == ["tom"] and cats.with_tux == [cats.tom], "then the act is done and he is with Tux: %s" % [heard])
+	ok(heard.is_empty() and cats.tom.look.feel.state == "sit", "nor for a cat that comes with no fish")
+	var fish := [1]
+	cats.gives_fish = func() -> bool:
+		fish[0] -= 1
+		return fish[0] >= 0
+	await secs(0.1)
+	ok(cats.tom.look.feel.state == "eat" and cats.tom.position.distance_to(wall) < 0.01, "touched by a cat with a small fish he eats at once")
+	await secs(0.5)
+	ok(heard == ["tom"] and cats.with_tux == [cats.tom] and fish == [0], "and half a second later he is with Tux, for one fish: %s" % [heard])
+	tux.put(top(133.5, 19.5))
 	await go(top(136.5, 27.5))
 	await secs(6.0)
 	var d := flat(cats.tom.position, tux.position)
@@ -283,6 +290,11 @@ func old_cat() -> void:
 	var t := await until(func() -> bool: return cats._stop == 1, 40.0)
 	ok(t > 0.0 and cats.old.position.distance_to(stops[0]) < 0.6 and on_lane(cats.old), "he reaches his first stop in %.0f s: %s" % [t, cats.old.position])
 	ok(heard.is_empty(), "a stop Tux was never at passes with no signal")
+	await secs(0.1)
+	ok(cats.at_gate(), "he sits at the gate, and waits for the light or for Tux")
+	await beside()
+	ok(cats._walking and cats._stop == 1, "reached, he gets up for the next one")
+	tux.put(spot("home"))
 	cats.light_spent(3)
 	t = await until(func() -> bool: return cats._stop == 3, 90.0)
 	ok(t > 0.0 and cats.old.position.distance_to(stops[2]) < 0.6 and heard.is_empty(), "alone he walks the last two as well, in %.0f s: %s" % [t, cats.old.position])
@@ -313,11 +325,24 @@ func old_cat() -> void:
 	await morning()                                            # no light spent: he gets up for a cat that stands beside him
 	await secs(2.0)
 	ok(not cats._walking and cats._stop == 0, "with no light spent he lies while Tux is far")
+	tux.put(top(92.5, 18.5))
+	var way: Array = cats._path(false, tux.position, cats.old.position)
+	while not cats._walking and cats._walk(tux, way, false):
+		await physics_frame
+	ok(cats._walking and cats._stop == 0 and not cats._slow(), "Tux runs up to him: he gets up at the touch, with no stop first")
+	tux.drive = {"move": Vector2.LEFT}
+	await secs(0.5)
+	tux.drive = {"move": Vector2.ZERO}
+	ok(not cats._with, "a cat that runs on past him has not joined him")
 	await beside()
-	await secs(1.2)
-	ok(cats._walking and cats._stop == 0 and cats.beside_old(), "he sets off after Tux has stood beside him for a second, and Tux is with him")
+	ok(cats._with and cats.beside_old(), "and one that walks beside him has, at once")
+	tux.drive = {"move": Vector2.LEFT}
+	await secs(0.5)
+	tux.drive = {"move": Vector2.ZERO}
+	ok(not cats._with and heard.is_empty(), "to run off again so soon loses nothing: %s" % [heard])
+	await beside()
 	await keep_up(func() -> bool: return cats._stop == 1)
-	tux.put(spot("home"))
+	tux.put(cats.old.position)
 	ok(heard == ["walked 0"], "and the stop is walked: %s" % [heard])
 	var taps := [0]
 	cats.taps.connect(func() -> void: taps[0] += 1)
@@ -328,7 +353,8 @@ func old_cat() -> void:
 	for i: int in leaf:
 		town.cell[i] = town.GATE
 	await secs(4.0)
-	ok(cats.at_gate() and taps[0] >= 1 and cats._stop == 1 and not cats.beside_old(), "at the shut gate he sits and taps it: %d" % taps[0])
+	ok(cats.at_gate() and taps[0] >= 1 and cats._stop == 1 and cats.beside_old(), "at the shut gate he sits and taps it, and leaves it to the cat that walked there with him: %d" % taps[0])
+	tux.put(spot("home"))
 	for i: int in leaf:
 		town.cell[i] = town.LANE
 	await secs(0.5)
@@ -351,11 +377,20 @@ func walk_home() -> void:                                      # dusk note, rule
 		await morning()
 		cats.light_spent(3)
 		var t := await until(func() -> bool: return cats._stop == 3, 120.0)
-		tux.put(cats.old.position)
-		await secs(1.5)
 		if not leaves:
+			tux.put(cats.old.position)
+			await secs(1.5)
 			ok(t > 0.0 and not cats.walking_home() and not cats.old_home(), "at dusk the old cat waits on the sand, also for a cat with no fish")
 		tux.carry = true
+		if leaves:
+			tux.put(cats._path(false, cats.old.position, hollow)[5])
+			var way: Array = cats._path(false, tux.position, cats.old.position)
+			while not cats.walking_home() and cats._walk(tux, way, false):
+				await physics_frame
+			ok(cats.walking_home() and not cats._slow(), "Tux runs up to him with the fish: he gets up at the touch")
+			await secs(0.1)
+			ok(lost[0] == 0, "and that run does not lose him")
+			await beside()
 		await secs(0.3)
 		if leaves:
 			tux.put(spot("home"))
@@ -430,14 +465,11 @@ func away(body: CharacterBody3D) -> bool:
 	return not body.visible and body.position.y < -50.0 and body.collision_layer == 0
 
 
-## Tux beside her seat, looking to one side: 1 is toward her, -1 is away from her.
-func near_her(side: float) -> void:
+## Tux this many tiles beside her seat.
+func near_her(far: float) -> void:
 	tux.drive = {"move": Vector2.ZERO}
-	tux.put(cats.grey.position + Vector3.RIGHT * 1.6)
+	tux.put(cats.grey.position + Vector3.RIGHT * far)
 	await secs(0.2)
-	tux.drive = {"move": Vector2.LEFT * side}
-	await secs(0.05)
-	tux.drive = {"move": Vector2.ZERO}
 
 
 func day_two() -> void:
@@ -448,23 +480,14 @@ func day_two() -> void:
 	ok(away(cats.old), "the old cat is gone")
 	ok(at_seat() and cats.with_tux.is_empty(), "the grey cat is on her seat: %s" % cats.grey.position)
 
-	await near_her(1.0)
+	cats.light_spent(2, 1)                                     # as the game says it with one step left
+	await near_her(1.6)
 	await secs(5.0)
-	ok(heard.is_empty() and at_seat(), "she does not come to a cat that looks at her")
-	await near_her(-1.0)
-	await secs(2.0)
-	ok(heard.is_empty() and tux.look.feel.pose == "sit", "with his back to her Tux sits down by himself")
-	cats.frozen = true
-	await secs(0.1)
-	ok(tux.look.feel.pose != "sit", "a fight gets him to his feet")
-	cats.frozen = false
-	tux.drive = {"move": Vector2.RIGHT}
-	await secs(0.05)
+	ok(heard.is_empty() and at_seat(), "she does not come to a cat that only sits near her")
+	tux.drive = {"move": Vector2.LEFT}
+	var met := await until(func() -> bool: return cats.with_tux == [cats.grey], 1.0)
 	tux.drive = {"move": Vector2.ZERO}
-	await secs(2.0)
-	ok(heard.is_empty(), "a step starts the wait again")
-	await secs(2.5)
-	ok(heard == ["grey"] and cats.with_tux == [cats.grey] and tux.look.feel.pose != "sit", "after three seconds she comes: %s" % [heard])
+	ok(met >= 0.0 and met < 0.3 and heard == ["grey"], "he runs up to her, looking at her, and she comes at the touch: %.2f s, %s" % [met, heard])
 	await secs(5.0)
 	ok(heard == ["grey"], "and that is told once")
 
@@ -508,8 +531,7 @@ func day_two() -> void:
 	ok(cats.with_tux == [cats.grey, cats.tom], "the tomcat joins her")
 	await morning()
 	cats.light_spent(3)
-	await near_her(-1.0)
-	await secs(5.0)
+	await near_her(0.8)
 	ok(heard.is_empty() and at_seat(), "after the third step of light her act is over")
 
 

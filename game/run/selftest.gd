@@ -146,12 +146,22 @@ func _run() -> void:
 	cat.put(fish.at)
 	await _wait(0.3)
 	_ok(today.small_fish == 1, "standing on a small fish takes it: %d" % today.small_fish)
-	cat.put(_beside(cats.tom.position, 1.2))
+	cat.put(_beside(cats.tom.position, 1.0))
+	await _wait(0.2)
+	_ok(today.small_fish == 0 and cats._eat > 0.0, "touching him with it gives it to him, with no button")
+	await _wait(0.6)
+	_ok(today.light == 2 and main.beside == [cats.tom], "and he is beside Tux, for one step")
+	main.morning()                                     # the test's own reset, as above: now with the button, from further off
+	await _wait(0.3)
+	leader = _dogs("leader")[0]
+	cat.put(_nearest("fish", cats.tom.position).at)
+	await _wait(0.3)
+	cat.put(_beside(cats.tom.position, 1.7))
 	await _wait(0.3)
 	_ok(cat.is_on_floor() and cat.position.distance_to(cats.tom.position) <= 2.0, "Tux can stand within 2 tiles of him: %.1f" % cat.position.distance_to(cats.tom.position))
 	await _press("bait")
 	_ok(today.small_fish == 0 and cats._eat > 0.0, "the bait button puts it down and he eats")
-	await _wait(3.3)
+	await _wait(0.6)
 	_ok(today.light == 2, "his act spends a step: %d left" % today.light)
 	_ok(main.beside.has(cats.tom), "he is beside Tux")
 	_ok(_lying("fish").all(func(t: Dictionary) -> bool: return not t.bait) and main.pack.baits.is_empty(), "the fish he ate is gone from the street")
@@ -164,8 +174,8 @@ func _run() -> void:
 	var find: Dictionary = _nearest("find", cat.position)
 	var before := {"hit": flow.tux.hit, "leap": cat.leap, "push": flow.push_more}
 	cat.put(find.at)
-	await _wait(1.4)
-	_ok(today.light == 1, "a second on a find spends a step: %d left" % today.light)
+	await _wait(0.4)
+	_ok(today.light == 1, "touching a find spends a step: %d left" % today.light)
 	var after := {"hit": flow.tux.hit, "leap": cat.leap, "push": flow.push_more}
 	_ok(after[find.find.mark] == before[find.find.mark] + 1, "and its number rises: %s %s to %s" % [find.find.mark, before[find.find.mark], after[find.find.mark]])
 
@@ -212,7 +222,7 @@ func _run() -> void:
 	_part("6 the big fish")
 	await _end_fight()
 	flow.facts[leader].open = true                     # off its guard, as after a bite he jumped clear of
-	cat.put(leader.position + Vector3.UP * (leader.n + 1.0))      # no perch in the town is this high: a real fall, not a player's
+	cat.put(leader.position + Vector3.UP * (flow.facts[leader].n + 1.0))      # no perch in the town is this high: a real fall, not a player's
 	await _wait(1.0)
 	_ok(leader.down == "flat", "a fall of his number flattens the leader: %s %d" % [leader.down, flow.facts[leader].n])
 	await _end_fight()
@@ -280,9 +290,8 @@ func _run() -> void:
 			var up: Array = _dogs("terrier").filter(func(d: Node3D) -> bool: return d.down == "" and not d.frozen)
 			await _bitten_by(up[0])
 			continue
-		await _press("jump")                           # a jump kept for the dogs' side would dodge the bite
-		await _wait(1.0)
-		await _my_turn_over()
+		await _wait(0.4)
+		await _my_turn_over()                          # he presses nothing as they spring
 	await _wait(0.5)
 	_ok(main.memory.receipts.size() == line_count + 1, "at no hearts the death writes one receipt: %s" % [main.memory.receipts])
 	_ok(cat.position.distance_to(home) < 1.0, "Tux wakes at home")
@@ -297,17 +306,18 @@ func _run() -> void:
 	_ok(cats.tom.position.distance_to(wall) < 1.0 and main.beside.is_empty(), "the big tomcat is on his wall again")
 	_ok(flow.tux.hit == 0 and cat.leap == 0.0 and flow.push_more == 0, "no find is kept: hit %d leap %d push %d" % [flow.tux.hit, cat.leap, flow.push_more])
 
-	_part("a death in the sea in the middle of a fight")
+	_part("a death in the sea just after a fight")
 	await _bitten_by(_dogs("terrier")[0])
 	_ok(flow.fight != null, "a bite in the street starts a fight")
+	flow._close("left")                                # in it he stands on a tile, and no tile is in the water
 	cat.put(Vector3(cat.position.x, -4.0, cat.position.z))
 	await _wait(0.5)
-	_ok(cat.position.distance_to(home) < 1.0 and flow.fight == null, "the sea ends the fight and wakes him at home")
+	_ok(cat.position.distance_to(home) < 1.0 and flow.fight == null, "the sea wakes him at home")
 	_ok(today.is_physics_processing(), "and the day still runs: fish can be picked up")
 
 	_part("6b the leader and a small fish")
 	cat.put(_nearest("find", cat.position).at)
-	await _wait(1.4)
+	await _wait(0.4)
 	_ok(today.light == 2, "a find is taken: %d steps left" % today.light)
 	await _fish_from_leader()
 
@@ -350,6 +360,7 @@ func _run() -> void:
 	_part("a death on day 3")
 	var lines: int = main.memory.receipts.size()
 	await _bitten_by(_dogs("terrier")[0])
+	flow._close("left")
 	cat.put(Vector3(cat.position.x, -4.0, cat.position.z))
 	await _wait(0.5)
 	_ok(main.index == 3 and main.memory.receipts.size() == lines + 1 and cat.position.distance_to(main.wakes()) < 1.0, "it is the morning of day 3 again")
@@ -368,7 +379,7 @@ func _run() -> void:
 	await _wait(0.4)
 	_ok(today.small_fish == 0 and today.light == 3, "nothing can be gained")
 	flow.facts[leader].open = true                     # off its guard, as after a bite he jumped clear of
-	cat.put(leader.position + Vector3.UP * (leader.n + 1.0))      # as on day 1: no perch is this high
+	cat.put(leader.position + Vector3.UP * (flow.facts[leader].n + 1.0))      # as on day 1: no perch is this high
 	await _month_over("road")
 
 	_part("the last day, by the shutter")
@@ -438,8 +449,8 @@ func _fish_from_leader(with_fish := 0) -> void:
 
 ## With the fish on a sleeping place: the day is won, the dusk frame plays and the next stage stands.
 func _lie_down(tag: String, next: int) -> void:
-	await _wait(1.3)
-	_ok(not is_instance_valid(today) or today._won, "a second at the place of the %s wins the day" % tag)
+	await _wait(0.2)
+	_ok(not is_instance_valid(today) or today._won, "reaching the place of the %s wins the day" % tag)
 	for i in 600:
 		if main.index == next:
 			break
@@ -534,19 +545,29 @@ func _my_turn_over() -> void:
 			return
 
 
-## Plays a fight to its end with the buttons: Claw, then end the turn.
+## Plays a fight to its end with the buttons: every cat does what it can, a press to aim and the same press to do it, and then ends its turn.
 func _end_fight() -> void:
-	for turn in 30:
+	for turn in 80:
 		if flow.fight == null:
+			await _wait(flow.RUNS + 0.2)               # the dogs that run off are seen running, and then they are the street's again
 			return
-		var near: Array = flow.fight.active()
-		if not near.is_empty():
-			flow.hand.put(_beside(near[0].body.position, 0.9))
+		if flow.busy:
 			await _wait(0.1)
-		await _press("claw")
-		await _wait(0.3)
-		if flow.fight != null:
+			continue
+		if flow.fight.pile_offered():
+			await _press("pile")
+			await _wait(0.2)
+			continue
+		var move := ""
+		for one: String in ["claw", "pounce", "yowl"]:
+			if move == "" and not flow.board.can[one].is_empty():
+				move = flow.BUTTON[one]
+		if move == "":
 			await _my_turn_over()
+			continue
+		await _press(move)
+		await _press(move)
+		await _wait(0.2)
 
 
 ## Stands beside a dog of the street until it has bitten.

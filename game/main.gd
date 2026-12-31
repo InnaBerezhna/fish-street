@@ -48,9 +48,9 @@ const NOT_KEPT := "%s had fewer than two of your nights."     # [ASSUMPTION] the
 # [ASSUMPTION] every word of the goal's two lines: what to do now, and under it the next useful step. The owner read the old ones and saw no goal
 const STEAL := "STEAL THE BIG FISH"
 const PICK_UP := "GRAB THE BIG FISH"
-const FIND := "STAND STILL ON IT: %s GROWS, FOR ONE SUN"
+const FIND := "RUN INTO IT: %s GROWS, FOR ONE SUN"
 const EAT := "EAT THE HAM"
-const HAM := "THE GATE ON THE WAY NEEDS %d, YOU PUSH %d. STAND STILL ON THE HAM"
+const HAM := "THE GATE ON THE WAY NEEDS %d, YOU PUSH %d. RUN INTO THE HAM"
 const DROP_IT := "BEAT IT, OR LURE IT OFF WITH A SMALL FISH"
 const GATE_SHUT := "GATE NEEDS %d, YOU PUSH %d · "         # and one of the next three
 const GATE_HAM := "A HAM MAKES YOU STRONGER, AND THE BIG TOMCAT HAS 6"
@@ -82,8 +82,8 @@ const SHOWS := "STAY BESIDE HIM: HE SHOWS YOU THE PACK, FOR ONE SUN"
 const SHOWS_GATE := "THE BIG NUMBER IS WHAT THE GATE NEEDS. PUSH IS WHAT YOU HAVE"
 const FIND_NEAR := 5.0            # [ASSUMPTION] this near a find, the second line says how to take it
 const NEAR_CAT := 7.0             # [ASSUMPTION] this near a cat, the second line says what it wants
-const GREY_WAY := "TURN YOUR BACK ON HER AND PRESS NOTHING: SHE COMES, FOR ONE SUN"      # [ASSUMPTION] the words. The owner: "grey cat does nothing?"
-const TOM_WAY := "LAY A SMALL FISH BEFORE HIM: HE COMES, FOR ONE SUN"
+const GREY_WAY := "TOUCH HER: SHE COMES, FOR ONE SUN"      # [ASSUMPTION] the words. The owner: "grey cat does nothing?"
+const TOM_WAY := "BRING HIM A SMALL FISH: HE COMES, FOR ONE SUN"
 const KEEP_UP := "KEEP UP WITH THE OLD CAT"
 const PACK := "THE PACK IS COMING"
 const SAYS := "Keep up. I'll show you once."      # story, the first day
@@ -162,6 +162,7 @@ var lead := Vector3.ZERO          # how far ahead of him it looks now
 var slept := {}                   # the row of the place where he lay down last night
 var _abed := false                # he has not left the place he woke at
 var zoom := 1.0
+var tilt := 0.0                   # how much more it looks down: a fight is a board
 
 
 func _ready() -> void:
@@ -337,6 +338,7 @@ func day(stage_index: int) -> void:
 	add_child(cats)
 	today = Day.new()
 	add_child(today)
+	cats.gives_fish = today.drop_bait
 	cats.act_done.connect(func(_who: String) -> void:
 		beside = cats.with_tux.duplicate()
 		_numbers()
@@ -608,7 +610,7 @@ func _next() -> String:
 		return LATER[out] % ways.needs[out]
 	if today._taken:
 		return ""
-	if index in [1, 2, 3] and not cats.grey in beside and cats.grey.visible and cats.grey.position.distance_to(cat.position) < NEAR_CAT:
+	if today.light > 0 and index in [1, 2, 3] and not cats.grey in beside and cats.grey.visible and cats.grey.position.distance_to(cat.position) < NEAR_CAT:
 		return GREY_WAY
 	if index in [1, 2, 3] and not cats.tom in beside and cats.tom.visible and cats.tom.position.distance_to(cat.position) < NEAR_CAT:
 		return TOM_WAY
@@ -989,7 +991,7 @@ func _died(by: String) -> void:
 		morning()
 		return
 	feel.calm()                                        # a bite's hit-stop would leave the card running at a twentieth of its speed
-	screens.morning(line, memory.receipts, memory.chance(build.finds, "tom" in bonds.walks(index), index), days_left, memory.mornings + 1, index == 4)
+	screens.morning(line, memory.receipts, memory.chance(build.finds, "tom" in bonds.walks(index), index), days_left, memory.mornings + 1, index == 4, flow.fell if by == "dog" else "")
 	get_tree().paused = true                           # after the card: a pause card it closes would unpause the tree
 
 
@@ -1044,12 +1046,13 @@ func _process(dt: float) -> void:
 	var over: float = cat.position.y - town.ground[town.idx(here.x, here.y)] if town.inside(here.x, here.y) else 0.0
 	var walk := OPENING_WIDE if opening else lerpf(STREET_ZOOM, ROOF_ZOOM, clampf((over - 2.0) / 4.0, 0.0, 1.0))
 	zoom = lerpf(zoom, fight.get("zoom", (SAYS_ZOOM if watch == cats.old else 0.6) if watch != null else walk), 1.0 - exp((-5.0 if watch != null or not fight.is_empty() else -2.0) * dt))
-	Look.aim(cam, eye + feel.offset, zoom + feel.kick)
+	tilt = lerpf(tilt, fight.get("tilt", 0.0), 1.0 - exp(-5.0 * dt))
+	Look.aim(cam, eye + feel.offset, zoom + feel.kick, 0.0, tilt)
 
 
 func _unhandled_input(e: InputEvent) -> void:
 	# A trigger sends an event for every small move: only the pull itself counts, or one pull lays down every fish.
-	if e.is_action_pressed("bait") and Input.is_action_just_pressed("bait") and cat.control and not flow.busy:
+	if e.is_action_pressed("bait") and Input.is_action_just_pressed("bait") and cat.control:
 		street.hint_done("bait")
 		if today.has_big:
 			today.put_down()                           # fight rule 22: it costs nothing. [ASSUMPTION] the bait button lays it down: no note names a button
@@ -1057,11 +1060,9 @@ func _unhandled_input(e: InputEvent) -> void:
 			_holds = 0.0
 	if e.is_action_released("bait") and _holds >= 0.0:
 		_holds = -1.0
-		if not cat.control or flow.busy:
+		if not cat.control:                            # in a fight the button is the board's
 			pass
-		elif flow.fight != null:
-			flow.bait()
-		elif today.drop_bait() and not opening and cats.with_tux.is_empty() and cats.tom.position.distance_to(cat.position) <= 2.0:
+		elif today.drop_bait() and not opening and cats.tom.position.distance_to(cat.position) <= 2.0:
 			cats.fed_tom()                             # shortcut: within 2 tiles of him, not checked to be in front
 	if e.is_action_pressed("bat") and today.has_big and cat.control and not flow.busy:
 		today.put_down()                               # the interface note's table: Bat also puts the fish down

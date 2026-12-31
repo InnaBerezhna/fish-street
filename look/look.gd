@@ -589,9 +589,10 @@ static func camera(parent: Node, target: Vector3, zoom := 1.0, yaw_degrees := 0.
 	return cam
 
 
-static func aim(cam: Camera3D, target: Vector3, zoom := 1.0, yaw_degrees := 0.0) -> void:
+## `tilt_degrees` more than its 28 looks down on the ground: a fight's board is read from above.
+static func aim(cam: Camera3D, target: Vector3, zoom := 1.0, yaw_degrees := 0.0, tilt_degrees := 0.0) -> void:
 	var look_at := target + Vector3(0, 1.5, 0)
-	cam.look_at_from_position(look_at + Vector3(0, 11.24, 21.54).rotated(Vector3.UP, deg_to_rad(yaw_degrees)) * zoom, look_at, Vector3.UP)
+	cam.look_at_from_position(look_at + Vector3(0, 11.24, 21.54).rotated(Vector3.LEFT, deg_to_rad(tilt_degrees)).rotated(Vector3.UP, deg_to_rad(yaw_degrees)) * zoom, look_at, Vector3.UP)
 
 
 ## Sets a per-object shader value on every mesh below `node`: "keep" (1 stays in colour during the fight freeze),

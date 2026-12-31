@@ -1,5 +1,5 @@
 extends RefCounted
-## The tiles of a fight: where the cat in hand may go this turn, and where each dog bites on its side.
+## The tiles of a fight: where the cat in hand may go this turn (board.gd), and where each dog bites on its side.
 ## What is drawn and what the dogs do both come from here, so a tile that is not coral is safe, always.
 ## A set of tiles is a Dictionary: {Vector2i(x, z): the height of the floor there}.
 
@@ -22,12 +22,8 @@ static func on(tiles: Dictionary, at: Vector3) -> bool:
 	return tiles.has(t) and absf(at.y - float(tiles[t])) < SAME
 
 
-## The tiles within `far` steps of a place, along a graph of what this cat can walk, climb and jump (game/cats/cats.gd).
-static func reach(graph: AStar3D, from: Vector3, far: float) -> Dictionary:
-	var out := {tile(from): from.y}
-	var first := graph.get_closest_point(from)
-	if first < 0:
-		return out
+## The floors within `far` steps of a point of a graph of what this cat can walk, climb and jump (game/cats/cats.gd): {point: steps}.
+static func nodes(graph: AStar3D, first: int, far: float) -> Dictionary:
 	var steps := {first: 0.0}
 	var open: Array = [first]
 	while not open.is_empty():
@@ -40,12 +36,7 @@ static func reach(graph: AStar3D, from: Vector3, far: float) -> Dictionary:
 				continue
 			steps[b] = s
 			open.append(b)
-	for a: int in steps:
-		var p := graph.get_point_position(a)
-		var t := tile(p)
-		if not out.has(t) or absf(p.y - from.y) < absf(float(out[t]) - from.y):      # one floor to a tile: the one nearest his own height
-			out[t] = p.y
-	return out
+	return steps
 
 
 ## The three tiles by three round a place, with the floor or the roof nearest its height: where a leader comes down.

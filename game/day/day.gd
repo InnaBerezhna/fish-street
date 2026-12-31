@@ -10,9 +10,7 @@ const Collide := preload("res://levels/collide/collide.gd")
 const Deal := preload("res://levels/deal.gd")
 
 const STEPS := 3
-const STAND := 1.0          # [ASSUMPTION] seconds of standing still that take a find or lie down; no note names a button
-const STILL := 0.2          # slower than this is standing still, as the pack's quiet cat in main.gd
-const REACH := 0.6          # [ASSUMPTION] this near the middle of its tile, Tux is on a thing
+const REACH := 0.6          # [ASSUMPTION] this near the middle of its tile, Tux touches a thing, and has it. The owner: "just on the impact"
 const GIVES := 1.5          # [ASSUMPTION] with the big fish he only has to come this near to a cat's place: the owner stood there and it "is not passing", "it must take fish on impact"
 const BESIDE := 0.9         # [ASSUMPTION] how far from the leader's feet the big fish lies
 const CARRIES := 3           # [ASSUMPTION] small fish in his mouth at most. The owner: "having 20 fish is too much, there is no challenge left"
@@ -48,9 +46,8 @@ var _big_off := false       # Tux has stood somewhere else since it was laid dow
 var _taken := false         # it has been picked up once
 var _won := false
 var _hurt := false
-var home_yet := func(_tag: String) -> bool: return true      # is the cat of that place there? If not, Tux lies down alone: that takes a second
+var home_yet := func(_tag: String) -> bool: return true      # is the cat of that place there? If not, Tux sleeps there alone, once he lays the fish down on it
 var _wall := 0              # the heaviest gate between home and today's leader
-var _still := 0.0           # seconds Tux has stood still
 
 
 ## A new morning, or the same one again. Call it after pack.start(), which makes new dogs.
@@ -72,7 +69,6 @@ func start(town, stage: Dictionary, cat: CharacterBody3D, pack: Node3D, _dressed
 	_taken = false
 	_won = false
 	_hurt = false
-	_still = 0.0
 	cat.carry = false
 	for what: String in ["fish", "milk"]:
 		for row: Dictionary in stage[what]:
@@ -133,10 +129,16 @@ func drop_bait() -> bool:
 	return true
 
 
-## In the air he keeps it.
+## In the air he keeps it. [ASSUMPTION] Laid down on a bed with no cat in it, it ends the day there: that is a choice, and running over the bed is not.
 func put_down() -> void:
-	if has_big and _cat.is_on_floor():
-		lay_down(_cat.position)
+	if not has_big or not _cat.is_on_floor():
+		return
+	for bed: Dictionary in _beds:
+		if not home_yet.call(bed.tag) and _on(_middle(bed)) and not _won:
+			_won = true
+			won.emit(bed)
+			return
+	lay_down(_cat.position)
 
 
 ## A fight begins: it falls from his mouth onto the ground there (fight rule 22: it is free).
@@ -162,12 +164,10 @@ func dog_flat(dog: Node3D) -> void:
 	_leader = null          # it never picks the fish up again
 
 
-func _physics_process(dt: float) -> void:
+func _physics_process(_dt: float) -> void:
 	if _cat == null or _won:
 		return
 	_leader_eats()
-	var slow := Vector2(_cat.velocity.x, _cat.velocity.z).length() < STILL
-	_still = _still + dt if slow and _cat.is_on_floor() else 0.0
 	if _holder == GROUND and _cat.is_on_floor():
 		if not _on(_big.position):
 			_big_off = true
@@ -177,7 +177,7 @@ func _physics_process(dt: float) -> void:
 	if has_big and _cat.is_on_floor():
 		for bed: Dictionary in _beds:
 			var gap := _cat.position - _middle(bed)
-			if (home_yet.call(bed.tag) and Vector2(gap.x, gap.z).length() <= GIVES and absf(gap.y) < 1.0) or (_still >= STAND and _on(_middle(bed))):
+			if home_yet.call(bed.tag) and Vector2(gap.x, gap.z).length() <= GIVES and absf(gap.y) < 1.0:
 				_won = true
 				won.emit(bed)
 				return
@@ -229,7 +229,6 @@ func _take_big() -> void:
 	_big = null
 	_holder = TUX
 	_cat.carry = true
-	_still = 0.0
 	Fx.pick(self, at)
 	Sound.play("tick", at)
 	fish_changed.emit(small_fish, true)
@@ -251,10 +250,7 @@ func _take(thing: Dictionary) -> bool:
 			if small_fish >= CARRIES:
 				return _refuse(thing)
 		"find":
-			if _still < STAND or light == 0:
-				return false
-		"ham":
-			if _still < STAND:
+			if light == 0:
 				return false
 	_things.erase(thing)
 	thing.node.queue_free()

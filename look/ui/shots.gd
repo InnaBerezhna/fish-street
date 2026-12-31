@@ -309,7 +309,7 @@ func _banner(what: String) -> void:
 	match what:
 		"again":
 			hud.banner.set_banner("again", "", "", 60.0)
-			hud.set_tag("Grey")
+			hud.set_board({"risk": "", "tag": "Grey"})
 		"weak point":
 			hud.banner.set_banner("weak point", "", "", 60.0)
 		"pile-on":
@@ -326,8 +326,8 @@ func _chips(hud: Fight.Hud) -> void:
 	hud.chips.set_chip("claw", "2 on 4: stands")
 	hud.chips.set_chip("bat", "nothing loose", false)
 	hud.chips.set_chip("yowl", "1 each, 2 hear")
-	hud.turn.set_turn("Tux", true, 2)
-	hud.set_tag("")
+	hud.order.set_order([{"name": "Tux", "cat": true, "now": true, "done": false}, {"name": "hound", "cat": false, "now": false, "done": false}], 2)
+	hud.set_board({"risk": ""})
 
 
 ## The point of the ground under a point of the screen.
@@ -549,8 +549,7 @@ func _three_dogs() -> void:
 	var hud := Fight.Hud.new()
 	ui.add_child(hud)
 	_chips(hud)
-	hud.turn.loud_steps = false
-	hud.set_end_turn("on the hound's line")
+	hud.set_board({"risk": "a dog bites here"})
 	var hearts := Hud.Hearts.new()
 	ui.add_child(hearts)
 	Style.anchor(hearts, Control.PRESET_TOP_RIGHT)

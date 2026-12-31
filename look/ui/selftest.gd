@@ -110,12 +110,14 @@ func _widgets() -> void:
 	var pile := Fight.Banner.new()
 	pile.set_banner("pile-on", "every dog is on its back", "pile")
 	made.append(pile)
-	var turn := Fight.TurnPlate.new()
-	turn.set_turn("Tux", true, 1)
-	made.append(turn)
-	var turn2 := Fight.TurnPlate.new()
-	turn2.set_turn("dogs", false, 3)
-	made.append(turn2)
+	for step: int in [0, 3]:
+		var order := Fight.OrderStrip.new()
+		order.set_order([{"name": "Tux", "cat": true, "now": true, "done": false}, {"name": "hound", "cat": false, "now": false, "done": false}], step)
+		made.append(order)
+	var boss := Fight.BossBar.new()
+	boss.set_boss(9, 18, 2, 6, true)
+	boss.set_hit({"dealt": 3, "pieces": 1})
+	made.append(boss)
 	var card := Fight.FightCard.new()
 	card.set_result(3, 11, 4, 1)
 	made.append(card)
@@ -380,7 +382,7 @@ func _on_screen(node: Node, seen := {}) -> Dictionary:
 				kinds.append("outcome")
 		else:
 			var named := {"hearts": Hud.Hearts, "light": Hud.Light, "days": Hud.DaysLeft, "fish": Hud.FishCount, "build": Hud.Build,
-				"receipts": Hud.Receipts, "prompt": Fight.Prompt, "turn": Fight.TurnPlate, "banner": Fight.Banner, "card": Fight.FightCard,
+				"receipts": Hud.Receipts, "prompt": Fight.Prompt, "order": Fight.OrderStrip, "boss": Fight.BossBar, "banner": Fight.Banner, "card": Fight.FightCard,
 				"eyes": Fight.EyesCut, "pounce": Fight.PounceChip}
 			for kind: String in named:
 				if is_instance_of(node, named[kind]):
@@ -461,7 +463,7 @@ func _budget() -> void:
 	tags[1].set_aimed(true)
 	await frames(3)
 	seen = _on_screen(holder)
-	check(_within(seen, {"hearts": 1, "turn": 1, "prompt": 1, "move": 4, "outcome": 4, "number": 2, "next": 2, "marks": 1}),      # every move keeps its place and its line: the first playtest could not read chips that came and went
+	check(_within(seen, {"hearts": 1, "order": 1, "boss": 1, "prompt": 1, "move": 4, "outcome": 4, "number": 2, "next": 2, "marks": 1}),      # every move keeps its place and its line: the first playtest could not read chips that came and went
 		"a fight at rest is within its budget: %s" % seen)
 	hud.chips.refuse("bat")
 	var bat: Fight.MoveChip = hud.chips.chips["bat"]
@@ -484,7 +486,7 @@ func _devices() -> void:
 	holder.add_child(device)
 	var hud := Fight.Hud.new()
 	holder.add_child(hud)
-	hud.set_tag("Grey")
+	hud.set_board({"risk": "", "tag": "Grey"})
 	hud.banner.set_banner("pile-on", "every dog is on its back", "pile")
 	var hint := Fight.Prompt.new()
 	holder.add_child(hint)
@@ -583,8 +585,7 @@ func _cluster() -> void:
 		for i in 4:
 			var m: String = Fight.MOVES[i]
 			hud.chips.set_chip(m, long, st[i], st[6] == m)
-		hud.set_bait(st[4])
-		hud.set_tag(st[5])
+		hud.set_board({"risk": "a dog bites here", "tag": st[5], "fish": st[4], "lure": true})
 		if state == "refused":
 			hud.chips.refuse("bat")
 		pounce.pin(cam, body, Vector3.ZERO)
@@ -649,15 +650,26 @@ func _gaps() -> void:
 	check(tied >= 2 and right and not tags[0][0].tied, "of three dogs shoulder to shoulder, each pushed tag is tied to its own dog (%d tied)" % tied)
 	var hud := Fight.Hud.new()
 	stage.add_child(hud)
-	hud.turn.set_turn("Tux", true, 2)
-	var with_steps: float = hud.turn.size.x
-	hud.turn.loud_steps = false
+	var rows := [{"name": "Tux", "cat": true, "now": true, "done": false}, {"name": "leader", "cat": false, "now": false, "done": false}]
+	hud.order.set_order(rows, 2)
+	var with_words: float = hud.order.size.x
+	hud.order.set_order(rows, 1)
 	Style.drawn = null
-	check(hud.turn.size.x < with_steps - 100.0, "with no LOUD rule the turn plate drops the steps and the words")
-	hud.set_end_turn("on the hound's line")
-	check(hud.end.danger and hud.end.words == "end: on the hound's line", "an end of turn that would hurt is coral and says why")
-	hud.set_end_turn()
-	check(not hud.end.danger and hud.end.words == "end the turn", "a safe end of turn is not coral")
+	check(hud.order.size.x < with_words - 100.0, "far from the loud round the order of turns does not speak of it")
+	hud.set_board({"risk": "a dog bites here"})
+	check(hud.end.danger and hud.end.words == "end the turn: a dog bites here" and not hud.tag.visible and not hud.bait.visible, "an end of turn that would hurt is coral and says why")
+	hud.set_board({"risk": "", "fish": 2, "lure": true})
+	check(not hud.end.danger and hud.end.words == "end the turn" and hud.bait.visible, "a safe end of turn is not coral, and a fish that can be laid is offered")
+	hud.set_board({"aim": "claw", "more": true, "ends": ""})
+	check(hud.end.words == "do it" and hud.tag.words == "back" and hud.bait.visible, "while he aims: do it, back, or another dog")
+	hud.set_board({})
+	check(not hud.end.visible and not hud.tag.visible and not hud.bait.visible, "on the dogs' side nothing is offered")
+	hud.ring.close_on(cam, tags[0][1], 0.4, 0.1)
+	check(hud.ring.visible, "the ring closes on an animal")
+	for i in 90:
+		if hud.ring.visible:
+			await frames(1)
+	check(not hud.ring.visible, "and is gone once it has shut")
 	var hearts := Hud.Hearts.new()
 	stage.add_child(hearts)
 	hearts.set_hearts(2, 2)
@@ -686,13 +698,16 @@ func _layout() -> void:
 		stage.add_child(fight)
 		fight.chips.set_chip("pounce", "5 on 8: on its back", true, true)
 		fight.chips.set_chip("yowl", "1 each, 2 more hear")
-		fight.set_tag("Grey")
-		fight.turn.set_turn("the big tomcat", true, 2)
+		fight.set_board({"risk": "a dog bites here", "tag": "The big tomcat", "fish": 3, "eat": true})
+		fight.order.set_order([{"name": "Tux", "cat": true, "now": false, "done": true}, {"name": "big tomcat", "cat": true, "now": true, "done": false}, {"name": "leader", "cat": false, "now": false, "done": false},
+			{"name": "terrier", "cat": false, "now": false, "done": false}, {"name": "terrier", "cat": false, "now": false, "done": false}], 2)
+		fight.boss.visible = true
+		fight.boss.set_boss(18, 18, 6, 6, false)
 		fight.banner.set_banner("The big tomcat's turn")
 		await frames(3)
 		var screen := Rect2(Vector2.ZERO, Vector2(canvas))
 		var day: Array[Control] = [town.hearts, town.light, town.days, town.fish, town.build, town.receipts, town.hint]
-		var battle: Array[Control] = [fight.chips, fight.tag, fight.end, fight.banner, fight.turn, town.hearts, town.fish]
+		var battle: Array[Control] = [fight.chips, fight.tag, fight.end, fight.banner, fight.order, fight.boss, town.hearts, town.fish]
 		var ok := true
 		var why := ""
 		for group: Array[Control] in [day, battle]:
