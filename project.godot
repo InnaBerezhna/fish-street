@@ -46,4 +46,5 @@ enabled=PackedStringArray("res://addons/godot_ai/plugin.cfg")
 
 [rendering]
 
+textures/vram_compression/import_etc2_astc=true
 limits/global_shader_variables/buffer_size=1048576
